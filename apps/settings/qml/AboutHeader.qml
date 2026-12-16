@@ -1,7 +1,7 @@
 import QtQuick
 import HypeSettings
 
-// «О HypeDE»: логотип, версия и из чего собрана среда.
+// «О HypeDE»
 Item {
     id: about
     width: parent ? parent.width : 0
@@ -68,7 +68,7 @@ Item {
             columnSpacing: 24
             rowSpacing: 8
             Repeater {
-                // Пары «название — значение» в две колонки.
+                // Пары «название — значение» в две колонки
                 model: [
                     qsTr("Operating system"), System.osName,
                     qsTr("GNOME Shell"), System.shellVersion || "—",

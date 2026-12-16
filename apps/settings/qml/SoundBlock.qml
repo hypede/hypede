@@ -1,8 +1,7 @@
 import QtQuick
 import HypeSettings
 
-// Звук: устройство вывода и ввода, их громкость и выключение, громкость
-// каждой играющей программы.
+// Звук
 Column {
     id: block
     readonly property bool available: Sound.available
@@ -46,7 +45,7 @@ Column {
         }
     }
 
-    // Строка громкости: кнопка выключения звука, ползунок и проценты.
+    // Строка громкости
     component VolumeRow: Item {
         id: volumeRow
         property string kind

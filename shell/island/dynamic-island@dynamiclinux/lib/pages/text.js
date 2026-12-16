@@ -1,4 +1,4 @@
-// Форматирование текста: регистр, раскладка, транслит, base64, JSON и ИИ-обработка.
+// Форматирование текста
 
 import {BasePage} from './base.js';
 import * as W from '../ui/widgets.js';
@@ -20,7 +20,6 @@ export class TextPage extends BasePage {
         const t = this.theme;
         this._undo = [];
 
-        // ---------- редактор
         const left = W.vbox({style_class: 'di-col', x_expand: true});
         const bar = W.hbox({style_class: 'di-toolbar', x_expand: true});
         W.add(bar,
@@ -37,7 +36,6 @@ export class TextPage extends BasePage {
         this._entry = entry;
         W.add(left, bar, editorScroll);
 
-        // ---------- инструменты
         const right = W.vbox({style_class: 'di-col', width: 300});
         right.add_child(W.label('Преобразования', {cls: 'di-section-title'}));
         const btns = TRANSFORMS.map(([id, label]) => W.button({label, cls: 'di-chip-btn di-tf-btn', onClick: () => this._apply(id)}));
@@ -54,7 +52,7 @@ export class TextPage extends BasePage {
         this._entry.grab_key_focus();
     }
 
-    /** Подставить текст извне. */
+    // Подставить текст извне
     setText(text) {
         this._set(text ?? '');
     }

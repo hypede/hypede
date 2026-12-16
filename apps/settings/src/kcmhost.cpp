@@ -13,8 +13,7 @@
 namespace
 {
 
-// Где Plasma 6 держит модули настроек. Порядок важен: сначала модули
-// «Параметров системы», затем «Информации о системе».
+// Где Plasma 6 держит модули настроек
 const QStringList kNamespaces = {
     QStringLiteral("plasma/kcms/systemsettings"),
     QStringLiteral("plasma/kcms/systemsettings_qwidgets"),
@@ -32,7 +31,7 @@ KPluginMetaData findModule(const QString &id)
     return {};
 }
 
-} // namespace
+}
 
 KcmHost::KcmHost(QObject *parent)
     : QObject(parent)

@@ -1,8 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 
-// Тонкая полоса прокрутки поверх содержимого, как в Chrome OS: появляется
-// при прокрутке или наведении и расширяется под указателем.
+// Тонкая полоса прокрутки поверх содержимого
 QQC2.ScrollBar {
     id: bar
     policy: QQC2.ScrollBar.AsNeeded

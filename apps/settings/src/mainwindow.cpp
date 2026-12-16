@@ -18,8 +18,7 @@
 namespace
 {
 
-// Декорации Adwaita для Qt (пакет qadwaitadecorations) рисуют заголовок как у
-// GTK-окон, с тенью. Если их нет — рисуем заголовок сами.
+// Декорации Adwaita для Qt рисуют заголовок
 bool haveAdwaitaDecorations()
 {
     const QString dir = QLibraryInfo::path(QLibraryInfo::PluginsPath) + QStringLiteral("/wayland-decoration-client/");
@@ -36,15 +35,13 @@ QString colorSchemePath(bool dark)
     return QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("color-schemes/") + name);
 }
 
-} // namespace
+}
 
 void applyKdeColorScheme(bool dark)
 {
     const QString path = colorSchemePath(dark);
     if (path.isEmpty())
         return;
-    // Так же делает KColorSchemeManager: модули на QML (Kirigami) читают
-    // схему из этого свойства, модули на виджетах — из палитры.
     qApp->setProperty("KDE_COLOR_SCHEME_PATH", path);
     qApp->setPalette(KColorScheme::createApplicationPalette(KSharedConfig::openConfig(path)));
 }

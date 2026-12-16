@@ -1,4 +1,4 @@
-// Тема острова: цвета, размеры, анимации. Читается из GSettings.
+// Тема острова
 
 import Clutter from 'gi://Clutter';
 
@@ -16,9 +16,7 @@ const MODES = {
 };
 
 export class Theme {
-    /**
-     * @param {Gio.Settings} settings
-     */
+    // @param {Gio.Settings} settings
     constructor(settings) {
         this.settings = settings;
         this.reload();
@@ -47,7 +45,6 @@ export class Theme {
         this.tabTransition = s.get_string('tab-transition');
 
         this.light = luminance(this.bg) > 0.5;
-        // Производные цвета
         this.dim = withAlpha(this.fg, 0.62);
         this.faint = withAlpha(this.fg, 0.38);
         this.surface = withAlpha(this.fg, this.light ? 0.06 : 0.08);
@@ -61,22 +58,22 @@ export class Theme {
         this.cardBg = mix(this.bg, this.fg, this.light ? 0.04 : 0.07);
     }
 
-    /** Режим easing для изменения формы острова. */
+    // Режим easing для изменения формы острова
     get mode() {
         return MODES[this.animStyle] ?? MODES.spring;
     }
 
-    /** Режим для второстепенных анимаций (без отскока). */
+    // Режим для второстепенных анимаций
     get softMode() {
         return Clutter.AnimationMode.EASE_OUT_CUBIC;
     }
 
-    /** Длительность с учётом коэффициента. */
+    // Длительность с учётом коэффициента
     dur(k = 1) {
         return Math.round(this.animDuration * k);
     }
 
-    /** Стиль «пузыря» острова. */
+    // Стиль «пузыря» острова
     bubbleStyle(radius) {
         const parts = [
             `background-color: ${this.bg}`,
@@ -93,12 +90,12 @@ export class Theme {
         return `${parts.join('; ')};`;
     }
 
-    /** Стиль карточки. */
+    // Стиль карточки
     card(extra = '') {
         return `background-color: ${this.cardBg}; border-radius: 18px; ${extra}`;
     }
 
-    /** Стиль кнопки. */
+    // Стиль кнопки
     button(active = false, extra = '') {
         return active
             ? `background-color: ${this.accent}; color: ${this.accentText}; ${extra}`

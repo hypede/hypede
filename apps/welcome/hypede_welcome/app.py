@@ -1,16 +1,4 @@
-"""«Добро пожаловать в HypeDE» — короткий тур при первом входе.
-
-Шесть страниц с анимированными сценами: что такое HypeDE, полка и лаунчер,
-окна и рабочие столы, Dynamic Island, оформление и ИИ-помощник. На странице
-помощника можно сразу поставить локальный ИИ (hypede-ai install) — ход
-загрузки виден там же. После тура появляется ~/.config/hypede/welcome-done,
-и при следующих входах тур не открывается; повторить — «Тур по HypeDE» в
-лаунчере.
-
-    hypede-welcome               тур
-    hypede-welcome --first-run   тур, только если его ещё не проходили
-    hypede-welcome --page ai     сразу страница ИИ-помощника
-"""
+"""«Добро пожаловать в HypeDE»."""
 
 from __future__ import annotations
 
@@ -29,7 +17,7 @@ if "HypeDE" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":"):
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import __version__  # noqa: E402
 from .scenes import SCENES  # noqa: E402
@@ -102,6 +90,11 @@ class Window(Adw.ApplicationWindow):
         super().__init__(application=app, title=_("Welcome to HypeDE"), default_width=720, default_height=640,
                          resizable=False)
         self.installer: Gio.Subprocess | None = None
+        self.add_css_class("hypede-welcome")
+        style = Adw.StyleManager.get_default()
+        sync_dark = lambda *_: (self.add_css_class if style.get_dark() else self.remove_css_class)("hypede-dark")
+        style.connect("notify::dark", sync_dark)
+        sync_dark()
 
         self.carousel = Adw.Carousel(allow_scroll_wheel=False, vexpand=True, spacing=24, overflow=Gtk.Overflow.HIDDEN)
         self.carousel.connect("page-changed", self._page_changed)
@@ -127,25 +120,20 @@ class Window(Adw.ApplicationWindow):
                   _("Drag a window to an edge to fill half the screen. Super+W shows every window and desk; "
                     "three fingers on the touchpad do the same."))
         self._add("island", _("Dynamic Island"),
-                  _("The capsule at the top shows music, downloads and timers. Click it for the clipboard, a "
-                    "file shelf and notes. Super+V opens clipboard history."))
+                  _("The capsule on the shelf shows music, downloads and timers. Click it for a file shelf, "
+                    "notes, timers and quick tools."))
         personalize = self._add("personalize", _("Make it yours"),
                                 _("Themes, accent colors, wallpapers that change with the dark style, live "
                                   "wallpapers and desktop widgets."))
         buttons = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
-        dark = Gtk.ToggleButton(label=_("Dark style"), css_classes=["pill"])
-        interface = Gio.Settings(schema_id="org.gnome.desktop.interface")
-        dark.set_active(interface.get_string("color-scheme") == "prefer-dark")
-        dark.connect("toggled", lambda b: interface.set_string("color-scheme",
-                                                              "prefer-dark" if b.get_active() else "default"))
-        buttons.append(dark)
+        buttons.append(self._theme_choice())
         themes = Gtk.Button(label=_("Themes and wallpaper"), css_classes=["pill"])
         themes.connect("clicked", lambda *_: self._run(["hypede-settings", "--page", "personalization"]))
         buttons.append(themes)
         personalize.append(buttons)
         self._add_ai_page()
         self._add("hello", _("You are all set"),
-                  _("Super opens the launcher, Super+W the overview, Super+V the clipboard. Settings has "
+                  _("Super opens the launcher, Super+W the overview, Super+V notifications. Settings has "
                     "everything else — and the assistant knows where."))
 
         view = Adw.ToolbarView()
@@ -170,7 +158,40 @@ class Window(Adw.ApplicationWindow):
         self.pages.append((scene if scene != "hello" or not self.pages else "done", box))
         return box
 
-    # --- ИИ-помощник -------------------------------------------------------
+    # Тема
+
+    def _theme_choice(self) -> Gtk.Widget:
+        """Светлая, тёмная или «Авто»."""
+        interface = Gio.Settings(schema_id="org.gnome.desktop.interface")
+        source = Gio.SettingsSchemaSource.get_default()
+        shell = Gio.Settings(schema_id="dev.hypede.shell") \
+            if source and source.lookup("dev.hypede.shell", True) else None
+        box = Gtk.Box(css_classes=["linked"])
+        options = [("light", _("Light")), ("dark", _("Dark"))]
+        if shell:
+            options.append(("auto", _("Auto")))
+        if shell and shell.get_boolean("adaptive-dark-style"):
+            current = "auto"
+        else:
+            current = "dark" if interface.get_string("color-scheme") == "prefer-dark" else "light"
+        group = None
+
+        def choose(button, value):
+            if not button.get_active():
+                return
+            if shell:
+                shell.set_boolean("adaptive-dark-style", value == "auto")
+            if value != "auto":
+                interface.set_string("color-scheme", "prefer-dark" if value == "dark" else "default")
+
+        for value, label in options:
+            button = Gtk.ToggleButton(label=label, group=group, active=value == current)
+            group = group or button
+            button.connect("toggled", choose, value)
+            box.append(button)
+        return box
+
+    # ИИ-помощник
 
     def _add_ai_page(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_start=36, margin_end=36,
@@ -204,6 +225,12 @@ class Window(Adw.ApplicationWindow):
         box.append(self.progress)
         self.ai_status = Gtk.Label(wrap=True, css_classes=["caption", "dim-label"], visible=False)
         box.append(self.ai_status)
+        self.update_system = Gtk.Button(label=_("Update the system"), halign=Gtk.Align.CENTER, visible=False,
+                                        css_classes=["pill"])
+        self.update_system.connect("clicked", lambda *_: self._run(
+            ["hypede-terminal", "-e", "sh", "-c", 'sudo pacman -Syu; echo; read -r -p "$1" _', "hypede",
+             _("Press Enter to close, then press Install again")]))
+        box.append(self.update_system)
         self.carousel.append(box)
         self.pages.append(("ai", box))
         self._sync_installed()
@@ -237,6 +264,8 @@ class Window(Adw.ApplicationWindow):
         self.next.set_sensitive(False)
         self.back.set_sensitive(False)
         self.progress.set_visible(True)
+        self.update_system.set_visible(False)
+        self.ai_status.set_tooltip_text(None)
         self.ai_status.set_visible(True)
         self.ai_status.set_label(_("Installing llama.cpp… (asks for your password)"))
         try:
@@ -276,13 +305,13 @@ class Window(Adw.ApplicationWindow):
                 self._install_finished(True, None)
                 return
             elif step == "error":
-                self._install_finished(False, event.get("message"))
+                self._install_finished(False, event.get("message"), event.get("code"))
                 return
             self._read_line(source)
 
         stream.read_line_async(GLib.PRIORITY_DEFAULT, None, done)
 
-    def _install_finished(self, ok: bool, message: str | None):
+    def _install_finished(self, ok: bool, message: str | None, code: str | None = None):
         self.installer = None
         self.next.set_sensitive(True)
         self.back.set_sensitive(True)
@@ -295,9 +324,21 @@ class Window(Adw.ApplicationWindow):
         else:
             self.choices.set_sensitive(True)
             self.progress.set_visible(False)
-            self.ai_status.set_label(_("Could not install: %s") % (message or _("unknown error")))
+            advice = {
+                "outdated": _("The system needs an update first: packages and their keys are out of date. "
+                              "Update it, then press Install again."),
+                "download": _("Could not download it. Check the internet connection and press Install again."),
+                "locked": _("Another program is installing packages right now. Wait for it to finish and "
+                            "press Install again."),
+                "cancelled": _("The password was not entered, nothing was installed."),
+                "missing": _("llama.cpp is not in this system's package repositories."),
+            }.get(code)
+            text = _("Could not install: %s") % (message or _("unknown error"))
+            self.ai_status.set_label(advice or text)
+            self.ai_status.set_tooltip_text(text if advice and code != "cancelled" else None)
+            self.update_system.set_visible(code == "outdated")
 
-    # --- листание ----------------------------------------------------------
+    # Листание
 
     def _go(self, step: int):
         index = round(self.carousel.get_position())
@@ -347,6 +388,24 @@ class Window(Adw.ApplicationWindow):
         self.close()
 
 
+CSS = """
+/* Chrome OS (Material 3): окно с оттенком акцента, светлые карточки. */
+window.hypede-welcome {
+  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 14%, white);
+  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 3.5%, white);
+  background-color: var(--hypede-window-bg);
+}
+window.hypede-welcome.hypede-dark {
+  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 5%, #131416);
+  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 10%, #25262a);
+}
+window.hypede-welcome headerbar, window.hypede-welcome .bottom-bar { background: none; box-shadow: none; }
+window.hypede-welcome .boxed-list { background-color: var(--hypede-card-bg); box-shadow: none; border-radius: 20px; }
+window.hypede-welcome .boxed-list > row { background: none; }
+window.hypede-welcome button.pill:not(.suggested-action) { background-color: var(--hypede-card-bg); }
+"""
+
+
 class Application(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
@@ -354,6 +413,13 @@ class Application(Adw.Application):
                              "Show only if the tour was never finished", None)
         self.add_main_option("page", 0, GLib.OptionFlags.NONE, GLib.OptionArg.STRING,
                              "Open a page: launcher, windows, island, personalize, ai", "PAGE")
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        provider = Gtk.CssProvider()
+        provider.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
     def do_command_line(self, command_line):
         options = command_line.get_options_dict().end().unpack()

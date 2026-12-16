@@ -1,5 +1,4 @@
-"""Что лежит на рабочем столе: файлы из папки «Рабочий стол», домашняя
-папка и корзина."""
+"""Что лежит на рабочем столе."""
 
 from __future__ import annotations
 
@@ -68,8 +67,7 @@ class Item:
 
     @property
     def trusted(self) -> bool:
-        """Ярлык приложения запускается, только если у файла есть право на
-        выполнение — как в GNOME и KDE: чужой файл не запустится сам."""
+        """Ярлык приложения запускается, только."""
         return bool(self.info and self.info.get_attribute_boolean("access::can-execute"))
 
     def icon(self) -> Gio.Icon:

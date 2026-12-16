@@ -1,9 +1,4 @@
-"""Анимированные мини-сцены тура: маленький «экран» HypeDE, нарисованный cairo.
-
-Каждая сцена — функция (cr, w, h, t, colors), где t — секунды с начала
-показа; сцены зациклены. Рисуется только примитивами, без картинок, поэтому
-сцены следуют светлой и тёмной теме и акцентному цвету.
-"""
+"""Анимированные мини-сцены тура."""
 
 from __future__ import annotations
 
@@ -63,7 +58,6 @@ def shelf(cr, x, y, sw, sh, c, lift=0.0):
     bar = sh * 0.09
     rounded(cr, x + 6, y + sh - bar - 6, sw - 12, bar, bar / 2)
     fill(cr, c["surface"], 0.92)
-    # Кнопка лаунчера и значки программ.
     cr.arc(x + 6 + bar * 0.7, y + sh - 6 - bar / 2, bar * 0.28, 0, 2 * math.pi)
     cr.set_source_rgba(*c["text"], 0.8)
     cr.set_line_width(2)
@@ -94,7 +88,6 @@ def window(cr, x, y, w, h, c, title_color=None):
 def hello(cr, w, h, t, c):
     cx, cy = w / 2, h / 2
     r = min(w, h) * 0.26
-    # Кольцо из акцентных дуг вращается, логотип «дышит».
     for i in range(6):
         a = t * 0.8 + i * math.pi / 3
         cr.arc(cx, cy, r, a, a + math.pi / 4)
@@ -126,7 +119,6 @@ def launcher(cr, w, h, t, c):
         if up > 0.7:
             rounded(cr, px + 14, py + 12, pw - 28, 18, 9)
             fill(cr, c["field"])
-            # Набор текста в поиске.
             letters = int(max(0, (t - 1.6) * 6))
             cr.set_source_rgba(*c["text"], 0.75)
             cr.select_font_face("Sans", 0, 0)
@@ -147,7 +139,6 @@ def windows(cr, w, h, t, c):
     x, y, sw, sh = screen(cr, w, h, c)
     shelf(cr, x, y, sw, sh, c)
     area = sh * 0.86
-    # Два окна прилипают к половинам экрана, потом обзор уменьшает их.
     snap = phase(t, 0.6, 0.8)
     zoom = phase(t, 3.0, 0.7) - phase(t, 5.3, 0.6)
     for i, start in enumerate(((0.12, 0.18, 0.5, 0.5), (0.36, 0.28, 0.5, 0.5))):
@@ -162,7 +153,6 @@ def windows(cr, w, h, t, c):
         window(cr, wx + 3, wy + 3, sw * fw * scale - 6, area * fh * scale - 6, c,
                c["accent_soft"] if i == 1 else None)
     if zoom > 0.1:
-        # Рабочие столы сверху в обзоре.
         for i in range(3):
             rounded(cr, x + sw / 2 - 75 + i * 52, y + 8, 44, 26, 5)
             fill(cr, c["surface"] if i else c["accent"], 0.5 + 0.4 * zoom)
@@ -173,12 +163,14 @@ def island(cr, w, h, t, c):
     x, y, sw, sh = screen(cr, w, h, c)
     shelf(cr, x, y, sw, sh, c)
     grow = phase(t, 0.8, 0.6) - phase(t, 4.0, 0.6)
-    iw = sw * (0.22 + 0.36 * grow)
-    ih = sh * (0.08 + 0.2 * grow)
-    ix, iy = x + (sw - iw) / 2, y + 8
+    bar = sh * 0.09
+    small = bar * 0.72
+    iw = sw * (0.2 + 0.32 * grow)
+    ih = small + (sh * 0.26 - small) * grow
+    ix = x + 6 + bar * 1.4
+    iy = y + sh - 6 - bar / 2 + small / 2 - ih - (bar * 0.4) * grow
     rounded(cr, ix, iy, iw, ih, min(ih / 2, 18))
     fill(cr, (0.08, 0.08, 0.09))
-    # Обложка и «эквалайзер» играющей музыки.
     cover = ih * 0.6
     rounded(cr, ix + ih * 0.2, iy + (ih - cover) / 2, cover, cover, cover * 0.25)
     fill(cr, c["accent"])
@@ -201,7 +193,6 @@ def island(cr, w, h, t, c):
 
 
 def personalize(cr, w, h, t, c):
-    # Акцент перебирает цвета: экран перекрашивается.
     accents = c["apps"]
     k = (t / 1.6) % len(accents)
     i, f = int(k), ease(k - int(k))
@@ -225,7 +216,6 @@ def assistant(cr, w, h, t, c):
     px = x + sw - pw * slide
     rounded(cr, px, y + 8, pw - 8, sh * 0.8, 12)
     fill(cr, c["surface"], 0.97)
-    # Пузыри чата появляются по очереди.
     bubbles = [(0.2, True, 0.55), (1.4, False, 0.75), (2.6, True, 0.4), (3.4, False, 0.65)]
     by = y + 22
     for start, mine, width in bubbles:
@@ -237,7 +227,6 @@ def assistant(cr, w, h, t, c):
         rounded(cr, bx, by, bw, 18, 9)
         fill(cr, c["accent"] if mine else c["field"], show)
         by += 26
-    # Сияющий шар помощника.
     cr.arc(px + pw / 2 - 4, y + sh * 0.8 - 18, 9 + math.sin(t * 3) * 1.5, 0, 2 * math.pi)
     fill(cr, c["accent"], 0.9 * slide)
 

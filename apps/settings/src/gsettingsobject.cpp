@@ -1,7 +1,6 @@
 #include "gsettingsobject.h"
 
-// Qt определяет signals/slots как макросы, а в заголовках GLib есть поля
-// с такими именами — отключаем ключевые слова Qt на время включения.
+// Qt определяет signals/slots
 #undef signals
 #include <gio/gio.h>
 
@@ -36,7 +35,6 @@ QVariant toVariant(GVariant *value)
         g_free(strv);
         return list;
     }
-    // Остальное (кортежи, словари) — строкой в формате GVariant.
     gchar *text = g_variant_print(value, FALSE);
     QString result = QString::fromUtf8(text);
     g_free(text);
@@ -72,7 +70,7 @@ GVariant *fromVariant(const QVariant &value, const GVariantType *type)
     return nullptr;
 }
 
-} // namespace
+}
 
 GSettingsObject::GSettingsObject(const QString &schemaId, const QString &path, QObject *parent)
     : QObject(parent)
@@ -81,13 +79,11 @@ GSettingsObject::GSettingsObject(const QString &schemaId, const QString &path, Q
     GSettingsSchemaSource *source = g_settings_schema_source_get_default();
     if (!source)
         return;
-    // Без схемы g_settings_new() аварийно завершает процесс — проверяем.
     m_schema = g_settings_schema_source_lookup(source, schemaId.toUtf8().constData(), TRUE);
     if (!m_schema)
         return;
     const QByteArray pathBytes = path.toUtf8();
     const char *schemaPath = g_settings_schema_get_path(m_schema);
-    // У перемещаемой схемы без пути g_settings_new_full() тоже завершает процесс.
     if (!schemaPath && path.isEmpty()) {
         g_settings_schema_unref(m_schema);
         m_schema = nullptr;
@@ -211,7 +207,6 @@ bool GSettingsObject::setTuples(const QString &key, const QStringList &items)
     return g_settings_set_value(m_settings, key.toUtf8().constData(), g_variant_builder_end(&builder));
 }
 
-// ---------------------------------------------------------------------------
 
 GSettingsHub::GSettingsHub(QObject *parent)
     : QObject(parent)

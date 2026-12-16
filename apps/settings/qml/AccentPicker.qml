@@ -3,7 +3,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Dialogs
 import HypeSettings
 
-// Цвет акцента (GNOME 47+): им красятся полка, переключатели и выделение.
+// Цвет акцента
 SettingRow {
     id: row
     readonly property var iface: GSettingsHub.schema("org.gnome.desktop.interface")
@@ -47,7 +47,7 @@ SettingRow {
         }
     }
 
-    // Любой цвет: оболочка, «Файлы» и «Настройки» берут его как есть.
+    // Любой цвет
     Rectangle {
         id: customDot
         readonly property bool selected: row.custom !== ""

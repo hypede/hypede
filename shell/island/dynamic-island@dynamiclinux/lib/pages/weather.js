@@ -1,4 +1,4 @@
-// Погода: сейчас, по часам и на неделю.
+// Погода
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -33,7 +33,6 @@ export class WeatherPage extends BasePage {
         W.add(top, this._place, this._city, refresh);
 
         const main = W.hbox({x_expand: true, y_expand: true, style_class: 'di-weather-main'});
-        // текущая погода
         const now = W.card(true, {cls: 'di-weather-now'});
         now.width = 260;
         this._emoji = W.label('', {cls: 'di-weather-big-emoji'});

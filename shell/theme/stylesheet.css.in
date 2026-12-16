@@ -1,18 +1,13 @@
-/*
- * HypeDE — оформление оболочки в духе Chrome OS.
- *
- * Файл-шаблон: tools/gen-shell-css.py подставляет сюда цвета светлой и
- * тёмной схемы и пишет stylesheet-light.css и stylesheet-dark.css в папку
- * расширения. GNOME сам выбирает нужный файл по системной схеме.
- * Правьте этот шаблон, а не сгенерированные файлы.
- */
+/* HypeDE — оформление оболочки в духе Chrome OS */
 
-/* ------------------------------------------------------------------ */
-/* Полка                                                               */
-/* ------------------------------------------------------------------ */
+/* Шрифт */
+stage {
+  /* Без кавычек: список из трёх и больше имён в кавычках St отбрасывает целиком */
+  font-family: Google Sans Flex, Google Sans, Roboto, Noto Sans, sans-serif;
+}
 
-/* Толщину полки, прозрачность фона и скругление «островка» задаёт
-   style.js по настройкам — здесь только то, что от них не зависит. */
+/* Полка */
+
 #panel.hypede-shelf {
   font-weight: normal;
   font-size: 10.5pt;
@@ -22,7 +17,6 @@
   transition-duration: 300ms;
 }
 
-/* В обзоре и на экране блокировки полка остаётся полупрозрачной подложкой */
 #panel.hypede-shelf:overview {
   background-color: @shelf_bg_overview@;
   transition-duration: 300ms;
@@ -34,20 +28,26 @@
   padding: 0 6px;
 }
 
-/* «Островок»: полка с отступом от края и скруглёнными углами */
+/* «Островок» */
 #panel.hypede-shelf.floating {
   margin: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   transition-duration: 300ms;
 }
 
-/* На экране блокировки у полки нет фона — только кнопки и трей */
+/* Развёрнутое окно */
+#panel.hypede-shelf.hypede-shelf.maximized {
+  background-color: @shelf_solid@;
+  box-shadow: none;
+  transition-duration: 250ms;
+}
+
 #panel.hypede-shelf.locked {
   background-color: transparent;
   box-shadow: none;
 }
 
-/* Вертикальная полка (слева или справа) */
+/* Вертикальная полка */
 #panel.hypede-shelf.vertical #panelLeft,
 #panel.hypede-shelf.vertical #panelRight {
   padding: 6px 0;
@@ -98,11 +98,15 @@
   background-color: @pressed@;
 }
 
-/* Кнопка лаунчера: кольцо, как в Chrome OS */
+/* Кнопка лаунчера */
 #panel.hypede-shelf .panel-button.hypede-launcher-button {
   margin: 8px 4px 8px 2px;
-  -natural-hpadding: 10px;
-  -minimum-hpadding: 10px;
+  -natural-hpadding: 9px;
+  -minimum-hpadding: 9px;
+  background-color: @tray_bg@;
+}
+#panel.hypede-shelf .panel-button.hypede-launcher-button:hover {
+  background-color: @tray_hover@;
 }
 .hypede-launcher-ring {
   width: 14px;
@@ -113,7 +117,7 @@
 
 /* Значки приложений */
 .hypede-shelf-apps {
-  spacing: 2px;
+  spacing: 8px;
   padding: 0 4px;
 }
 .hypede-shelf-item {
@@ -140,7 +144,6 @@
   background-color: @fg@;
 }
 
-/* На вертикальной полке точка стоит сбоку */
 .vertical .hypede-shelf-dot {
   margin-bottom: 0;
   margin-left: 1px;
@@ -151,21 +154,22 @@
   height: 12px;
 }
 
-/* Отметка запущенного приложения — чёрточкой */
+/* Отметка запущенного приложения */
 .indicator-line .hypede-shelf-dot {
-  width: 10px;
-  height: 3px;
+  width: 6px;
+  height: 2px;
+  transition-duration: 250ms;
 }
 .indicator-line .hypede-shelf-item:active .hypede-shelf-dot {
-  width: 20px;
+  width: 12px;
 }
 .vertical.indicator-line .hypede-shelf-dot {
-  width: 3px;
-  height: 10px;
+  width: 2px;
+  height: 6px;
 }
 .vertical.indicator-line .hypede-shelf-item:active .hypede-shelf-dot {
-  width: 3px;
-  height: 20px;
+  width: 2px;
+  height: 12px;
 }
 
 /* …или без отметки */
@@ -211,7 +215,57 @@
   transition-duration: 150ms;
 }
 
-/* Трей: дата и «пилюля» статуса со временем */
+/* Эскизы окон над значком полки */
+.hypede-window-previews {
+  color: @fg@;
+  background-color: @bubble_bg@;
+  border: 1px solid @bubble_border@;
+  border-radius: 20px;
+  padding: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+.hypede-window-previews-app {
+  font-weight: bold;
+  font-size: 10pt;
+  padding: 2px 8px 8px;
+}
+.hypede-window-previews-list {
+  spacing: 6px;
+}
+.hypede-window-preview {
+  border-radius: 14px;
+  padding: 6px;
+  transition-duration: 100ms;
+}
+.hypede-window-preview:hover,
+.hypede-window-preview:focus {
+  background-color: @hover@;
+}
+.hypede-window-preview:active {
+  background-color: @pressed@;
+}
+.hypede-window-preview-box {
+  spacing: 6px;
+}
+.hypede-window-preview-clip {
+  border-radius: 8px;
+}
+.hypede-window-preview-title {
+  font-size: 9.5pt;
+  color: @dim@;
+}
+.hypede-window-preview-close {
+  background-color: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 4px;
+  margin: 10px;
+}
+.hypede-window-preview-close:hover {
+  background-color: #c5221f;
+}
+
+/* Трей */
 #panel.hypede-shelf .panel-button.hypede-tray-date-button,
 #panel.hypede-shelf .panel-button.hypede-tray-status {
   background-color: @tray_bg@;
@@ -223,11 +277,21 @@
 #panel.hypede-shelf .panel-button.hypede-tray-status:hover {
   background-color: @tray_hover@;
 }
+#panel.hypede-shelf .panel-button.hypede-tray-date-button:active,
+#panel.hypede-shelf .panel-button.hypede-tray-status:active,
 #panel.hypede-shelf .panel-button.hypede-tray-date-button:checked,
 #panel.hypede-shelf .panel-button.hypede-tray-status:checked {
-  background-color: @tray_checked@;
+  background-color: @tile_on@;
+  color: @tile_on_fg@;
 }
-/* Родная подсветка кнопки даты рисуется на внутренней метке — убираем */
+/* Дата и статус */
+#panel.hypede-shelf .panel-button.hypede-tray-date-button:ltr { border-radius: 16px 4px 4px 16px; margin-right: 2px; }
+#panel.hypede-shelf .panel-button.hypede-tray-date-button:rtl { border-radius: 4px 16px 16px 4px; margin-left: 2px; }
+#panel.hypede-shelf .panel-button.hypede-tray-status:ltr { border-radius: 4px 16px 16px 4px; margin-left: 2px; }
+#panel.hypede-shelf .panel-button.hypede-tray-status:rtl { border-radius: 16px 4px 4px 16px; margin-right: 2px; }
+#panel.hypede-shelf.vertical .panel-button.hypede-tray-date-button { border-radius: 16px 16px 4px 4px; margin: 0 0 2px 0; }
+#panel.hypede-shelf.vertical .panel-button.hypede-tray-status { border-radius: 4px 4px 16px 16px; margin: 2px 0 0 0; }
+/* Родная подсветка кнопки даты рисуется на внутренней метке */
 #panel.hypede-shelf .panel-button.clock-display .clock,
 #panel.hypede-shelf .panel-button.clock-display:hover .clock,
 #panel.hypede-shelf .panel-button.clock-display:checked .clock {
@@ -241,8 +305,16 @@
 .hypede-tray-clock {
   padding-left: 6px;
 }
+#panel.hypede-shelf .panel-button:active .hypede-tray-date,
+#panel.hypede-shelf .panel-button:checked .hypede-tray-date,
+#panel.hypede-shelf .panel-button:active .hypede-tray-clock,
+#panel.hypede-shelf .panel-button:checked .hypede-tray-clock,
+#panel.hypede-shelf .panel-button.hypede-tray-status:active .system-status-icon,
+#panel.hypede-shelf .panel-button.hypede-tray-status:checked .system-status-icon {
+  color: @tile_on_fg@;
+}
 #panel.hypede-shelf .panel-button .system-status-icon {
-  icon-size: 16px;
+  icon-size: 20px;
   padding: 0;
   margin: 0 2px;
 }
@@ -250,9 +322,7 @@
   spacing: 6px;
 }
 
-/* ------------------------------------------------------------------ */
-/* Всплывающие «пузыри»: меню, быстрые настройки, календарь            */
-/* ------------------------------------------------------------------ */
+/* Всплывающие «пузыри» */
 
 .popup-menu-boxpointer {
   -arrow-rise: 8px;
@@ -301,6 +371,13 @@
 .quick-toggle-has-menu {
   border-radius: 20px;
   min-height: 3.6em;
+  min-width: 13em;
+  max-width: 13em;
+}
+/* Ширина плитки с меню */
+.quick-toggle-has-menu .quick-toggle {
+  min-width: auto;
+  max-width: auto;
 }
 .quick-toggle {
   color: @fg@;
@@ -341,6 +418,12 @@
   background-color: @submenu_bg@;
   transition-duration: 150ms;
 }
+/* Меню выключения над кнопкой питания */
+.quick-toggle-menu.hypede-power-menu {
+  background-color: @bubble_bg@;
+  border: 1px solid @bubble_border@;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
 .quick-slider .slider {
   color: @slider@;
   -slider-height: 6px;
@@ -363,66 +446,67 @@
   background-color: @tile_off_hover@;
 }
 
-/* Плитки в духе Chrome OS (quicksettings.js): круг со значком, подпись
-   под ним, три колонки. */
-.quick-settings.hypede-chrome .quick-settings-grid {
-  spacing-rows: 14px;
-  spacing-columns: 4px;
-}
-.quick-settings .hypede-tile.quick-toggle,
-.quick-settings .hypede-tile.quick-toggle-has-menu,
-.quick-settings .hypede-tile .quick-toggle,
-.quick-settings .hypede-tile .quick-toggle:hover,
-.quick-settings .hypede-tile .quick-toggle:checked,
-.quick-settings .hypede-tile.quick-toggle:hover,
-.quick-settings .hypede-tile.quick-toggle:checked {
-  background-color: transparent;
-  color: @fg@;
-  border-radius: 16px;
-  min-height: 0;
-  padding: 2px 0;
-}
-.quick-settings .hypede-tile .quick-toggle-icon {
-  icon-size: 20px;
+/* Меню раскладок у кнопки «во весь экран» */
+.hypede-snap-menu {
+  background-color: @bubble_bg@;
+  border: 1px solid @bubble_border@;
+  border-radius: 24px;
   padding: 14px;
-  margin-bottom: 6px;
-  border-radius: 999px;
+  spacing: 10px;
+  color: @fg@;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.30);
+  margin-top: 4px;
+}
+.hypede-snap-title {
+  font-size: 10pt;
+  font-weight: 500;
+  color: @dim@;
+  padding: 0 4px;
+}
+.hypede-snap-grid {
+  spacing: 8px;
+}
+.hypede-snap-row {
+  spacing: 8px;
+}
+.hypede-snap-card {
+  background-color: @tile_off@;
+  border-radius: 12px;
+}
+.hypede-snap-zone {
+  background-color: @snap_zone@;
+  border-radius: 7px;
+  transition-duration: 120ms;
+}
+.hypede-snap-zone:hover,
+.hypede-snap-zone:focus {
+  background-color: @tile_on@;
+}
+.hypede-snap-zone:active {
+  background-color: @tile_on_hover@;
+}
+.hypede-snap-actions {
+  spacing: 8px;
+}
+.hypede-snap-action {
   background-color: @tile_off@;
   color: @fg@;
-  transition-duration: 150ms;
+  border-radius: 999px;
+  padding: 9px 14px;
+  transition-duration: 120ms;
 }
-.quick-settings .hypede-tile .quick-toggle:hover .quick-toggle-icon,
-.quick-settings .hypede-tile.quick-toggle:hover .quick-toggle-icon {
+.hypede-snap-action:hover,
+.hypede-snap-action:focus {
   background-color: @tile_off_hover@;
 }
-.quick-settings .hypede-tile .quick-toggle:checked .quick-toggle-icon,
-.quick-settings .hypede-tile.quick-toggle:checked .quick-toggle-icon {
+.hypede-snap-action:active {
   background-color: @tile_on@;
   color: @tile_on_fg@;
 }
-.quick-settings .hypede-tile .quick-toggle:checked:hover .quick-toggle-icon,
-.quick-settings .hypede-tile.quick-toggle:checked:hover .quick-toggle-icon {
-  background-color: @tile_on_hover@;
+.hypede-snap-action-box {
+  spacing: 8px;
 }
-.quick-settings .hypede-tile .quick-toggle-title {
-  font-size: 9.5pt;
-  font-weight: normal;
-}
-.quick-settings .hypede-tile .quick-toggle-subtitle {
-  font-size: 8.5pt;
-  color: @dim@;
-}
-.quick-settings .hypede-tile .hypede-tile-menu-button,
-.quick-settings .hypede-tile .hypede-tile-menu-button:hover,
-.quick-settings .hypede-tile .hypede-tile-menu-button:checked {
-  background-color: transparent;
-  color: @fg@;
-  padding: 0 0 0 2px;
-  min-width: 0;
-  min-height: 0;
-  border-radius: 999px;
-}
-.quick-settings .hypede-tile .hypede-tile-menu-button StIcon {
+.hypede-snap-action-icon {
   icon-size: 16px;
 }
 
@@ -456,6 +540,46 @@
   color: @tile_on_fg@;
   background-color: @tile_on@;
 }
+/* Без событий GNOME выключает дни, но они должны читаться */
+.calendar .calendar-day,
+.calendar .calendar-day:insensitive {
+  color: @fg@;
+  background-color: transparent;
+}
+.calendar .calendar-day:hover {
+  background-color: @hover@;
+}
+.calendar .calendar-day.calendar-weekend:insensitive {
+  color: @dim@;
+}
+.calendar .calendar-day.calendar-other-month:insensitive {
+  color: @dim@;
+  font-weight: normal;
+}
+.calendar .calendar-day.calendar-today,
+.calendar .calendar-day.calendar-today:insensitive {
+  color: @tile_on_fg@;
+  background-color: @tile_on@;
+}
+.calendar .calendar-day-heading {
+  color: @dim@;
+  background-color: transparent;
+}
+.calendar .calendar-month-header .calendar-month-label,
+.calendar .calendar-month-header .pager-button {
+  background-color: @chip_bg@;
+}
+.calendar .calendar-month-header .calendar-month-label:hover,
+.calendar .calendar-month-header .pager-button:hover {
+  background-color: @chip_hover@;
+}
+.datemenu-today-button:insensitive,
+.datemenu-today-button:insensitive .date-label {
+  color: @fg@;
+}
+.datemenu-today-button:insensitive .day-label {
+  color: @dim@;
+}
 
 /* Баннеры уведомлений — в правом нижнем углу */
 #notification-container {
@@ -468,11 +592,9 @@
   transition-duration: 200ms;
 }
 
-/* ------------------------------------------------------------------ */
-/* Лаунчер                                                             */
-/* ------------------------------------------------------------------ */
+/* Лаунчер */
 
-/* Боковая панель (Edge Panel из One UI) */
+/* Боковая панель */
 .hypede-edge-handle {
   width: 7px;
   height: 84px;
@@ -513,7 +635,7 @@
 .hypede-edge-tools .hypede-edge-tile-icon { icon-size: 22px; padding: 9px; border-radius: 999px; background-color: @tray_bg@; }
 .hypede-edge-tile-label { font-size: 9pt; max-width: 84px; }
 
-/* Обзор окон: затемнение поверх размытых обоев */
+/* Обзор окон */
 .hypede-overview-shade {
   background-color: rgba(0, 0, 0, 0.28);
 }
@@ -523,7 +645,7 @@
   border-radius: 24px;
 }
 
-/* Полноэкранный лаунчер: без зазора от полки, без рамки и углов */
+/* Полноэкранный лаунчер */
 .hypede-launcher-menu.fullscreen {
   -arrow-rise: 0;
   -boxpointer-gap: 0;
@@ -643,6 +765,39 @@
 .hypede-launcher-app-icon {
   padding-bottom: 8px;
 }
+/* «По папкам» */
+.hypede-launcher-arrange {
+  margin: 0 12px 10px 12px;
+  padding: 3px;
+  border-radius: 99px;
+  background-color: @chip_bg@;
+}
+.hypede-launcher-arrange-button {
+  padding: 5px 16px;
+  border-radius: 99px;
+  font-size: 9.5pt;
+  font-weight: 500;
+  transition-duration: 200ms;
+}
+.hypede-launcher-arrange-button:checked {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+}
+.hypede-launcher-folder-icon {
+  padding: 6px;
+  spacing: 4px;
+  border-radius: 18px;
+  background-color: @chip_bg@;
+}
+.hypede-launcher-folder-header {
+  margin: 0 12px 8px 12px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-weight: 600;
+}
+.hypede-launcher-folder-header:hover {
+  background-color: @hover@;
+}
 .hypede-launcher-app.no-label .hypede-launcher-app-icon {
   padding-bottom: 0;
 }
@@ -684,9 +839,7 @@
   color: @dim@;
 }
 
-/* ------------------------------------------------------------------ */
-/* Обзор                                                               */
-/* ------------------------------------------------------------------ */
+/* Обзор */
 
 .workspace-thumbnails .workspace-thumbnail {
   border-radius: 12px;
@@ -701,6 +854,72 @@
   border-radius: 8px;
 }
 
+/* Загрузка рабочего стола */
+.hypede-startup {
+  background-gradient-direction: vertical;
+  background-gradient-start: #0b1020;
+  background-gradient-end: #141c33;
+}
+.hypede-theme-loading {
+  background-color: rgba(11, 16, 32, 0.92);
+  spacing: 20px;
+}
+.hypede-theme-loading-label {
+  color: #f5f2ff;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Тост громкости и яркости над треем */
+.hypede-osd-bubble {
+  border-radius: 28px;
+  padding: 8px 16px 8px 12px;
+  spacing: 12px;
+  min-width: 300px;
+  background-color: @bubble_bg@;
+  color: @fg@;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20);
+}
+.hypede-osd-bubble StIcon {
+  icon-size: 20px;
+}
+.hypede-osd-bubble .slider {
+  -barlevel-height: 32px;
+  -slider-handle-radius: 16px;
+  -barlevel-background-color: @slider_track@;
+  -barlevel-active-background-color: @slider@;
+  color: @slider@;
+  min-width: 220px;
+}
+
+/* Счётчик уведомлений в трее */
+.hypede-tray-notifications {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background-color: @tile_on@;
+  color: @tile_on_fg@;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+}
+.hypede-tray-notifications StIcon {
+  icon-size: 14px;
+}
+/* «Не беспокоить» */
+.hypede-tray-notifications.dnd {
+  background-color: transparent;
+  color: @fg@;
+}
+
+/* Белый круг под некруглым значком программы */
+.hypede-icon-plate {
+  border-radius: 999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px @plate_shadow@;
+}
+
 /* OSD громкости и яркости */
 .osd-window {
   border-radius: 999px;
@@ -710,11 +929,8 @@
   transition-duration: 200ms;
 }
 
-/* ------------------------------------------------------------------ */
-/* Экран блокировки                                                    */
-/* ------------------------------------------------------------------ */
-/* Одинаков в светлой и тёмной схеме: светлый текст на затемнённых
-   размытых обоях. */
+/* Экран блокировки */
+/* Одинаков в светлой и тёмной схеме */
 
 .hypede-lock-dim {
   background-color: rgb(8, 10, 14);
@@ -816,7 +1032,7 @@
   color: rgba(255, 255, 255, 0.66);
 }
 
-/* Поле пароля GNOME — в духе Chrome OS: крупный аватар и «пилюля» */
+/* Поле пароля GNOME */
 .hypede-lock-dialog .login-dialog-prompt-entry,
 .hypede-lock-dialog StPasswordEntry {
   border-radius: 999px;
@@ -839,9 +1055,52 @@
   color: #ffffff;
 }
 
-/* ------------------------------------------------------------------ */
-/* Приветствие при входе (greeting.js)                                 */
-/* ------------------------------------------------------------------ */
+/* Вид «Chrome OS» */
+.unlock-dialog.hypede-lock-chromeos .user-widget.vertical {
+  spacing: 20px;
+}
+.unlock-dialog.hypede-lock-chromeos .user-widget.vertical .user-icon {
+  icon-size: 96px;
+}
+.unlock-dialog.hypede-lock-chromeos .user-widget.vertical .user-icon StIcon {
+  padding: 18px;
+}
+.unlock-dialog.hypede-lock-chromeos .user-widget.vertical .user-widget-label {
+  font-size: 15pt;
+  font-weight: 400;
+  margin-bottom: 4px;
+}
+.unlock-dialog.hypede-lock-chromeos .login-dialog-prompt-layout {
+  width: 372px;
+}
+.unlock-dialog.hypede-lock-chromeos .login-dialog-prompt-entry {
+  border-radius: 8px;
+  padding: 0 44px 0 14px;
+  height: 40px;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+.unlock-dialog.hypede-lock-chromeos .login-dialog-prompt-entry:focus {
+  background-color: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 2px st-mix(-st-accent-color, #ffffff, 45%);
+}
+.unlock-dialog.hypede-lock-chromeos .login-dialog-button.next-button {
+  margin-right: 4px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 16px;
+  background-color: st-mix(-st-accent-color, #ffffff, 45%);
+  color: st-mix(-st-accent-color, #000000, 30%);
+}
+.unlock-dialog.hypede-lock-chromeos .login-dialog-button.next-button:hover {
+  background-color: st-mix(-st-accent-color, #ffffff, 35%);
+}
+.unlock-dialog.hypede-lock-chromeos .login-dialog-button.next-button:insensitive {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Приветствие при входе */
 
 .hypede-greeting {
   color: #ffffff;
@@ -874,6 +1133,51 @@
 .hypede-clipboard-list { spacing: 4px; }
 .hypede-clipboard-item { padding: 10px 14px; border-radius: 12px; background-color: @chip_bg@; text-align: left; }
 .hypede-clipboard-item:hover, .hypede-clipboard-item:focus { background-color: @chip_hover@; }
+
+/* Index — поиск файлов по Super+F */
+.hypede-index .modal-dialog-content-box { padding: 18px 18px 10px 18px; spacing: 10px; width: 620px; }
+.hypede-index-entry { padding: 10px 16px; border-radius: 22px; font-size: 13pt; }
+.hypede-index-entry-icon { icon-size: 18px; padding-right: 8px; }
+.hypede-index-chips { spacing: 6px; }
+.hypede-index-chip { padding: 5px 12px; border-radius: 16px; background-color: @chip_bg@; font-size: 10pt; }
+.hypede-index-chip:hover, .hypede-index-chip:focus { background-color: @chip_hover@; }
+.hypede-index-chip:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.hypede-index-chip-icon { icon-size: 14px; padding-right: 6px; }
+.hypede-index-scroll { max-height: 440px; }
+.hypede-index-list { spacing: 2px; }
+.hypede-index-row { padding: 8px 12px; border-radius: 12px; text-align: left; }
+.hypede-index-row:hover, .hypede-index-row:focus, .hypede-index-row:selected { background-color: @chip_hover@; }
+.hypede-index-row-icon { icon-size: 28px; padding-right: 12px; }
+.hypede-index-row-name { font-weight: 500; }
+.hypede-index-row-path { color: @dim@; font-size: 9pt; }
+.hypede-index-status { color: @dim@; font-size: 9pt; padding: 2px 4px; }
+
+/* Шпаргалка с сочетаниями клавиш */
+.hypede-shortcuts .modal-dialog-content-box { padding: 20px 22px 10px 22px; spacing: 14px; width: 920px; }
+.hypede-shortcuts-header { spacing: 16px; }
+.hypede-shortcuts-title { font-size: 16pt; font-weight: 500; }
+.hypede-shortcuts-entry { padding: 8px 14px; border-radius: 20px; width: 280px; }
+.hypede-shortcuts-scroll { max-height: 520px; }
+.hypede-shortcuts-columns { spacing: 28px; }
+.hypede-shortcuts-column { spacing: 18px; }
+.hypede-shortcuts-section { spacing: 2px; }
+.hypede-shortcuts-section-title { font-size: 10pt; font-weight: 600; color: @accent_fg_on_surface@; padding: 0 8px 4px 8px; }
+.hypede-shortcuts-row { padding: 6px 8px; border-radius: 10px; spacing: 12px; font-size: 10.5pt; }
+.hypede-shortcuts-row:hover { background-color: @chip_bg@; }
+.hypede-shortcuts-keys { spacing: 4px; }
+.hypede-keycap {
+  font-size: 9pt;
+  font-weight: 600;
+  padding: 3px 8px;
+  min-width: 14px;
+  text-align: center;
+  border-radius: 7px;
+  background-color: @chip_hover@;
+  border: 1px solid @separator@;
+  box-shadow: inset 0 -1px 0 @separator@;
+}
+.hypede-shortcuts-or { color: @dim@; font-size: 9pt; padding: 0 2px; }
+.hypede-shortcuts-empty { color: @dim@; padding: 24px 0; text-align: center; }
 
 /* Виджеты на рабочем столе */
 .hypede-widget {
@@ -911,3 +1215,111 @@
 .hypede-widget-custom-body { spacing: 2px; max-width: 360px; }
 .hypede-widget-button StIcon { icon-size: 16px; }
 .hypede-widget-note-entry { min-height: 60px; padding: 4px 0; border: none; background-color: transparent; color: @fg@; font-size: 11pt; box-shadow: none; caret-color: @fg@; }
+
+/* Material 3 */
+
+/* Быстрые настройки */
+.quick-settings.hypede-m3 {
+  width: 368px;
+}
+.quick-settings.hypede-m3 .quick-settings-grid {
+  spacing-rows: 8px;
+  spacing-columns: 8px;
+}
+.quick-settings.hypede-m3 .quick-toggle,
+.quick-settings.hypede-m3 .quick-toggle-has-menu {
+  min-height: 72px;
+  border-radius: 20px;
+}
+.quick-settings.hypede-m3 .quick-toggle {
+  background-color: @tile_off@;
+  color: @fg@;
+}
+.quick-settings.hypede-m3 .quick-toggle:hover {
+  background-color: @tile_off_hover@;
+}
+/* Включённая плитка */
+.quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked {
+  background-color: @tile_on@;
+  color: @tile_on_fg@;
+}
+.quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked:hover {
+  background-color: @tile_on_hover@;
+}
+.quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked .quick-toggle-title,
+.quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked .quick-toggle-subtitle,
+.quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked .quick-toggle-icon {
+  color: @tile_on_fg@;
+}
+.quick-settings.hypede-m3 .quick-toggle > StBoxLayout {
+  spacing: 12px;
+}
+.quick-settings.hypede-m3 .quick-toggle .quick-toggle-icon {
+  icon-size: 20px;
+}
+.quick-settings.hypede-m3 .quick-toggle .quick-toggle-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+.quick-settings.hypede-m3 .quick-toggle .quick-toggle-subtitle {
+  font-size: 12px;
+}
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:ltr { border-radius: 20px 0 0 20px; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 20px 20px 0; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:ltr:last-child,
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 20px; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 20px 20px 0; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 20px 0 0 20px; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle-menu-button {
+  color: @fg@;
+}
+.quick-settings.hypede-m3 .quick-toggle-has-menu.quick-toggle-has-menu:checked .quick-toggle-menu-button {
+  background-color: @tile_on@;
+  color: @tile_on_fg@;
+}
+
+/* Ползунки-«пилюли» 32 px */
+.quick-settings.hypede-m3 .slider {
+  -barlevel-height: 32px;
+  -slider-handle-radius: 16px;
+  -barlevel-background-color: @slider_track@;
+  -barlevel-active-background-color: @slider@;
+  color: @slider@;
+}
+
+/* Лаунчер */
+.hypede-launcher {
+  padding: 4px 12px 12px 12px;
+}
+.hypede-launcher-search-bin {
+  padding: 4px 4px 4px 4px;
+}
+.hypede-launcher-search-line {
+  height: 1px;
+  margin: 0 4px 4px 4px;
+  background-color: @separator@;
+}
+.hypede-launcher-search,
+.hypede-launcher-search:focus,
+.hypede-launcher-search:hover {
+  min-height: 48px;
+  padding: 0 8px;
+  background-color: transparent;
+  box-shadow: none;
+  font-size: 11.5pt;
+}
+.hypede-launcher.fullscreen .hypede-launcher-search {
+  padding: 0 16px;
+  border-radius: 999px;
+  background-color: @search_bg@;
+}
+
+/* Кнопка лаунчера на полке */
+#panel.hypede-shelf .panel-button.hypede-launcher-button:active,
+#panel.hypede-shelf .panel-button.hypede-launcher-button:checked {
+  background-color: @tile_on@;
+}
+#panel.hypede-shelf .panel-button.hypede-launcher-button:active .hypede-launcher-ring,
+#panel.hypede-shelf .panel-button.hypede-launcher-button:checked .hypede-launcher-ring {
+  border-color: @tile_on_fg@;
+}

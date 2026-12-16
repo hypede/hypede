@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+<radialGradient id="shadow" cx="64" cy="66" r="60" gradientUnits="userSpaceOnUse">
+<stop offset="0.88" stop-color="#000" stop-opacity="0.25"/>
+<stop offset="0.94" stop-color="#000" stop-opacity="0.08"/>
+<stop offset="1" stop-color="#000" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="shade" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#fff" stop-opacity="0.10"/>
+<stop offset="1" stop-color="#000" stop-opacity="0.06"/>
+</linearGradient>
+<linearGradient id="pg" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f3f4"/></linearGradient><linearGradient id="b" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fce8e6"/><stop offset="1" stop-color="#f6aea9"/></linearGradient>
+</defs>
+<circle cx="64" cy="66" r="60" fill="url(#shadow)"/>
+<circle cx="64" cy="64" r="56" fill="url(#b)"/>
+<circle cx="64" cy="64" r="56" fill="url(#shade)"/>
+<path d="M44 34h28l14 14v40a6 6 0 0 1-6 6H44a6 6 0 0 1-6-6V40a6 6 0 0 1 6-6Z" fill="url(#pg)"/><path d="M72 34v10a4 4 0 0 0 4 4h10Z" fill="#f6aea9"/><rect x="46" y="58" width="32" height="14" rx="4" fill="#ea4335"/><path d="M50 68v-6h3a2 2 0 0 1 0 4h-3M58 62v6h2a3 3 0 0 0 0-6Zm9 0h4m-4 0v6m0-3h3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="46" y="78" width="32" height="4.5" rx="2.25" fill="#e8eaed"/>
+</svg>

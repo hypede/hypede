@@ -1,9 +1,4 @@
-// Мониторы: разрешение, частота обновления, масштаб, поворот, основной
-// монитор, расположение нескольких мониторов, дублирование и отключение.
-// Настройки берутся у Mutter (org.gnome.Mutter.DisplayConfig) и
-// отправляются ему же, как это делает gnome-control-center. После
-// применения GNOME Shell сам спрашивает «Сохранить эти настройки?» и
-// откатывает их, если ответа нет.
+// Мониторы
 
 #pragma once
 
@@ -33,11 +28,10 @@ public:
     bool fractionalScaling() const { return m_fractional; }
     bool mirrored() const { return m_mirrored; }
 
-    // Применить новые параметры одного монитора; остальные остаются как есть.
+    // Применить новые параметры одного монитора
     Q_INVOKABLE bool apply(const QString &connector, const QString &modeId, double scale, int transform,
                            bool primary);
-    // Расположение нескольких мониторов: items — [{connector, x, y, enabled}]
-    // в логических пикселях; mirror — все включённые показывают одно и то же.
+    // Расположение нескольких мониторов
     Q_INVOKABLE bool applyLayout(const QVariantList &items, bool mirror);
     Q_INVOKABLE void refresh();
 
@@ -73,8 +67,7 @@ private:
     };
 
     const Mode *currentMode(const Monitor &monitor) const;
-    // Режим, в котором монитор будет работать: текущий, а у выключенного —
-    // рекомендуемый.
+    // Режим, в котором монитор будет работать
     const Mode *activeMode(const Monitor &monitor) const;
     QSize logicalSize(const Mode &mode, double scale, int transform) const;
     bool send(const QList<ApplyLogical> &config);

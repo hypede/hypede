@@ -1,24 +1,11 @@
-// Кнопки заголовка («свернуть», «во весь экран», «закрыть») — во всех
-// приложениях.
-//
-// Рамки Mutter (окна X11 и Qt) и GTK 4 (через портал настроек) читают
-// org.gnome.desktop.wm.preferences button-layout — там в сеансе HypeDE
-// уже стоят все три кнопки. А вот GTK 3 смотрит только в GtkSettings
-// (gtk-decoration-layout из settings.ini): если в файле осталась запись
-// от другого сеанса или программы вроде «menu:close», у таких приложений
-// кнопок «свернуть» и «во весь экран» нет.
-//
-// Поэтому при каждом изменении button-layout зеркалим его в
-// gtk-decoration-layout в gtk-3.0/settings.ini и gtk-4.0/settings.ini,
-// не трогая остальные ключи. Прочие файлы (gtk.css, bookmarks) не
-// затрагиваются.
+// Кнопки заголовка — во всех приложениях
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 const WM_SCHEMA = 'org.gnome.desktop.wm.preferences';
 
-// Варианты кнопок для GtkSettings: appmenu в GTK зовётся menu.
+// Варианты кнопок для GtkSettings
 function toGtkLayout(layout) {
     return layout.trim().split(':')
         .map(side => side.split(',')
@@ -28,7 +15,7 @@ function toGtkLayout(layout) {
         .join(':');
 }
 
-// Поставить key=value в секцию [Settings], остальное сохранить как есть.
+// Поставить key=value в секцию [Settings], остальное сохранить
 function updateIni(text, key, value) {
     const lines = text ? text.split('\n') : [];
     let inSettings = false;
@@ -38,7 +25,6 @@ function updateIni(text, key, value) {
         const line = lines[i];
         const section = /^\s*\[([^\]]+)\]\s*$/.exec(line);
         if (section) {
-            // Конец секции [Settings] — ключ не нашёлся, дописываем в неё.
             if (inSettings && !written) {
                 lines.splice(i, 0, `${key}=${value}`);
                 i++;
@@ -79,7 +65,6 @@ export class DecorationSync {
                 try {
                     text = new TextDecoder().decode(GLib.file_get_contents(path)[1]);
                 } catch {
-                    // файла ещё нет — создадим
                 }
                 const updated = updateIni(text, 'gtk-decoration-layout', layout);
                 if (updated !== text) {

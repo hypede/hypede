@@ -4,9 +4,7 @@
 
 class QQuickWidget;
 
-// Окно «Настроек»: один QQuickWidget с интерфейсом на весь размер и слой
-// для модулей KDE поверх него (см. KcmHost). Рамку окна рисует сам QML —
-// заголовок со строкой поиска, как у «Настроек» Chrome OS.
+// Окно «Настроек»
 class MainWindow : public QWidget
 {
     Q_OBJECT
@@ -25,7 +23,7 @@ public:
     Q_INVOKABLE void toggleMaximize();
     Q_INVOKABLE void closeWindow();
 
-    // Вызывается из D-Bus, когда «Настройки» запускают повторно.
+    // Вызывается из D-Bus, когда «Настройки» запускают повторно
     void activatePage(const QString &page, const QString &kcm);
 
 Q_SIGNALS:
@@ -40,5 +38,5 @@ private:
     bool m_frameless = true;
 };
 
-// Палитра KDE для модулей: светлая или тёмная в тон GNOME.
+// Палитра KDE для модулей
 void applyKdeColorScheme(bool dark);

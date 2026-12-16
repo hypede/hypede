@@ -1,4 +1,4 @@
-// История буфера обмена: текст, изображения, файлы.
+// История буфера обмена
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -9,19 +9,8 @@ import {Emitter, Timers, cacheDir, dataDir, decoder, encoder, readJson, uid, wri
 
 const FILE_MIMES = ['x-special/gnome-copied-files', 'text/uri-list'];
 const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/bmp', 'image/gif', 'image/webp'];
-// Менеджеры паролей помечают секреты этим типом — такие записи не сохраняем.
+// Менеджеры паролей помечают секреты этим типом
 const SECRET_MIMES = ['x-kde-passwordManagerHint', 'application/x-password'];
-
-/**
- * @typedef {object} ClipItem
- * @property {string} id
- * @property {'text'|'image'|'files'} type
- * @property {string} [text]
- * @property {string} [path]
- * @property {string[]} [uris]
- * @property {number} time
- * @property {boolean} [pinned]
- */
 
 export class ClipboardService extends Emitter {
     constructor(settings) {
@@ -31,7 +20,6 @@ export class ClipboardService extends Emitter {
         this._clipboard = St.Clipboard.get_default();
         this._file = GLib.build_filenamev([dataDir(), 'clipboard.json']);
         this._ignoreNext = false;
-        /** @type {ClipItem[]} */
         this.items = [];
         this._load();
 
@@ -54,7 +42,6 @@ export class ClipboardService extends Emitter {
         const data = await readJson(this._file, []);
         if (Array.isArray(data)) {
             const loaded = data.filter(i => i && i.type && (i.type !== 'image' || GLib.file_test(i.path ?? '', GLib.FileTest.EXISTS)));
-            // Записи, скопированные до окончания загрузки, остаются сверху
             const keys = new Set(this.items.map(i => this._key(i)));
             this.items = [...this.items, ...loaded.filter(i => !keys.has(this._key(i)))];
             this.emit('changed');
@@ -77,7 +64,6 @@ export class ClipboardService extends Emitter {
             this._ignoreNext = false;
             return;
         }
-        // Небольшая задержка: даём приложению выставить все типы данных
         if (this._readId)
             this._timers.clear(this._readId);
         this._readId = this._timers.timeout(80, () => {
@@ -108,7 +94,6 @@ export class ClipboardService extends Emitter {
         if (mimes.some(m => SECRET_MIMES.includes(m)))
             return;
 
-        // Файлы
         const fileMime = FILE_MIMES.find(m => mimes.includes(m));
         if (fileMime) {
             const data = await this._getContent(fileMime);
@@ -128,7 +113,6 @@ export class ClipboardService extends Emitter {
         if (!this.enabled || this.private)
             return;
 
-        // Изображения
         const imageMime = IMAGE_MIMES.find(m => mimes.includes(m));
         const hasText = mimes.some(m => m.startsWith('text/') || m === 'UTF8_STRING' || m === 'STRING');
         if (imageMime && !hasText && this._settings.get_boolean('clipboard-images')) {
@@ -144,7 +128,6 @@ export class ClipboardService extends Emitter {
             }
         }
 
-        // Текст
         const text = await this._getText();
         if (text && text.trim())
             this._add({type: 'text', text});
@@ -193,7 +176,7 @@ export class ClipboardService extends Emitter {
         } catch {}
     }
 
-    /** Копирует запись обратно в буфер. */
+    // Копирует запись обратно в буфер
     copy(item) {
         this._ignoreNext = true;
         if (item.type === 'text') {
@@ -209,30 +192,29 @@ export class ClipboardService extends Emitter {
         } else if (item.type === 'files') {
             this.setFiles(item.uris);
         }
-        // Поднимаем запись наверх
         this.items = [item, ...this.items.filter(i => i !== item)];
         this.emit('changed');
         this._save();
     }
 
-    /** Помещает текст в буфер (и в историю). */
+    // Помещает текст в буфер
     setText(text) {
         this._clipboard.set_text(St.ClipboardType.CLIPBOARD, text);
     }
 
-    /** Помещает файлы в буфер так, чтобы их можно было вставить в файловом менеджере. */
+    // Помещает файлы в буфер так
     setFiles(uris) {
         const payload = `copy\n${uris.join('\n')}`;
         this._clipboard.set_content(St.ClipboardType.CLIPBOARD, 'x-special/gnome-copied-files',
             new GLib.Bytes(encoder.encode(payload)));
     }
 
-    /** Текущий текст буфера. */
+    // Текущий текст буфера
     currentText() {
         return this._getText();
     }
 
-    /** Файлы, которые сейчас лежат в буфере (URI). */
+    // Файлы, которые сейчас лежат в буфере
     async currentFiles() {
         let mimes = [];
         try {
@@ -249,7 +231,7 @@ export class ClipboardService extends Emitter {
             .filter(l => l && !l.startsWith('#') && l.includes('://'));
     }
 
-    /** Текущее изображение из буфера (путь к временному файлу) или null. */
+    // Текущее изображение из буфера или null
     async currentImage() {
         let mimes = [];
         try {
@@ -295,7 +277,6 @@ export class ClipboardService extends Emitter {
         if (this._ownerId)
             this._selection.disconnect(this._ownerId);
         if (this._saveId) {
-            // Сохраняем немедленно при выключении
             const persist = this._settings.get_boolean('clipboard-persist');
             writeJson(this._file, persist ? this.items : this.items.filter(i => i.pinned)).catch(() => {});
         }

@@ -12,7 +12,6 @@ ngettext = gettext.ngettext
 
 
 def _units() -> tuple[str, ...]:
-    # Переводятся при вызове, а не при импорте: язык выбирается позже.
     return (_("kB"), _("MB"), _("GB"), _("TB"), _("PB"))
 
 
@@ -37,8 +36,7 @@ _COPY_SUFFIX = re.compile(r"^(?P<stem>.*?)(?: \((?P<n>\d+)\))?$")
 
 
 def split_extension(name: str) -> tuple[str, str]:
-    """Отделяет расширение, понимая двойные вроде .tar.gz; скрытые файлы
-    («.bashrc») расширения не имеют."""
+    """Отделяет расширение, понимая двойные вроде .tar.gz."""
     if name.startswith(".") and name.count(".") == 1:
         return name, ""
     for double in (".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"):
@@ -49,8 +47,7 @@ def split_extension(name: str) -> tuple[str, str]:
 
 
 def unique_name(directory: str, name: str, exists=os.path.lexists) -> str:
-    """Имя, под которым файл можно положить в каталог, ничего не затирая:
-    «отчёт.pdf» → «отчёт (2).pdf» → «отчёт (3).pdf»."""
+    """Имя, под которым файл можно положить в каталог, ничего не затирая."""
     if not exists(os.path.join(directory, name)):
         return name
     stem, ext = split_extension(name)
@@ -105,7 +102,7 @@ def terminal_command(directory: str) -> list[str] | None:
     return None
 
 
-# Файлы, которые запускаются, а не открываются: AppImage и программы ELF.
+# Файлы, которые запускаются, а не открываются
 _APPIMAGE_TYPES = {"application/vnd.appimage", "application/x-iso9660-appimage"}
 _ELF_TYPES = {"application/x-executable", "application/x-pie-executable"}
 
@@ -115,12 +112,31 @@ def is_appimage(name: str, content_type: str) -> bool:
 
 
 def is_program(name: str, content_type: str, executable: bool) -> bool:
-    """Двойной щелчок запускает файл, а не ищет программу для открытия.
-    Программы, собранные как PIE, GLib часто называет x-sharedlib — их
-    отличаем от библиотек по биту запуска и отсутствию «.so» в имени."""
+    """Двойной щелчок запускает файл, а не ищет программу для открытия."""
     if is_appimage(name, content_type) or content_type in _ELF_TYPES:
         return True
     return content_type == "application/x-sharedlib" and executable and ".so" not in name
+
+
+# Программы Windows
+_WINDOWS_TYPES = {"application/x-ms-dos-executable", "application/x-msdownload", "application/x-msi",
+                  "application/vnd.microsoft.portable-executable", "application/x-ms-installer",
+                  "application/x-msdos-program", "application/x-bat"}
+_WINDOWS_EXTENSIONS = (".exe", ".msi", ".bat")
+
+
+def is_windows_program(name: str, content_type: str) -> bool:
+    return name.lower().endswith(_WINDOWS_EXTENSIONS) or content_type in _WINDOWS_TYPES
+
+
+def wine_command(wine: str, path: str) -> list[str]:
+    """Команда запуска: установщик .msi — через msiexec, .bat — через cmd."""
+    lower = path.lower()
+    if lower.endswith(".msi"):
+        return [wine, "msiexec", "/i", path]
+    if lower.endswith(".bat"):
+        return [wine, "cmd", "/c", path]
+    return [wine, path]
 
 
 def with_exec_bits(mode: int) -> int:
@@ -129,8 +145,7 @@ def with_exec_bits(mode: int) -> int:
 
 
 def appimage_env(env: dict[str, str], has_fuse2: bool) -> dict[str, str]:
-    """Старые AppImage монтируют себя через libfuse2. Без неё просим
-    распаковаться во временный каталог — медленнее, но запускается."""
+    """Старые AppImage монтируют себя через libfuse2."""
     env = dict(env)
     if not has_fuse2:
         env["APPIMAGE_EXTRACT_AND_RUN"] = "1"

@@ -1,14 +1,4 @@
-// Экран блокировки без GDM.
-//
-// GNOME Shell создаёт экран блокировки, только если экран входа — GDM:
-// пароль при разблокировке проверяет сам GDM. С SDDM, greetd или LightDM
-// блокировки в GNOME нет вовсе, а Super+L ничего не делает.
-//
-// Здесь HypeDE создаёт тот же экран блокировки GNOME сам, а проверку пароля
-// перенаправляет в hypede-auth — маленькую программу, которая ведёт обычный
-// PAM-диалог (как swaylock или экран блокировки KDE). Всё остальное —
-// Super+L, блокировка по бездействию и перед сном, `loginctl lock-session`,
-// кнопка «Заблокировать» — работает как в обычном GNOME.
+// Экран блокировки без GDM
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -22,11 +12,10 @@ import {InjectionManager, gettext as _} from 'resource:///org/gnome/shell/extens
 const AUTH_HELPER = '/usr/lib/hypede/hypede-auth';
 const PASSWORD_SERVICE_NAME = 'gdm-password';
 
-// Экран блокировки создаётся один раз за сеанс: у GNOME нет способа его
-// разобрать, и он держит имя org.gnome.ScreenSaver на шине.
+// Экран блокировки создаётся один раз за сеанс
 let fallbackShield = null;
 
-// То, что GNOME ждёт от Gdm.UserVerifierProxy, но через hypede-auth.
+// То, что GNOME ждёт от Gdm.UserVerifierProxy, но через hypede-auth
 class PamVerifier extends Signals.EventEmitter {
     constructor() {
         super();
@@ -39,8 +28,6 @@ class PamVerifier extends Signals.EventEmitter {
     }
 
     async call_begin_verification_for_user(serviceName, _userName, cancellable) {
-        // Отпечаток и смарт-карта идут через тот же PAM-стек, если они в нём
-        // настроены, — отдельные службы GDM здесь не нужны.
         if (serviceName !== PASSWORD_SERVICE_NAME) {
             this.emit('service-unavailable', serviceName, null);
             return;
@@ -91,8 +78,6 @@ class PamVerifier extends Signals.EventEmitter {
                 finished = true;
                 this._process = null;
                 this.emit('verification-complete', service);
-                // С GDM сеанс разблокирует сам GDM (через logind), здесь —
-                // экран блокировки.
                 fallbackShield?.deactivate(true);
                 return;
             case 'FAIL':
@@ -105,18 +90,16 @@ class PamVerifier extends Signals.EventEmitter {
         if (this._process !== process)
             return;
         this._process = null;
-        // Неверный пароль: GNOME сам покажет ошибку, посчитает попытку и
-        // начнёт проверку заново.
         this.emit('problem', service, _('Sorry, that didn’t work. Please try again.'));
         this.emit('conversation-stopped', service);
     }
 
-    // Вход без имени пользователя (GNOME 51 так спрашивает, когда имя уже известно).
+    // Вход без имени пользователя
     call_begin_verification(serviceName, cancellable) {
         return this.call_begin_verification_for_user(serviceName, GLib.get_user_name(), cancellable);
     }
 
-    // GNOME 51 ждёт промис, GNOME 48–50 — ничего.
+    // GNOME 51 ждёт промис, GNOME 48–50
     async call_answer_query(serviceName, answer, _cancellable, _callback) {
         if (!this._process || serviceName !== this._service)
             return;
@@ -141,13 +124,10 @@ class PamVerifier extends Signals.EventEmitter {
     }
 }
 
-// Ставится один раз за сеанс и не снимается: если бы проверка пароля
-// вернулась к GDM, пока экран заблокирован, разблокировать его было бы нельзя.
+// Ставится один раз за сеанс и не снимается
 const injections = new InjectionManager();
 
-// Проверка пароля — через hypede-auth вместо GDM. В GNOME 51 проверка
-// переехала в gdm/userVerifier.js и берёт «прокси» GDM из одного метода,
-// в 48–50 она в gdm/util.js и открывает канал сама.
+// Проверка пароля — через hypede-auth вместо GDM
 function hasResource(path) {
     try {
         Gio.resources_get_info(path, Gio.ResourceLookupFlags.NONE);
@@ -158,7 +138,6 @@ function hasResource(path) {
 }
 
 async function redirectVerifier() {
-    // GNOME 51 вынес проверку пароля в gdm/userVerifier.js.
     if (hasResource('/org/gnome/shell/gdm/userVerifier.js')) {
         const {ShellUserVerifier} = await import('resource:///org/gnome/shell/gdm/userVerifier.js');
         injections.overrideMethod(ShellUserVerifier.prototype, '_getUserVerifierProxies',
@@ -196,14 +175,11 @@ export function setupLocker() {
         return;
     }
 
-    // Уведомление «Блокировка экрана требует GDM» больше не нужно.
     try {
         GLib.file_set_contents(`${global.userdatadir}/lock-warning-shown`, '');
     } catch {
-        // не страшно: уведомление показывается один раз
     }
 
-    // Кнопка «Заблокировать» в меню и действие lock-screen.
     const actions = SystemActions.getDefault();
     const shield = fallbackShield;
     injections.overrideMethod(actions, '_updateLockScreen', () => function () {
@@ -219,7 +195,7 @@ export function setupLocker() {
     actions._updateLockScreen();
 }
 
-// Экран блокировки GNOME или созданный HypeDE.
+// Экран блокировки GNOME или созданный HypeDE
 export function getShield() {
     return Main.screenShield ?? fallbackShield;
 }

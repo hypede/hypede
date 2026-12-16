@@ -1,7 +1,4 @@
-// Bluetooth через BlueZ (D-Bus): все адаптеры по отдельности (включение,
-// имя, видимость), устройства выбранного адаптера, поиск, сопряжение,
-// подключение и удаление. Пока окно открыто, «Настройки» — агент
-// сопряжения: показывают код для сверки и спрашивают PIN.
+// Bluetooth через BlueZ
 
 #pragma once
 
@@ -18,8 +15,6 @@
 
 class Bluetooth;
 
-// org.bluez.Agent1. Вопросы, которые ждут человека, отвечаются позже —
-// через Bluetooth::answer().
 class BluetoothAgent : public QObject, protected QDBusContext
 {
     Q_OBJECT
@@ -55,14 +50,11 @@ class Bluetooth : public QObject
     QML_SINGLETON
 
     Q_PROPERTY(bool available READ available NOTIFY changed)
-    // [{path, name, address, powered, discoverable, discovering}]
     Q_PROPERTY(QVariantList adapters READ adapters NOTIFY changed)
     Q_PROPERTY(QString adapter READ adapter WRITE setAdapter NOTIFY changed)
-    // Устройства выбранного адаптера: [{path, name, address, icon, paired,
-    // connected, trusted, battery, rssi}].
+    // Устройства выбранного адаптера
     Q_PROPERTY(QVariantList devices READ devices NOTIFY changed)
-    // Вопрос агента, на который ждут ответ: {kind: "confirm"|"pin"|
-    // "passkey"|"display"|"authorize", device, code} или пусто.
+    // Вопрос агента, на который ждут ответ
     Q_PROPERTY(QVariantMap request READ request NOTIFY requestChanged)
 
 public:
@@ -78,7 +70,7 @@ public:
     Q_INVOKABLE void setPowered(const QString &adapter, bool powered);
     Q_INVOKABLE void setDiscoverable(const QString &adapter, bool discoverable);
     Q_INVOKABLE void setAlias(const QString &adapter, const QString &alias);
-    // Поиск идёт, пока страница открыта: QML включает и выключает его.
+    // Поиск идёт, пока страница открыта
     Q_INVOKABLE void setDiscovery(bool on);
     Q_INVOKABLE void pair(const QString &device);
     Q_INVOKABLE void connectDevice(const QString &device);
@@ -86,7 +78,7 @@ public:
     Q_INVOKABLE void remove(const QString &device);
     Q_INVOKABLE void answer(bool accept, const QString &value = QString());
 
-    // Для агента.
+    // Для агента
     QString deviceName(const QString &path) const;
     void setRequest(const QVariantMap &request);
 
@@ -108,8 +100,8 @@ private:
     void updateDiscovery();
 
     QTimer m_timer;
-    QMap<QString, QVariantMap> m_adapters; // путь → свойства Adapter1
-    QMap<QString, QVariantMap> m_devices;  // путь → свойства Device1 (+ Battery)
+    QMap<QString, QVariantMap> m_adapters;
+    QMap<QString, QVariantMap> m_devices;
     QVariantList m_adapterList;
     QVariantList m_deviceList;
     QString m_adapter;

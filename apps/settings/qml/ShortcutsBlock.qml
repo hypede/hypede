@@ -35,9 +35,19 @@ Column {
         ["dev.hypede.shell", "clipboard-history", qsTr("Clipboard history")],
         ["dev.hypede.shell", "dropdown-terminal", qsTr("Drop-down terminal")],
         ["dev.hypede.shell", "toggle-tiling", qsTr("Auto-tiling on this desk")],
+        ["dev.hypede.shell", "file-index", qsTr("Index: find files")],
         ["dev.hypede.shell", "float-window", qsTr("Floating window")],
         ["dev.hypede.shell", "reopen-window", qsTr("Reopen closed window")],
         ["dev.hypede.shell", "ask-selection", qsTr("Ask AI about selected text")],
+        ["dev.hypede.shell", "focus-shelf", qsTr("Focus the shelf")],
+        ["dev.hypede.shell", "focus-quick-settings", qsTr("Open quick settings")],
+        ["dev.hypede.shell", "focus-notifications", qsTr("Open notifications")],
+        ["dev.hypede.shell", "snap-left", qsTr("Window to the left edge")],
+        ["dev.hypede.shell", "snap-right", qsTr("Window to the right edge")],
+        ["dev.hypede.shell", "toggle-maximize", qsTr("Maximize or restore window")],
+        ["dev.hypede.shell", "minimize-window", qsTr("Minimize window (HypeDE)")],
+        ["dev.hypede.shell", "shortcuts-overlay", qsTr("Show all keyboard shortcuts")],
+        ["dev.hypede.shell", "task-manager", qsTr("Task Manager")],
     ]
     width: parent ? parent.width : 0
 

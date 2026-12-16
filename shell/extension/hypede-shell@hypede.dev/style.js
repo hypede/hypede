@@ -1,12 +1,4 @@
-// Настраиваемое оформление оболочки.
-//
-// Основные стили лежат в stylesheet-light.css / stylesheet-dark.css. То, что
-// пользователь меняет в «Настройках» (прозрачность полки и меню, скругления,
-// размеры значков), собирается здесь в небольшой CSS-файл и подключается
-// поверх основных стилей. Файл пересобирается при каждом изменении.
-//
-// Здесь же — свой цвет акцента, цвета полки и меню, часы экрана блокировки
-// и скорость анимаций (общий множитель длительности St).
+// Настраиваемое оформление оболочки
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -14,26 +6,25 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {isLight, nearestGnomeAccent, parseHex, toHex} from './util.js';
+import {accentHex, isLight, nearestGnomeAccent, parseHex, toHex} from './util.js';
 
 const KEYS = [
     'shelf-opacity', 'shelf-icon-size', 'shelf-size', 'corner-radius',
     'launcher-opacity', 'launcher-icon-size', 'animation-speed',
     'accent-custom', 'shelf-color', 'launcher-color', 'lock-clock-color', 'lock-clock-size',
-    'menu-blur', 'lite-mode',
+    'menu-blur', 'lite-mode', 'liquid-glass', 'theme-stylesheet',
 ];
 
 const BASE = {
     dark: {shelf: [18, 19, 21], bubble: [32, 33, 36]},
-    light: {shelf: [242, 244, 248], bubble: [248, 250, 253]},
+    light: {shelf: [242, 244, 248], bubble: [233, 238, 246]},
 };
 
 function rgba([r, g, b], percent) {
     return `rgba(${r}, ${g}, ${b}, ${(percent / 100).toFixed(2)})`;
 }
 
-// Правила CSS без комментариев: [[селектор, объявления], …]. В стилях
-// оболочки нет вложенных блоков, поэтому хватает простого разбора.
+// Правила CSS без комментариев
 function parseRules(text) {
     const rules = [];
     const clean = text.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -51,9 +42,7 @@ function readText(file) {
     }
 }
 
-// Правило из нашего файла должно побеждать такое же из основных стилей,
-// но при равной специфичности St не обещает, что выиграет файл, подключённый
-// позже. Повтор класса (.a.a) добавляет специфичности, не меняя смысла.
+// Правило из нашего файла должно побеждать такое же из основных стилей
 function boost(selector) {
     return selector.split(',').map(part => {
         part = part.trim();
@@ -67,9 +56,48 @@ function boost(selector) {
     }).join(', ');
 }
 
-// То же для готового CSS: каждое правило — с усиленным селектором.
 function boostCss(css) {
     return parseRules(css).map(([selector, body]) => `${boost(selector)} {${body}}`).join('\n');
+}
+
+// Material 3
+function tonalCss(tone, variant) {
+    const dark = variant === 'dark';
+    const mist = tone.map(c => Math.round(255 + (c - 255) * 0.25));
+    const a = v => dark ? rgba(mist, v - 4) : rgba(tone, v);
+    const blue = nearestGnomeAccent(tone) === 'blue';
+    const [on, onHover, onFg] = blue
+        ? (dark ? ['#a8c7fa', '#b5cffb', '#041e49'] : ['#0b57d0', '#0a4ebb', '#ffffff'])
+        : (dark
+            ? ['st-mix(-st-accent-color, #ffffff, 40%)', 'st-mix(-st-accent-color, #ffffff, 34%)', null]
+            : ['st-mix(-st-accent-color, #000000, 85%)', 'st-mix(-st-accent-color, #000000, 78%)', null]);
+    const onColor = onFg ? ` color: ${onFg};` : '';
+    const m3 = '.quick-settings.hypede-m3';
+    return `
+${m3} .quick-toggle, ${m3} .quick-toggle-has-menu .quick-toggle-menu-button, ${m3} .icon-button { background-color: ${a(14)}; }
+${m3} .quick-toggle:hover, ${m3} .quick-toggle-has-menu .quick-toggle-menu-button:hover, ${m3} .icon-button:hover { background-color: ${a(22)}; }
+${m3} .quick-toggle:checked, ${m3} .quick-toggle-has-menu:checked .quick-toggle-menu-button { background-color: ${on};${onColor} }
+${m3} .quick-toggle:checked:hover { background-color: ${onHover}; }
+${m3} .slider { -barlevel-background-color: ${a(18)}; }
+.popup-menu-item:hover, .popup-menu-item:focus, .popup-menu-item:selected { background-color: ${a(14)}; }
+.hypede-launcher-chip { background-color: ${a(12)}; }
+.hypede-launcher-chip:hover { background-color: ${a(20)}; }
+.hypede-launcher-app:hover, .hypede-launcher-app:focus, .hypede-launcher-result:hover { background-color: ${a(12)}; }
+.hypede-launcher-result:selected, .hypede-launcher-result:focus { background-color: ${a(18)}; }
+.hypede-launcher.fullscreen .hypede-launcher-search { background-color: ${a(12)}; }
+.hypede-launcher-search-line { background-color: ${a(24)}; }
+`;
+}
+
+// Стекло
+function glassCss(tint) {
+    const rim = 'border: 1px solid rgba(255, 255, 255, 0.30); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 30px rgba(0, 0, 0, 0.22);';
+    return `
+#panel.hypede-shelf, .popup-menu-content, .quick-settings, .datemenu-popover, .hypede-launcher-menu .popup-menu-content { ${rim} }
+.quick-toggle, .popup-menu-item:hover, .hypede-launcher-app:hover, .hypede-shelf-item:hover { background-color: rgba(255, 255, 255, 0.16); }
+.notification-banner, #notification-container .message, .osd-window, .modal-dialog, .switcher-list, .resize-popup, .hypede-lock-card, .dash-label, .hypede-widget {
+    background-color: ${rgba(tint, 74)}; ${rim} }
+`;
 }
 
 const SHELF_SELECTOR = /#panel|hypede-shelf|hypede-tray/;
@@ -91,10 +119,6 @@ export class StyleManager {
         for (const key of KEYS)
             this._settings.connectObject(`changed::${key}`, () => this._queueUpdate(), this);
         this._settings.connectObject('changed::accent-custom', () => this._syncGnomeAccent(), this);
-        // Смена темы или светлой/тёмной схемы: GNOME создаёт новую тему,
-        // и наши стили нужно подключить к ней заново.
-        // Сама загрузка нашего файла тоже вызывает «changed» — такие
-        // срабатывания пропускаем, иначе стили перезагружались бы по кругу.
         this._context.connectObject('changed', () => {
             if (this._busy)
                 return;
@@ -102,13 +126,13 @@ export class StyleManager {
                 this._queueUpdate();
         }, this);
         this._stSettings.connectObject('notify::color-scheme', () => this._queueUpdate(), this);
+        this._interface.connectObject('changed::accent-color', () => this._queueUpdate(), this);
 
         this._syncGnomeAccent();
         this._update();
     }
 
-    // Свой акцент приложения GTK не понимают — им достаётся ближайший из
-    // акцентов GNOME, чтобы переключатели в окнах были того же оттенка.
+    // Свой акцент приложения GTK не понимают
     _syncGnomeAccent() {
         const custom = parseHex(this._settings.get_string('accent-custom'));
         if (!custom || !this._interface.settings_schema.has_key('accent-color'))
@@ -118,8 +142,7 @@ export class StyleManager {
             this._interface.set_string('accent-color', name);
     }
 
-    // Наш файл должен идти последним: при смене схемы GNOME перезагружает
-    // стили расширения, и они оказались бы поверх наших.
+    // Наш файл должен идти последним
     _isLast() {
         const sheets = this._context.get_theme()?.get_custom_stylesheets() ?? [];
         const last = sheets[sheets.length - 1];
@@ -136,7 +159,7 @@ export class StyleManager {
         });
     }
 
-    // Разобранные правила файла (кэшируются: файлы не меняются за сеанс).
+    // Разобранные правила файла
     _rules(key, file) {
         if (!this._sheetCache.has(key))
             this._sheetCache.set(key, file ? parseRules(readText(file)) : []);
@@ -147,9 +170,7 @@ export class StyleManager {
         return this._rules(`own-${variant}`, this._extDir.get_child(`stylesheet-${variant}.css`));
     }
 
-    // Свой акцент: все правила темы GNOME и HypeDE, где встречается
-    // -st-accent-color, повторяем с подставленным цветом. Наш файл
-    // подключён последним, поэтому эти правила побеждают.
+    // Свой акцент
     _accentCss(variant, accent) {
         const fg = isLight(accent) ? 'rgba(0, 0, 0, 0.80)' : '#ffffff';
         const hex = toHex(accent);
@@ -174,8 +195,7 @@ export class StyleManager {
         return out.join('\n');
     }
 
-    // Фон, слишком светлый для тёмной схемы (или наоборот): берём правила
-    // нужной части из стилей другой схемы, чтобы текст и значки читались.
+    // Фон, слишком светлый для тёмной схемы
     _contrastCss(variant, color, shelf) {
         const want = isLight(color) ? 'light' : 'dark';
         if (want === variant)
@@ -190,38 +210,53 @@ export class StyleManager {
         const s = this._settings;
         const variant = Main.getStyleVariant?.() === 'dark' ? 'dark' : 'light';
         const base = BASE[variant];
-        const shelfColor = parseHex(s.get_string('shelf-color')) ?? base.shelf;
-        const bubbleColor = parseHex(s.get_string('launcher-color')) ?? base.bubble;
+        const tone = parseHex(accentHex(s, this._interface)) ?? [26, 115, 232];
+        const tonal = (rgb, k) => rgb.map((v, i) => Math.round(v + (tone[i] - v) * k));
+        const k = variant === 'dark' ? 0.05 : 0.13;
+        const shelfColor = parseHex(s.get_string('shelf-color')) ?? tonal(base.shelf, k);
+        const bubbleColor = parseHex(s.get_string('launcher-color')) ?? tonal(base.bubble, k);
         const accent = parseHex(s.get_string('accent-custom'));
 
         return `
 ${accent ? this._accentCss(variant, accent) : ''}
 ${parseHex(s.get_string('shelf-color')) ? this._contrastCss(variant, shelfColor, true) : ''}
 ${parseHex(s.get_string('launcher-color')) ? this._contrastCss(variant, bubbleColor, false) : ''}
-${boostCss(this._baseCss(s, shelfColor, bubbleColor))}`;
+${boostCss(this._baseCss(s, shelfColor, bubbleColor))}
+${boostCss(tonalCss(tone, variant))}
+${this._themeCss(s.get_string('theme-stylesheet'))}`;
     }
 
-    // Настройки пользователя: прозрачность, скругления, размеры, часы.
+    // Стили из пакета темы
+    _themeCss(path) {
+        if (!path)
+            return '';
+        return boostCss(readText(Gio.File.new_for_path(path)));
+    }
+
+    // Настройки пользователя
     _baseCss(s, shelfColor, bubbleColor) {
         const radius = s.get_int('corner-radius');
         const shelfSize = s.get_int('shelf-size');
         const icon = s.get_int('shelf-icon-size');
-        const item = Math.min(icon + 8, shelfSize - 4);
+        const item = Math.min(icon + 12, shelfSize);
         const launcherIcon = s.get_int('launcher-icon-size');
-        const tile = launcherIcon + 64;
+        const tile = launcherIcon + 48;
         const floatRadius = Math.min(radius, Math.round(shelfSize / 2));
         const clockScale = s.get_int('lock-clock-size') / 100;
         const clockColor = parseHex(s.get_string('lock-clock-color'));
         const px = v => `${Math.round(v * clockScale)}px`;
-        // Под размытой подложкой (menublur.js) меню чуть прозрачнее.
         const menuBlur = s.get_boolean('menu-blur') && !s.get_boolean('lite-mode');
+        const glass = s.get_boolean('liquid-glass') && !s.get_boolean('lite-mode');
+        const shelfOpacity = glass ? Math.min(s.get_int('shelf-opacity'), 38) : s.get_int('shelf-opacity');
+        const menuOpacity = glass ? Math.min(s.get_int('launcher-opacity'), 46) : s.get_int('launcher-opacity');
         return `
-#panel.hypede-shelf { background-color: ${rgba(shelfColor, s.get_int('shelf-opacity'))}; transition-duration: 300ms; }
+#panel.hypede-shelf { background-color: ${rgba(shelfColor, shelfOpacity)}; transition-duration: 300ms; }
 #panel.hypede-shelf.floating { border-radius: ${floatRadius}px; }
 .hypede-shelf-item { width: ${item}px; height: ${item}px; }
-.popup-menu-content { background-color: ${rgba(bubbleColor, s.get_int('launcher-opacity'))}; border-radius: ${radius}px; }
-${menuBlur ? `.quick-settings, .datemenu-popover { background-color: ${rgba(bubbleColor, Math.min(s.get_int('launcher-opacity'), 82))}; }` : ''}
-.hypede-launcher-menu .popup-menu-content { border-radius: ${radius + 4}px; }
+.popup-menu-content { background-color: ${rgba(bubbleColor, menuOpacity)}; border-radius: ${radius}px; }
+${menuBlur || glass ? `.quick-settings, .datemenu-popover { background-color: ${rgba(bubbleColor, Math.min(menuOpacity, 82))}; }` : ''}
+${glass ? glassCss(bubbleColor) : ''}
+.hypede-launcher-menu .popup-menu-content { border-radius: ${Math.max(0, radius - 4)}px; }
 .quick-settings { border-radius: ${radius + 4}px; }
 .quick-toggle-menu, .datemenu-popover, #calendarArea { border-radius: ${radius}px; }
 .popup-menu-item { border-radius: ${Math.max(0, radius - 10)}px; }
@@ -240,14 +275,12 @@ ${menuBlur ? `.quick-settings, .datemenu-popover { background-color: ${rgba(bubb
 
     _update() {
         this._scheduleRecheck();
-        // Скорость анимаций: множитель длительности обратен скорости.
         const speed = this._settings.get_double('animation-speed');
         this._stSettings.slow_down_factor = 1 / Math.max(0.1, speed);
 
         const theme = this._context.get_theme();
         if (!theme)
             return;
-        // Загрузка и выгрузка сами вызывают «changed» — их пропускаем.
         this._busy = true;
         try {
             this._unloadOwn(theme);
@@ -265,8 +298,7 @@ ${menuBlur ? `.quick-settings, .datemenu-popover { background-color: ${rgba(bubb
         }
     }
 
-    // GNOME, пересоздавая тему, переносит в неё все подключённые файлы —
-    // и наши прошлые тоже. Убираем из темы все файлы из нашего каталога.
+    // GNOME, пересоздавая тему, переносит в неё все подключённые файлы
     _unloadOwn(theme) {
         for (const file of theme.get_custom_stylesheets()) {
             if (file.get_parent()?.get_path() === this._dir)
@@ -274,8 +306,7 @@ ${menuBlur ? `.quick-settings, .datemenu-popover { background-color: ${rgba(bubb
         }
     }
 
-    // Светлая и тёмная схема переключаются в несколько шагов, и цвета
-    // могли быть собраны по старой схеме — проверяем ещё раз чуть позже.
+    // Светлая и тёмная схема переключаются в несколько шагов
     _scheduleRecheck() {
         if (this._recheckId)
             GLib.source_remove(this._recheckId);
@@ -294,7 +325,6 @@ ${menuBlur ? `.quick-settings, .datemenu-popover { background-color: ${rgba(bubb
         try {
             this._file.delete(null);
         } catch {
-            // файла уже нет — не страшно
         }
         this._file = null;
     }
@@ -307,6 +337,7 @@ ${menuBlur ? `.quick-settings, .datemenu-popover { background-color: ${rgba(bubb
         this._settings.disconnectObject(this);
         this._context.disconnectObject(this);
         this._stSettings.disconnectObject(this);
+        this._interface.disconnectObject(this);
         this._stSettings.slow_down_factor = 1;
         const theme = this._context.get_theme();
         if (theme)

@@ -1,20 +1,14 @@
-"""Содержимое одной вкладки: папка в виде сетки или списка.
-
-Модель собрана из готовых кирпичей GTK: Gtk.DirectoryList читает каталог
-асинхронно и следит за изменениями, дальше фильтр скрытых файлов,
-сортировка «папки сначала» и множественное выделение. Сетка — Gtk.GridView
-(с выделением рамкой), список — Gtk.ColumnView. Оба вида работают на одной
-модели, поэтому переключение мгновенное и выделение сохраняется.
-"""
+"""Содержимое одной вкладки."""
 
 from __future__ import annotations
 
 import os
 
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk, Pango
 
-from . import thumbnails
+from . import icons, thumbnails
 from .search import Search
+from .shapes import ShapeLoader
 from .util import _, format_size
 
 ATTRIBUTES = ",".join((
@@ -58,6 +52,96 @@ def format_date(date: GLib.DateTime | None) -> str:
     return local.format(_("%-d %b %Y, %H:%M"))
 
 
+# Сколько держать файл над папкой
+SPRING_DELAY = 1200
+
+
+def _filesystem_id(file: Gio.File) -> str | None:
+    try:
+        return file.query_info("id::filesystem", Gio.FileQueryInfoFlags.NONE, None) \
+            .get_attribute_string("id::filesystem")
+    except GLib.Error:
+        return None
+
+
+def drop_files_from(value) -> list[Gio.File]:
+    return list(value.get_files()) if hasattr(value, "get_files") else list(value)
+
+
+def can_drop_into(files: list[Gio.File], destination: Gio.File) -> bool:
+    """Можно ли бросить файлы в папку."""
+    if not files or destination is None:
+        return False
+    for file in files:
+        if file.equal(destination) or destination.has_prefix(file):
+            return False
+    return not all((parent := f.get_parent()) is not None and parent.equal(destination) for f in files)
+
+
+def drop_is_copy(target: Gtk.DropTarget, files: list[Gio.File], destination: Gio.File) -> bool:
+    """Копировать или переносить."""
+    state = target.get_current_event_state()
+    if state & Gdk.ModifierType.CONTROL_MASK:
+        return True
+    if destination.get_uri_scheme() == "trash":
+        return False
+    drop = target.get_current_drop()
+    drag = drop.get_drag() if drop is not None else None
+    if drag is None or not drag.get_actions() & Gdk.DragAction.MOVE:
+        return not state & Gdk.ModifierType.SHIFT_MASK
+    if state & Gdk.ModifierType.SHIFT_MASK:
+        return False
+    target_fs = _filesystem_id(destination)
+    return target_fs is not None and any(_filesystem_id(f) not in (None, target_fs) for f in files[:20])
+
+
+def _preferred_action(target: Gtk.DropTarget, _x: float, _y: float) -> Gdk.DragAction:
+    state = target.get_current_event_state()
+    drop = target.get_current_drop()
+    internal = drop is not None and drop.get_drag() is not None
+    if state & Gdk.ModifierType.CONTROL_MASK:
+        return Gdk.DragAction.COPY
+    if state & Gdk.ModifierType.SHIFT_MASK or internal:
+        return Gdk.DragAction.MOVE
+    return Gdk.DragAction.COPY
+
+
+def file_drop_target() -> Gtk.DropTarget:
+    """Приёмник файлов, который показывает у указателя верное действие."""
+    target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
+    target.connect("enter", _preferred_action)
+    target.connect("motion", _preferred_action)
+    return target
+
+
+def add_spring_loading(widget: Gtk.Widget, folder_of, open_folder) -> None:
+    """Если подержать перетаскиваемый файл над папкой, она откроется."""
+    motion = Gtk.DropControllerMotion()
+    state = {"id": 0}
+
+    def cancel(*_args):
+        if state["id"]:
+            GLib.source_remove(state["id"])
+            state["id"] = 0
+
+    def enter(*_args):
+        cancel()
+        folder = folder_of()
+        if folder is None:
+            return
+
+        def fire():
+            state["id"] = 0
+            open_folder(folder)
+            return GLib.SOURCE_REMOVE
+
+        state["id"] = GLib.timeout_add(SPRING_DELAY, fire)
+
+    motion.connect("enter", enter)
+    motion.connect("leave", cancel)
+    widget.add_controller(motion)
+
+
 class FolderView(Gtk.Box):
     """Вкладка: история, модель папки, два вида и пустые состояния."""
 
@@ -79,11 +163,10 @@ class FolderView(Gtk.Box):
         self.back_stack: list[Gio.File] = []
         self.forward_stack: list[Gio.File] = []
         self.cut_uris: set[str] = set()
-        self._select_after_load: str | None = None
+        self._select_after_load: str | list[str] | None = None
         self.search = Search(ATTRIBUTES)
         self.search.connect("notify::running", lambda *_: self._update_status())
 
-        # ----- модель -----
         self.dirlist = Gtk.DirectoryList(attributes=ATTRIBUTES, monitored=True)
         self.dirlist.connect("notify::loading", self._on_loading_changed)
         self.dirlist.connect("notify::error", lambda *_: self._update_status())
@@ -95,7 +178,6 @@ class FolderView(Gtk.Box):
         self.selection.connect("selection-changed", lambda *_: self._on_selection_changed())
         self.sort_model.connect("items-changed", lambda *_: self._on_items_changed())
 
-        # ----- виды -----
         self.grid = Gtk.GridView(
             model=self.selection, factory=self._grid_factory(), max_columns=64,
             enable_rubberband=True, css_classes=["hypede-grid"],
@@ -111,14 +193,15 @@ class FolderView(Gtk.Box):
 
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120)
         for name, view in (("grid", self.grid), ("list", self.list)):
-            scroller = Gtk.ScrolledWindow(child=view, hexpand=True, vexpand=True)
+            if view is self.list:
+                scroller = _SizedScroller(self._fit_columns, child=view, hexpand=True, vexpand=True)
+            else:
+                scroller = Gtk.ScrolledWindow(child=view, hexpand=True, vexpand=True)
             self.stack.add_named(scroller, name)
 
         self.status_page = Adw.StatusPage(visible=False, vexpand=True, css_classes=["compact"])
-        self.spinner = Adw.Spinner(width_request=32, height_request=32,
-                                   halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, visible=False)
+        self.spinner = ShapeLoader(40, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, visible=False)
 
-        # Плашка внизу справа: «Выбрано 3 объекта (12 МБ)», как в Nautilus.
         self.floating_bar = Gtk.Label(css_classes=["hypede-floating-bar"], halign=Gtk.Align.END,
                                       valign=Gtk.Align.END, visible=False, margin_end=12, margin_bottom=12,
                                       ellipsize=Pango.EllipsizeMode.MIDDLE)
@@ -129,23 +212,23 @@ class FolderView(Gtk.Box):
         overlay.add_overlay(self.floating_bar)
         self.append(overlay)
 
-        # Правый клик и перетаскивание на пустое место — действия с папкой.
+        self._background = overlay
         background_click = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
         background_click.connect("pressed", self._on_background_secondary)
-        self.stack.add_controller(background_click)
+        overlay.add_controller(background_click)
         long_press = Gtk.GestureLongPress(touch_only=True)
         long_press.connect("pressed", lambda _g, x, y: self._on_background_secondary(None, 1, x, y))
-        self.stack.add_controller(long_press)
+        overlay.add_controller(long_press)
 
-        drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
+        drop = file_drop_target()
         drop.connect("drop", self._on_drop, None)
-        self.stack.add_controller(drop)
+        overlay.add_controller(drop)
 
         self.prefs.connect("changed", self._on_prefs_changed)
         self._apply_view_mode()
         self.load(location, record_history=False)
 
-    # ================= навигация =================
+    # Навигация
 
     def load(self, location: Gio.File, record_history: bool = True, select_uri: str | None = None) -> None:
         if self.location is not None and self.location.equal(location) and not self.search.active:
@@ -192,7 +275,7 @@ class FolderView(Gtk.Box):
     def is_recent(self) -> bool:
         return self.location is not None and self.location.get_uri_scheme() == "recent"
 
-    # ================= поиск =================
+    # Поиск
 
     def start_search(self, query: str) -> None:
         if not query.strip():
@@ -211,7 +294,7 @@ class FolderView(Gtk.Box):
         self.list_location_column.set_visible(False)
         self._update_status()
 
-    # ================= выделение =================
+    # Выделение
 
     def selected_infos(self) -> list[Gio.FileInfo]:
         bitset = self.selection.get_selection()
@@ -237,11 +320,31 @@ class FolderView(Gtk.Box):
                 return True
         return False
 
+    def select_uris(self, uris: list[str]) -> bool:
+        """Выделить файлы и прокрутить к первому из них."""
+        wanted = set(uris)
+        first = None
+        for position in range(self.sort_model.get_n_items()):
+            if file_of(self.sort_model.get_item(position)).get_uri() in wanted:
+                self.selection.select_item(position, first is None)
+                if first is None:
+                    first = position
+        if first is not None:
+            self._scroll_to(first)
+        return first is not None
+
+    def reveal(self, uris: list[str]) -> None:
+        """Показать файлы в папке."""
+        if self.dirlist.is_loading():
+            self._select_after_load = list(uris)
+        else:
+            self.select_uris(uris)
+
     def _on_selection_changed(self) -> None:
         self._update_floating_bar()
         self.emit("selection-changed")
 
-    # ================= активация =================
+    # Активация
 
     def _on_activate(self, _view, position: int) -> None:
         info = self.sort_model.get_item(position)
@@ -251,7 +354,7 @@ class FolderView(Gtk.Box):
         infos = selected if info in selected else [info]
         self.emit("open-files", [file_of(i) for i in infos], False)
 
-    # ================= фабрики элементов =================
+    # Фабрики элементов
 
     def _grid_factory(self) -> Gtk.SignalListItemFactory:
         factory = Gtk.SignalListItemFactory()
@@ -290,13 +393,11 @@ class FolderView(Gtk.Box):
             image._hypede_uri = None
 
     def _set_icon(self, image: Gtk.Image, info: Gio.FileInfo, size: int) -> None:
-        image.set_pixel_size(size)
         image.remove_css_class("thumbnail")
         file = file_of(info)
         uri = file.get_uri()
         image._hypede_uri = uri
-        icon = info.get_icon() if size >= 32 else (info.get_symbolic_icon() or info.get_icon())
-        image.set_from_gicon(icon)
+        icons.set_file_icon(image, info, size, is_dir(info))
         if size < 48 or not thumbnails.can_thumbnail(info):
             return
 
@@ -367,11 +468,27 @@ class FolderView(Gtk.Box):
         column(_("Name"), name_setup, name_bind, expand=True)
         self.list_location_column = column(_("Location"), text_setup, location_bind, fixed=220)
         self.list_location_column.set_visible(False)
-        column(_("Size"), text_setup, size_bind, fixed=110)
-        column(_("Type"), text_setup, type_bind, fixed=160)
-        column(_("Modified"), text_setup, modified_bind, fixed=170)
+        self._size_column = column(_("Size"), text_setup, size_bind, fixed=110)
+        self._type_column = column(_("Type"), text_setup, type_bind, fixed=160)
+        self._modified_column = column(_("Modified"), text_setup, modified_bind, fixed=170)
+        self._list_width = 0
 
-    # ================= жесты на элементах =================
+    def _fit_columns(self, width: int) -> None:
+        """Узкий список теряет сначала колонку «Тип», потом «Размер», потом «Изменён»."""
+        if width <= 0 or width == self._list_width:
+            return
+        self._list_width = width
+        shown = (width >= 780, width >= 600, width >= 440)
+        columns = (self._type_column, self._size_column, self._modified_column)
+        if tuple(c.get_visible() for c in columns) == shown:
+            return
+        def apply():
+            for column, visible in zip(columns, shown):
+                column.set_visible(visible)
+            return GLib.SOURCE_REMOVE
+        GLib.idle_add(apply)
+
+    # Жесты на элементах
 
     def _attach_item_controllers(self, widget: Gtk.Widget, list_item: Gtk.ListItem) -> None:
         widget.list_item = list_item
@@ -381,13 +498,26 @@ class FolderView(Gtk.Box):
         widget.add_controller(click)
 
         drag = Gtk.DragSource(actions=Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
+        drag.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
         drag.connect("prepare", self._on_drag_prepare, widget)
+        drag.connect("drag-begin", self._on_drag_begin, widget)
         widget.add_controller(drag)
+        claim = Gtk.GestureDrag()
+        claim.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        claim.connect("drag-update", self._on_claim_update)
+        widget.add_controller(claim)
+        claim.group(drag)
 
-        drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
+        drop = file_drop_target()
         drop.connect("accept", self._on_item_drop_accept, widget)
         drop.connect("drop", self._on_drop, widget)
         widget.add_controller(drop)
+
+        def folder_of():
+            info = widget.list_item.get_item()
+            return file_of(info) if info is not None and is_dir(info) else None
+
+        add_spring_loading(widget, folder_of, lambda folder: self.load(folder))
 
     def _on_item_pressed(self, gesture: Gtk.GestureClick, _n, x, y, widget) -> None:
         button = gesture.get_current_button()
@@ -409,8 +539,24 @@ class FolderView(Gtk.Box):
         if gesture is not None:
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)
         self.selection.unselect_all()
-        ok, point = self.stack.compute_point(self, Graphene_point(x, y))
+        ok, point = self._background.compute_point(self, Graphene_point(x, y))
         self.emit("context-menu", point.x if ok else x, point.y if ok else y, False)
+
+    def _on_claim_update(self, gesture: Gtk.GestureDrag, dx: float, dy: float) -> None:
+        if gesture.get_current_button() != Gdk.BUTTON_PRIMARY:
+            return
+        if gtk_drag_threshold_passed(gesture.get_widget(), dx, dy):
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+
+    def _on_drag_begin(self, source: Gtk.DragSource, _drag, widget) -> None:
+        image = getattr(widget, "image", None)
+        paintable = image.get_paintable() if image is not None else None
+        if paintable is None and image is not None:
+            paintable = Gtk.WidgetPaintable.new(image)
+        count = len(self.selected_infos())
+        if paintable is not None:
+            size = max(48, min(self.prefs.icon_size, 96))
+            source.set_icon(drag_icon(paintable, size, count, widget), size // 2, size // 2)
 
     def _on_drag_prepare(self, _source, _x, _y, widget):
         position = widget.list_item.get_position()
@@ -428,7 +574,7 @@ class FolderView(Gtk.Box):
         return info is not None and is_dir(info) and drop.get_formats().contain_gtype(Gdk.FileList)
 
     def _on_drop(self, target: Gtk.DropTarget, value, _x, _y, widget) -> bool:
-        files = value.get_files() if hasattr(value, "get_files") else list(value)
+        files = drop_files_from(value)
         if widget is not None:
             info = widget.list_item.get_item()
             if info is None or not is_dir(info):
@@ -436,14 +582,14 @@ class FolderView(Gtk.Box):
             destination = file_of(info)
         else:
             destination = self.location
-        if any(f.equal(destination) for f in files):
+        if self.search.active and widget is None:
             return False
-        state = target.get_current_event_state()
-        copy = bool(state & Gdk.ModifierType.CONTROL_MASK) or target.get_current_drop().get_actions() == Gdk.DragAction.COPY
-        self.emit("drop-files", files, destination, copy)
+        if not can_drop_into(files, destination):
+            return False
+        self.emit("drop-files", files, destination, drop_is_copy(target, files, destination))
         return True
 
-    # ================= фильтр и сортировка =================
+    # Фильтр и сортировка
 
     def _filter_func(self, info: Gio.FileInfo, *_args) -> bool:
         if self.prefs["show-hidden"]:
@@ -474,7 +620,7 @@ class FolderView(Gtk.Box):
     def refilter(self) -> None:
         self.filter.changed(Gtk.FilterChange.DIFFERENT)
 
-    # ================= состояние и оформление =================
+    # Состояние и оформление
 
     def _on_prefs_changed(self, _prefs, key: str) -> None:
         if key in ("sort-key", "sort-reversed", "folders-first"):
@@ -487,7 +633,6 @@ class FolderView(Gtk.Box):
     def _apply_view_mode(self) -> None:
         mode = self.prefs["view-mode"]
         self.stack.set_visible_child_name(mode)
-        # Перепривязать элементы, чтобы новые размеры значков вступили в силу.
         self.grid.set_factory(self._grid_factory())
         self.list.set_model(None)
         self.list.set_model(self.selection)
@@ -502,8 +647,10 @@ class FolderView(Gtk.Box):
     def _on_loading_changed(self, *_args) -> None:
         self._update_status()
         if not self.dirlist.is_loading() and self._select_after_load:
-            uri, self._select_after_load = self._select_after_load, None
-            GLib.idle_add(lambda: self.select_uri(uri) and False)
+            uris, self._select_after_load = self._select_after_load, None
+            if isinstance(uris, str):
+                uris = [uris]
+            GLib.idle_add(lambda: self.select_uris(uris) and False)
 
     def _on_items_changed(self) -> None:
         self._update_status()
@@ -575,10 +722,57 @@ class FolderView(Gtk.Box):
         (self.grid if self.prefs["view-mode"] == "grid" else self.list).grab_focus()
 
 
+def gtk_drag_threshold_passed(widget: Gtk.Widget, dx: float, dy: float) -> bool:
+    threshold = widget.get_settings().get_property("gtk-dnd-drag-threshold")
+    return abs(dx) > threshold or abs(dy) > threshold
+
+
+def drag_icon(paintable: Gdk.Paintable, size: int, count: int, widget: Gtk.Widget) -> Gdk.Paintable:
+    """Значок под указателем при переносе."""
+    snapshot = Gtk.Snapshot()
+    paintable.snapshot(snapshot, size, size)
+    if count > 1:
+        text = str(count) if count < 100 else "99+"
+        layout = widget.create_pango_layout(text)
+        font = Pango.FontDescription.from_string("Sans Bold")
+        font.set_absolute_size(max(11, size // 5) * Pango.SCALE)
+        layout.set_font_description(font)
+        width, height = layout.get_pixel_size()
+        diameter = max(width + 10, height + 4)
+        x, y = size - diameter, 0
+        rect = Graphene.Rect().init(x, y, diameter, height + 4)
+        rounded = Gsk.RoundedRect()
+        rounded.init_from_rect(rect, (height + 4) / 2)
+        accent = Gdk.RGBA()
+        accent.parse("#0b57d0")
+        snapshot.push_rounded_clip(rounded)
+        snapshot.append_color(accent, rect)
+        snapshot.pop()
+        snapshot.save()
+        snapshot.translate(Graphene_point(x + (diameter - width) / 2, y + 2))
+        white = Gdk.RGBA()
+        white.parse("white")
+        snapshot.append_layout(layout, white)
+        snapshot.restore()
+    return snapshot.to_paintable(Graphene.Size().init(size, size))
+
+
 def Graphene_point(x: float, y: float) -> Graphene.Point:
     point = Graphene.Point()
     point.x, point.y = x, y
     return point
+
+
+class _SizedScroller(Gtk.ScrolledWindow):
+    """Окно прокрутки, которое сообщает свою ширину при каждой раскладке."""
+
+    def __init__(self, on_width, **kwargs):
+        super().__init__(**kwargs)
+        self._on_width = on_width
+
+    def do_size_allocate(self, width: int, height: int, baseline: int) -> None:
+        self._on_width(width)
+        Gtk.ScrolledWindow.do_size_allocate(self, width, height, baseline)
 
 
 def display_path(file: Gio.File) -> str:

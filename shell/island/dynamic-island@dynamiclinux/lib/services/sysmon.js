@@ -1,4 +1,4 @@
-// Мониторинг системы: CPU, память, температура, сеть, батарея, диск, FPS.
+// Мониторинг системы
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -6,7 +6,6 @@ import GLib from 'gi://GLib';
 import {Emitter, Timers, readFile, readFileSync, run} from '../utils.js';
 
 const HISTORY = 60;
-// Когда данные нигде не видны, нужен только заряд батареи (для предупреждения).
 const IDLE_INTERVAL = 30000;
 
 export class SysMonitor extends Emitter {
@@ -43,10 +42,7 @@ export class SysMonitor extends Emitter {
         this._settings.connectObject('changed::update-interval', () => this._start(), this);
     }
 
-    // Опрос частый, только пока кто-то показывает данные (acquire/release);
-    // иначе раз в 30 секунд и только батарея. Файлы читаются асинхронно:
-    // чтение /sys на некоторых ноутбуках (батарея, датчики) занимает сотни
-    // миллисекунд, и синхронное чтение подвешивало бы всю оболочку.
+    // Опрос частый, только пока кто-то показывает данные
     _start() {
         if (this._loopId)
             this._timers.clear(this._loopId);
@@ -58,7 +54,7 @@ export class SysMonitor extends Emitter {
         });
     }
 
-    /** Подписка на частое обновление (виджет или страница на экране). */
+    // Подписка на частое обновление
     acquire() {
         this._users++;
         if (this._users === 1)
@@ -71,7 +67,7 @@ export class SysMonitor extends Emitter {
             this._start();
     }
 
-    /** Подписка на подсчёт FPS (включается только когда кто-то смотрит). */
+    // Подписка на подсчёт FPS
     acquireFps() {
         this._fpsUsers++;
         if (this._fpsUsers === 1) {
@@ -209,12 +205,9 @@ export class SysMonitor extends Emitter {
     }
 
     async _findThermal() {
-        // Предпочитаем датчики CPU в hwmon (coretemp, k10temp, zenpower), затем thermal_zone
         const preferred = ['coretemp', 'k10temp', 'zenpower', 'cpu_thermal', 'acpitz'];
         const candidates = [];
         try {
-            // Читаем только имена датчиков: температура видеокарты в спящем
-            // режиме будила бы её и надолго задерживала чтение.
             const dir = Gio.File.new_for_path('/sys/class/hwmon');
             const en = await dir.enumerate_children_async('standard::name', Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_LOW, null);
             for (const info of await en.next_files_async(64, GLib.PRIORITY_LOW, null)) {
@@ -292,7 +285,7 @@ export class SysMonitor extends Emitter {
         this._push('fps', this.fps);
     }
 
-    /** Использование корневого диска. */
+    // Использование корневого диска
     readDisk(path = '/') {
         try {
             const info = Gio.File.new_for_path(path).query_filesystem_info('filesystem::size,filesystem::free', null);
@@ -305,7 +298,7 @@ export class SysMonitor extends Emitter {
         return this.disk;
     }
 
-    /** Топ процессов по CPU. */
+    // Топ процессов по CPU
     async topProcesses(n = 6) {
         const res = await run(['ps', '-eo', 'pid,pcpu,pmem,comm', '--sort=-pcpu', '--no-headers']);
         if (!res.ok)
@@ -316,7 +309,7 @@ export class SysMonitor extends Emitter {
         }).filter(p => p && p.name !== 'ps').slice(0, n);
     }
 
-    /** Модель процессора. */
+    // Модель процессора
     cpuModel() {
         const info = readFileSync('/proc/cpuinfo') ?? '';
         const m = info.match(/^model name\s*:\s*(.+)$/m);

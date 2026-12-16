@@ -67,7 +67,8 @@ DCONF_PROFILE=hypede dconf load / < hypede-backup.ini      # восстанов�
 | `animation-speed` | `1.0` | множитель скорости анимаций (0.25–3) |
 | `corner-radius` | `20` | скругление лаунчера, меню и уведомлений |
 | `notification-position` | `'bottom-right'` | `bottom-right`, `top-right`, `top-center` |
-| `lock-style` | `'hypede'` | экран блокировки `hypede` или `gnome` |
+| `terminal-typo-fix` | `'ask'` | опечатки в командах терминала: `ask` — спросить, запустить ли похожую команду («tastgrtch» → «fastfetch»), `auto` — сразу, `off` — выключено. Работает в fish (любой терминал) и bash (терминал HypeDE и консоль входа) |
+| `lock-style` | `'chromeos'` | экран блокировки: `chromeos` (аватар, имя и поле пароля, время на полке), `hypede` (большие часы, волны, карточки) или `gnome` |
 | `lock-clock-style` | `'digital'` | часы: `digital`, `stacked`, `analog` |
 | `lock-intro-animation` | `true` | цветные волны при блокировке |
 | `lock-show-cards` | `true` | карточки заряда и системы |
@@ -91,12 +92,49 @@ DCONF_PROFILE=hypede dconf load / < hypede-backup.ini      # восстанов�
 фильтрует `hypede-autostart-filter` — он подключён к юнитам
 `app-*@autostart.service` и в других сеансах ничего не меняет.
 
+Индексатор файлов (LocalSearch) запускают и сами программы — по D-Bus, из
+окна выбора файлов или поиска, — поэтому без `file-indexer` в
+`optional-services` его юниты в сеансе HypeDE замаскированы
+(`systemctl --user mask --runtime`). При выходе из сеанса маска снимается.
+
 ## Значения по умолчанию сеанса
 
 `/usr/share/glib-2.0/schemas/90_hypede.gschema.override`: шрифт Roboto,
 кнопки «свернуть/развернуть/закрыть» у окон, окна по центру, выключенный
 горячий угол, обои Horizon (светлые и тёмные). Действуют только в сеансе
 HypeDE.
+
+## Темы
+
+Тема — JSON-файл (`hypede-theme apply`, `export`, `import`). Группы
+`colors`, `wallpaper`, `shelf`, `launcher`, `windows`, `lockscreen`,
+`fonts`, `icons`, `sounds` задают ключи GSettings (таблица `TABLE` в
+`apps/theme/hypede_theme.py`), `files` — встроенные картинки и видео.
+
+С версии 0.9 (`"hypede-theme": 2`) тема может нести пакет:
+
+- `sound-files` — `{"bell.oga": base64}`, имена событий freedesktop,
+  Ogg или WAV до 4 МБ;
+- `icon-files` — `{"apps/firefox.svg": base64}`, SVG или PNG в папках
+  `apps`, `places`, `mimetypes`, `status`, `devices`, `actions`,
+  `categories`, `emblems`; недостающие значки берутся из `icons.theme`;
+- `shell-css` — стили оболочки, подключаются после стилей HypeDE; без
+  `@import`, картинки — только `url("embedded:имя")` из `files`.
+
+При импорте файлы проверяются и раскладываются в
+`~/.local/share/hypede/themes/<тема>/` как тема звуков и тема значков, а
+при применении подключаются ссылками `~/.local/share/sounds/hypede-<тема>`
+и `~/.local/share/icons/hypede-<тема>`. Следующая тема сбрасывает ключи,
+которые задала прошлая (`~/.local/share/hypede/theme-applied.json`). Пока
+тема применяется, ключ `theme-busy` включён и оболочка показывает экран
+загрузки. Пример — встроенная «Big Screen», её собирает
+`tools/gen-bigscreen-theme.py`.
+
+Собирать темы удобнее в «Студии тем» (`hypede-theme-studio`,
+`apps/themestudio`): каждая настройка с флажком «тема меняет это», обои,
+звуки по событиям, значки программ, CSS с примерами, проба на рабочем
+столе с откатом и проверка перед публикацией. Логика документа — в
+`hypede_themestudio/model.py` (без GTK, с тестами).
 
 ## «Файлы»
 

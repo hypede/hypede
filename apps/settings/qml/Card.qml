@@ -1,7 +1,6 @@
 import QtQuick
 
-// Карточка раздела, как в Chrome OS: белая подложка со скруглением 16 px
-// без рамки, заголовок — внутри карточки.
+// Карточка раздела
 Rectangle {
     id: card
     property string title: ""
@@ -18,7 +17,7 @@ Rectangle {
         height: visible ? implicitHeight : 0
         width: parent.width
         text: card.title
-        color: Theme.text
+        color: Theme.accent
         font.pixelSize: 15
         font.weight: Font.Medium
         leftPadding: 20

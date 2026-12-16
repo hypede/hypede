@@ -1,4 +1,4 @@
-// Погода через Open-Meteo (бесплатно, без ключа).
+// Погода через Open-Meteo
 
 import GLib from 'gi://GLib';
 
@@ -28,7 +28,6 @@ export class WeatherService extends Emitter {
             if (cache)
                 this.location = JSON.parse(cache);
         } catch {}
-        // Первая загрузка с небольшой задержкой, чтобы не тормозить старт оболочки
         this._timers.timeout(2500, () => this.refresh());
         this._schedule();
     }
@@ -60,7 +59,6 @@ export class WeatherService extends Emitter {
                 throw new Error(`Город «${city}» не найден`);
             return {lat: r.latitude, lon: r.longitude, name: r.name, country: r.country ?? ''};
         }
-        // Определение по IP
         const providers = [
             async () => {
                 const j = await getJson('https://ipwho.is/?lang=ru');
@@ -114,7 +112,7 @@ export class WeatherService extends Emitter {
                 humidity: c.relative_humidity_2m,
                 wind: c.wind_speed_10m,
                 windDir: c.wind_direction_10m,
-                pressure: c.pressure_msl ? Math.round(c.pressure_msl * 0.750062) : null, // мм рт. ст.
+                pressure: c.pressure_msl ? Math.round(c.pressure_msl * 0.750062) : null,
                 precipitation: c.precipitation,
                 code: c.weather_code,
                 isDay: !!c.is_day,
@@ -147,7 +145,6 @@ export class WeatherService extends Emitter {
         } catch (e) {
             this.error = e.message;
             console.error(`[dynamic-island] weather: ${e.message}`);
-            // Повтор с нарастающей задержкой: 15 с, 30 с, 1 мин… до 10 мин
             this._fails = (this._fails ?? 0) + 1;
             if (this._retryId)
                 this._timers.clear(this._retryId);

@@ -1,12 +1,11 @@
 import QtQuick
 import HypeSettings
 
-// Заголовок окна: название, поиск по центру и кнопки окна справа.
-// Пустое место заголовка перетаскивает окно, двойной клик — разворачивает.
+// Заголовок окна
 Item {
     id: bar
     property alias searchText: search.text
-    // Раздел, о котором спрашивать ИИ-помощника.
+    // Раздел, о котором спрашивать ИИ-помощника
     property string pageTitle: ""
     signal searchAccepted()
 
@@ -44,7 +43,7 @@ Item {
         }
         Text {
             text: qsTr("Settings")
-            color: Theme.text
+            color: Theme.accent
             font.pixelSize: 20
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -58,7 +57,7 @@ Item {
         onAccepted: bar.searchAccepted()
     }
 
-    // «Спросить Claude» — вопрос о текущем разделе настроек.
+    // «Спросить Claude» — вопрос о текущем разделе настроек
     ChromeButton {
         id: askButton
         visible: bar.assistantOn

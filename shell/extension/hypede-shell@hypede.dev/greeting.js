@@ -1,12 +1,5 @@
-// Приветствие при входе — по мотивам Serpantinum.
-//
-// Экран заливают волны цвета акцента, на тёмном фоне по буквам печатается
-// «Доброе утро, Имя» (при первом входе — «Добро пожаловать в HypeDE»), под
-// ним — дата. Потом волны уходят вправо и открывают рабочий стол. Каждая
-// буква тихо «щёлкает», волны шуршат, в конце — звук входа (звуковая тема
-// HypeDE). Любая клавиша или щелчок пропускают приветствие.
+// Приветствие при входе
 
-// cairo регистрирует cairo.Context для get_context() у St.DrawingArea.
 import 'cairo';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -42,8 +35,7 @@ function duration(ms) {
     return ms * St.Settings.get().slow_down_factor;
 }
 
-// Волны, заливающие экран слева направо (progress 0→1) и уходящие вправо
-// (progress 1→2).
+// Волны, заливающие экран слева направо и уходящие вправо
 const WaveWipe = GObject.registerClass(
 class WaveWipe extends St.DrawingArea {
     _init(colors) {
@@ -60,8 +52,6 @@ class WaveWipe extends St.DrawingArea {
         const leaving = this.progress > 1;
         const p = leaving ? this.progress - 1 : this.progress;
         for (let k = 0; k < n; k++) {
-            // Слои рисуются снизу вверх. При появлении первым идёт нижний,
-            // при уходе — верхний: под ним открываются следующие.
             const order = leaving ? n - 1 - k : k;
             let q = Math.max(0, Math.min(1, (p - order * 0.07) * 1.6));
             q = 1 - (1 - q) ** 3;
@@ -121,7 +111,6 @@ export class Greeting {
 
     _show() {
         Main.layoutManager.disconnectObject(this);
-        // Без анимаций приветствие не нужно: оно всё из движения.
         if (!St.Settings.get().enable_animations)
             return;
         this._settings.set_boolean('greeting-shown', true);
@@ -132,7 +121,6 @@ export class Greeting {
             mix(accent, [1, 1, 1], 0.45), base];
 
         const monitor = Main.layoutManager.primaryMonitor;
-        // Подложка на весь экран (все мониторы); волны — во всю подложку.
         this._overlay = new St.Widget({
             reactive: true,
             x: 0, y: 0,
@@ -141,10 +129,11 @@ export class Greeting {
         });
         this._wipe = new WaveWipe(colors);
         this._wipe.set_position(0, 0);
-        this._wipe.set_size(global.stage.width, global.stage.height);
+        this._wipe.set_size(Math.ceil(global.stage.width / 2), Math.ceil(global.stage.height / 2));
+        this._wipe.set_scale(2, 2);
+        this._wipe.set_content_scaling_filters(Clutter.ScalingFilter.LINEAR, Clutter.ScalingFilter.LINEAR);
         this._overlay.add_child(this._wipe);
 
-        // Текст — на основном мониторе.
         this._content = new St.BoxLayout({
             style_class: 'hypede-greeting',
             orientation: Clutter.Orientation.VERTICAL,
@@ -192,7 +181,6 @@ export class Greeting {
     }
 
     _play() {
-        playSound('hypede-swoosh');
         this._animateWipe(0, 1, duration(WIPE_TIME), () => this._type());
     }
 
@@ -211,7 +199,7 @@ export class Greeting {
         this._timeline.start();
     }
 
-    // Буквы появляются одна за другой и чуть подпрыгивают.
+    // Буквы появляются одна за другой и мягко поднимаются на место
     _type() {
         let i = 0;
         this._typeId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, duration(LETTER_STEP), () => {
@@ -227,9 +215,6 @@ export class Greeting {
                 });
                 return GLib.SOURCE_REMOVE;
             }
-            if (letter.text.trim())
-                playSound('hypede-type');
-            // Прозрачность — без «пружины»: перелёт за 255 дал бы мерцание.
             letter.ease({
                 opacity: 255,
                 duration: duration(300),
@@ -237,14 +222,14 @@ export class Greeting {
             });
             letter.ease({
                 translation_y: 0,
-                duration: duration(420),
-                mode: Clutter.AnimationMode.EASE_OUT_BACK,
+                duration: duration(300),
+                mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
             });
             return GLib.SOURCE_CONTINUE;
         });
     }
 
-    // Уход: текст тает, волны уезжают вправо и открывают рабочий стол.
+    // Уход
     _finish() {
         if (this._finishing || !this._overlay)
             return;
@@ -254,7 +239,8 @@ export class Greeting {
                 GLib.source_remove(id);
         }
         this._typeId = this._holdId = 0;
-        playSound('desktop-login');
+        if (this._settings.get_boolean('lock-sounds'))
+            playSound('desktop-login');
         if (this._grab) {
             Main.popModal(this._grab);
             this._grab = null;

@@ -1,12 +1,4 @@
-"""«Пароли» HypeDE — связки ключей и сохранённые пароли.
-
-Работает со стандартом freedesktop Secret Service через libsecret, поэтому
-показывает те же связки, что GNOME Keyring (и Seahorse), KeePassXC с
-включённой интеграцией Secret Service или KWallet: программа ничего не хранит
-сама. Пароль от связки спрашивает сама служба (в HypeDE — окно оболочки).
-
-    hypede-passwords
-"""
+"""«Пароли» HypeDE — связки ключей и сохранённые пароли."""
 
 from __future__ import annotations
 
@@ -39,10 +31,10 @@ def N_(text: str) -> str:
 
 
 _DATA_DIR = os.path.dirname(os.path.abspath(__file__))
-# Скопированный пароль стирается из буфера обмена через столько секунд.
+# Скопированный пароль стирается из буфера обмена через столько секунд
 CLIPBOARD_SECONDS = 45
 
-# Понятные названия частых схем: по ним видно, чей это пароль.
+# Понятные названия частых схем
 SCHEMAS = {
     "org.gnome.keyring.NetworkPassword": N_("Network password"),
     "org.freedesktop.NetworkManager.connection": N_("Wi‑Fi or VPN"),
@@ -195,13 +187,17 @@ class Window(Adw.ApplicationWindow):
         self.collection: Secret.Collection | None = None
         self.items: list[Secret.Item] = []
         self._clipboard_id = 0
+        self.add_css_class("hypede-passwords")
+        style = Adw.StyleManager.get_default()
+        sync_dark = lambda *_: (self.add_css_class if style.get_dark() else self.remove_css_class)("hypede-dark")
+        style.connect("notify::dark", sync_dark)
+        sync_dark()
 
         self.toasts = Adw.ToastOverlay()
         self.split = Adw.NavigationSplitView(min_sidebar_width=240, max_sidebar_width=300)
         self.toasts.set_child(self.split)
         self.set_content(self.toasts)
 
-        # Слева — связки ключей.
         sidebar = Adw.ToolbarView()
         side_header = Adw.HeaderBar()
         add_keyring = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=_("New keyring"))
@@ -213,8 +209,7 @@ class Window(Adw.ApplicationWindow):
         sidebar.set_content(Gtk.ScrolledWindow(child=self.keyrings, vexpand=True))
         self.split.set_sidebar(Adw.NavigationPage(title=_("Keyrings"), child=sidebar))
 
-        # Справа — пароли выбранной связки.
-        content = Adw.ToolbarView()
+        content = Adw.ToolbarView(css_classes=["hypede-content-card"])
         header = Adw.HeaderBar()
         self.add_button = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=_("Add password"))
         self.add_button.connect("clicked", lambda *_: ItemDialog(self, None, self.collection).present(self))
@@ -262,7 +257,7 @@ class Window(Adw.ApplicationWindow):
 
         self.connect_service()
 
-    # --- служба и связки -------------------------------------------------
+    # Служба и связки
 
     def connect_service(self):
         flags = Secret.ServiceFlags.OPEN_SESSION | Secret.ServiceFlags.LOAD_COLLECTIONS
@@ -273,7 +268,6 @@ class Window(Adw.ApplicationWindow):
         if not self.service:
             self.stack.set_visible_child_name("unavailable")
             return
-        # Связки добавились, удалились, заблокировались — перерисовать.
         self.service.connect("notify::collections", lambda *_: self.reload_keyrings())
         self.reload_keyrings()
 
@@ -290,7 +284,6 @@ class Window(Adw.ApplicationWindow):
         while (row := self.keyrings.get_first_child()) is not None:
             self.keyrings.remove(row)
         collections = self.service.get_collections() or []
-        # Сеансовая связка живёт только до выхода — в конец.
         collections.sort(key=lambda c: (c.get_object_path().endswith("/session"), c.get_label().lower()))
         select_row = None
         for collection in collections:
@@ -309,7 +302,6 @@ class Window(Adw.ApplicationWindow):
             box.append(texts)
             row.set_child(box)
             self.keyrings.append(row)
-            # Выбирается прежняя связка, иначе основная, иначе первая.
             if select_row is None or collection.get_object_path() == (selected or default):
                 select_row = row
         if select_row is not None:
@@ -397,7 +389,7 @@ class Window(Adw.ApplicationWindow):
     def toast(self, text: str):
         self.toasts.add_toast(Adw.Toast(title=text, timeout=4))
 
-    # --- действия со связкой ---------------------------------------------
+    # Действия со связкой
 
     def _toggle_lock(self, *_args):
         collection = self.collection
@@ -415,7 +407,6 @@ class Window(Adw.ApplicationWindow):
                     self.toast(error.message)
             self.reload_keyrings()
 
-        # Пароль от связки спрашивает сама служба.
         if collection.get_locked():
             self.service.unlock([collection], None, done, False)
         else:
@@ -490,9 +481,48 @@ class Window(Adw.ApplicationWindow):
                         license_type=Gtk.License.GPL_3_0).present(self)
 
 
+CSS = """
+/* Chrome OS (Material 3), как «Файлы»: связки ключей на фоне окна с оттенком
+   акцента, пароли — на скруглённой карточке, выбранное — «пилюля» акцента. */
+window.hypede-passwords {
+  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 14%, white);
+  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 3.5%, white);
+  --sidebar-bg-color: var(--hypede-window-bg);
+  --sidebar-backdrop-color: var(--hypede-window-bg);
+  --sidebar-shade-color: transparent;
+  --sidebar-border-color: transparent;
+  background-color: var(--hypede-window-bg);
+}
+window.hypede-passwords.hypede-dark {
+  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 5%, #131416);
+  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 10%, #25262a);
+}
+window.hypede-passwords headerbar, window.hypede-passwords .navigation-sidebar { background: none; box-shadow: none; }
+.hypede-passwords .hypede-content-card { margin: 6px 8px 8px 0; border-radius: 16px; background-color: var(--hypede-card-bg); }
+.hypede-passwords .navigation-sidebar > row { border-radius: 999px; min-height: 40px; }
+.hypede-passwords .navigation-sidebar > row:selected,
+.hypede-passwords .navigation-sidebar > row:selected:hover {
+  background-color: var(--accent-bg-color); color: var(--accent-fg-color);
+}
+.hypede-passwords.hypede-dark .navigation-sidebar > row:selected,
+.hypede-passwords.hypede-dark .navigation-sidebar > row:selected:hover {
+  background-color: color-mix(in srgb, var(--accent-bg-color) 55%, white); color: #131416;
+}
+.hypede-passwords .navigation-sidebar > row:selected .dim-label { color: inherit; opacity: 0.8; }
+.hypede-passwords .boxed-list { box-shadow: 0 0 0 1px alpha(currentColor, 0.06); border-radius: 16px; }
+"""
+
+
 class Application(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        provider = Gtk.CssProvider()
+        provider.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
     def do_activate(self):
         window = self.get_active_window() or Window(self)

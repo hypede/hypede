@@ -1,10 +1,6 @@
-// Форматирование чисел, размеров, времени и цветов (без зависимостей от GNOME).
+// Форматирование чисел, размеров, времени и цветов
 
-/**
- * @param {number} bytes
- * @param {number} [digits]
- * @returns {string}
- */
+// @param {number} bytes @param {number} [digits] @returns {string}
 export function formatBytes(bytes, digits = 1) {
     if (!Number.isFinite(bytes) || bytes < 0)
         return '—';
@@ -18,20 +14,12 @@ export function formatBytes(bytes, digits = 1) {
     return `${i === 0 ? v.toFixed(0) : v.toFixed(v >= 100 ? 0 : digits)} ${units[i]}`;
 }
 
-/**
- * @param {number} bytesPerSec
- * @returns {string}
- */
+// @param {number} bytesPerSec @returns {string}
 export function formatSpeed(bytesPerSec) {
     return `${formatBytes(bytesPerSec)}/с`;
 }
 
-/**
- * Длительность в виде 1:05 или 1:02:03.
- *
- * @param {number} seconds
- * @returns {string}
- */
+// Длительность в виде 1:05 или 1:02:03
 export function formatDuration(seconds) {
     if (!Number.isFinite(seconds) || seconds < 0)
         seconds = 0;
@@ -44,12 +32,7 @@ export function formatDuration(seconds) {
     return `${m}:${ss}`;
 }
 
-/**
- * Человекочитаемая длительность: «2 ч 5 мин».
- *
- * @param {number} seconds
- * @returns {string}
- */
+// Человекочитаемая длительность
 export function formatUptime(seconds) {
     const d = Math.floor(seconds / 86400);
     const h = Math.floor(seconds / 3600) % 24;
@@ -63,13 +46,7 @@ export function formatUptime(seconds) {
     return parts.join(' ');
 }
 
-/**
- * «только что», «5 мин назад» и т. п.
- *
- * @param {number} timestampMs
- * @param {number} [nowMs]
- * @returns {string}
- */
+// «только что», «5 мин назад» и т
 export function timeAgo(timestampMs, nowMs = Date.now()) {
     const diff = Math.max(0, (nowMs - timestampMs) / 1000);
     if (diff < 45)
@@ -81,13 +58,7 @@ export function timeAgo(timestampMs, nowMs = Date.now()) {
     return `${Math.round(diff / 86400)} д назад`;
 }
 
-/**
- * Склонение существительных: plural(5, ['файл', 'файла', 'файлов']).
- *
- * @param {number} n
- * @param {string[]} forms
- * @returns {string}
- */
+// Склонение существительных
 export function plural(n, forms) {
     const a = Math.abs(n) % 100;
     const b = a % 10;
@@ -100,38 +71,21 @@ export function plural(n, forms) {
     return forms[2];
 }
 
-/**
- * Обрезает строку с многоточием.
- *
- * @param {string} s
- * @param {number} max
- * @returns {string}
- */
+// Обрезает строку с многоточием
 export function ellipsize(s, max) {
     const str = String(s ?? '');
     const chars = [...str];
     return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : str;
 }
 
-/**
- * Однострочное превью текста.
- *
- * @param {string} s
- * @param {number} max
- * @returns {string}
- */
+// Однострочное превью текста
 export function preview(s, max = 80) {
     return ellipsize(String(s ?? '').replace(/\s+/g, ' ').trim(), max);
 }
 
-// ---------------------------------------------------------------- цвета
+// цвета
 
-/**
- * Разбирает CSS-цвет (#rgb, #rrggbb, #rrggbbaa, rgb(), rgba()).
- *
- * @param {string} str
- * @returns {{r: number, g: number, b: number, a: number}}
- */
+// Разбирает CSS-цвет (#rgb, #rrggbb, #rrggbbaa, rgb , rgba )
 export function parseColor(str) {
     const s = String(str ?? '').trim().toLowerCase();
     let m = s.match(/^#([0-9a-f]{3,8})$/);
@@ -156,34 +110,18 @@ export function parseColor(str) {
     return {r: 0, g: 0, b: 0, a: 1};
 }
 
-/**
- * @param {{r: number, g: number, b: number, a: number}} c
- * @returns {string}
- */
+// @param {{r
 export function toCss(c) {
     const r = Math.round(c.r), g = Math.round(c.g), b = Math.round(c.b);
     return `rgba(${r},${g},${b},${Math.round(c.a * 1000) / 1000})`;
 }
 
-/**
- * Тот же цвет с другой прозрачностью.
- *
- * @param {string} color
- * @param {number} alpha
- * @returns {string}
- */
+// Тот же цвет с другой прозрачностью
 export function withAlpha(color, alpha) {
     return toCss({...parseColor(color), a: alpha});
 }
 
-/**
- * Смешивает два цвета.
- *
- * @param {string} a
- * @param {string} b
- * @param {number} t 0..1
- * @returns {string}
- */
+// Смешивает два цвета
 export function mix(a, b, t) {
     const x = parseColor(a), y = parseColor(b);
     return toCss({
@@ -194,12 +132,7 @@ export function mix(a, b, t) {
     });
 }
 
-/**
- * Относительная яркость 0..1.
- *
- * @param {string} color
- * @returns {number}
- */
+// Относительная яркость 0..1
 export function luminance(color) {
     const {r, g, b} = parseColor(color);
     const f = v => {
@@ -209,22 +142,12 @@ export function luminance(color) {
     return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 }
 
-/**
- * @param {number} r
- * @param {number} g
- * @param {number} b
- * @returns {string}
- */
+// @param {number} r @param {number} g @param {number} b @returns {string}
 export function rgbToHex(r, g, b) {
     return `#${[r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 }
 
-/**
- * @param {number} r
- * @param {number} g
- * @param {number} b
- * @returns {{h: number, s: number, l: number}}
- */
+// @param {number} r @param {number} g @param {number} b @returns {{h
 export function rgbToHsl(r, g, b) {
     r /= 255;
     g /= 255;
@@ -246,7 +169,7 @@ export function rgbToHsl(r, g, b) {
     return {h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100)};
 }
 
-// ---------------------------------------------------------------- погода
+// погода
 
 const WMO = {
     0: ['☀️', '🌙', 'Ясно', 'weather-clear-symbolic', 'weather-clear-night-symbolic'],
@@ -279,13 +202,7 @@ const WMO = {
     99: ['⛈️', '⛈️', 'Сильная гроза с градом', 'weather-storm-symbolic'],
 };
 
-/**
- * Описание погодного кода WMO.
- *
- * @param {number} code
- * @param {boolean} [isDay]
- * @returns {{emoji: string, text: string, icon: string}}
- */
+// Описание погодного кода WMO
 export function weatherInfo(code, isDay = true) {
     const w = WMO[code] ?? ['🌡️', '🌡️', 'Нет данных', 'weather-severe-alert-symbolic'];
     return {
@@ -295,12 +212,7 @@ export function weatherInfo(code, isDay = true) {
     };
 }
 
-/**
- * Направление ветра по градусам.
- *
- * @param {number} deg
- * @returns {string}
- */
+// Направление ветра по градусам
 export function windDirection(deg) {
     const dirs = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
     return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];

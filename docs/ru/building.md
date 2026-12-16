@@ -86,9 +86,16 @@ tools/dev/screenshots.sh docs/images
 
 ## Перевод
 
+HypeDE переведён на русский, украинский и немецкий (`ru`, `uk`, `de`).
+
 ```bash
-make pot                                 # шаблон «Файлов» и оболочки + po/ru.po
-python3 tools/i18n/fill-ts.py apps/settings/translations/hypede-settings_ru.ts
+make pot                                 # шаблон «Файлов» и оболочки + po/ru.po, uk.po, de.po
+for l in ru uk de; do python3 tools/i18n/fill-ts.py apps/settings/translations/hypede-settings_$l.ts; done
 ```
 
-Строки переводятся в `tools/i18n/po_ru.py` и `tools/i18n/settings_ru.py`.
+Строки переводятся в `tools/i18n/po_<язык>.py` и `tools/i18n/settings_<язык>.py`,
+уроки Школы Linux — в `apps/school/hypede_school/lessons/<язык>.json`, названия
+программ — строками `Name[<язык>]` в `.desktop`-файлах. Новый язык: словари,
+строка в `LANGUAGES` (`tools/i18n/make-po.py`), `LANGS` в `Makefile`,
+`HYPEDE_LANGS` в `apps/settings/CMakeLists.txt` и локаль в
+`tools/iso/airootfs/usr/local/bin/hypede-live-setup`.

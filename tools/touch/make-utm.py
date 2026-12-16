@@ -20,7 +20,6 @@ from pathlib import Path
 
 
 def mac_address():
-    # Локально администрируемый одноадресный MAC, как генерирует сам UTM.
     octets = [random.randint(0, 255) for _ in range(6)]
     octets[0] = (octets[0] & 0xFC) | 0x02
     return ':'.join(f'{o:02X}' for o in octets)
@@ -61,9 +60,6 @@ def config(drive_id, vm_id, lite):
             'UEFIBoot': True,
         },
         'Display': [{
-            # Как у мастера UTM для Linux: ramfb показывает картинку с первой
-            # секунды загрузки. GL-ускорение (virtio-ramfb-gl) включается в
-            # настройках машины, но с ним GNOME под UTM бывает чёрным.
             'Hardware': 'virtio-ramfb',
             'DynamicResolution': True,
             'NativeResolution': not lite,

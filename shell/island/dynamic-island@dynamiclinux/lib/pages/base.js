@@ -1,4 +1,4 @@
-// Базовый класс страницы раскрытого острова.
+// Базовый класс страницы раскрытого острова
 
 import {Subscriptions, Timers} from '../utils.js';
 import * as W from '../ui/widgets.js';
@@ -24,12 +24,12 @@ export class BasePage {
         });
     }
 
-    /** Показать короткое сообщение внутри острова. */
+    // Показать короткое сообщение внутри острова
     toast(title, opts = {}) {
         this.ctx.island.showActivity({source: null, title, ...opts});
     }
 
-    /** Скопировать текст в буфер с уведомлением. */
+    // Скопировать текст в буфер с уведомлением
     copy(text, what = 'Скопировано') {
         this.services.clipboard.setText(text);
         this.toast(what, {icon: 'edit-copy-symbolic', subtitle: text.slice(0, 60), duration: 1500});

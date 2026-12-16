@@ -1,11 +1,4 @@
-// Хост модулей настроек KDE (KCM) внутри окна «Настроек» HypeDE.
-//
-// Модуль загружается через KCModuleLoader — ту же функцию, что использует
-// kcmshell6. Она умеет и модули на QML (они приходят обёрнутыми в
-// QQuickWidget), и старые модули на виджетах (например, «Соединения» из
-// plasma-nm). Готовый виджет кладётся поверх QML-интерфейса ровно в
-// прямоугольник, который отвёл для него QML (setViewport), — снаружи это
-// выглядит как обычная карточка страницы.
+// Хост модулей настроек KDE внутри окна «Настроек» HypeDE
 
 #pragma once
 
@@ -28,7 +21,7 @@ class KcmHost : public QObject
     Q_PROPERTY(QString current READ current NOTIFY currentChanged)
     Q_PROPERTY(QString title READ title NOTIFY currentChanged)
     Q_PROPERTY(QString error READ error NOTIFY currentChanged)
-    // Модули на QML сами показывают заголовок страницы, на виджетах — нет.
+    // Модули на QML сами показывают заголовок страницы, на виджетах
     Q_PROPERTY(bool ownTitle READ ownTitle NOTIFY currentChanged)
     Q_PROPERTY(bool needsSave READ needsSave NOTIFY stateChanged)
     Q_PROPERTY(bool representsDefaults READ representsDefaults NOTIFY stateChanged)
@@ -39,7 +32,7 @@ public:
     static KcmHost *create(QQmlEngine *, QJSEngine *);
     static KcmHost *instance();
 
-    // Окно и QML-виджет, поверх которого показываются модули.
+    // Окно и QML-виджет, поверх которого показываются модули
     void attach(QWidget *window, QQuickWidget *quickWidget);
 
     QString current() const { return m_current; }
@@ -61,7 +54,7 @@ public:
     Q_INVOKABLE void defaults();
     Q_INVOKABLE bool launchExternal(const QString &id);
 
-    // Прямоугольник под модуль в координатах QML-сцены.
+    // Прямоугольник под модуль в координатах QML-сцены
     Q_INVOKABLE void setViewport(qreal x, qreal y, qreal width, qreal height);
     Q_INVOKABLE void setShown(bool shown);
 

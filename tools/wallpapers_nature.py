@@ -1,12 +1,4 @@
-"""Обои с природой: лес, озеро, луг, побережье, осень, каньон.
-
-Плоские иллюстрации в стиле остальных обоев HypeDE: градиентное небо,
-солнце или луна, слои пейзажа от дальнего к ближнему. Только пути, круги,
-прямоугольники и градиенты — без фильтров, масок и узоров, чтобы картинка
-одинаково рисовалась в GNOME (librsvg) и в «Настройках» (Qt SVG).
-
-Каждая сцена — функция scene(dark, rnd) → список элементов SVG поверх неба.
-"""
+"""Обои с природой."""
 
 from __future__ import annotations
 
@@ -51,7 +43,7 @@ class Svg:
                           "  <defs>", *("    " + d for d in self.defs), "  </defs>", *self.body, "</svg>"]) + "\n"
 
 
-# ---------------------------------------------------------------- примитивы
+# Примитивы
 
 def ridge(rnd, base, amp, step=80, rough=0.55, y_jitter=0.0):
     """Линия хребта слева направо: случайное блуждание с затуханием."""
@@ -78,8 +70,7 @@ def smooth_path(pts, bottom=H + 10) -> str:
 
 
 def peaks_path(rnd, base, height, count, bottom=H + 10):
-    """Горы с острыми вершинами: седловина — вершина — седловина слева
-    направо, примерно count вершин на экран."""
+    """Горы с острыми вершинами."""
     width = (W + 600) / count
     pts, x = [(-300.0, base - rnd.uniform(0.05, 0.2) * height)], -300.0
     while x < W + 300:
@@ -126,8 +117,6 @@ def tree_round(x, y, h, rnd):
 
 
 def stars(svg, rnd, count, top=0.0, bottom=0.55):
-    # Своё зерно: иначе звёзды сдвинули бы случайные числа, и тёмный
-    # вариант пейзажа не совпал бы со светлым.
     rnd = random.Random(count)
     for _ in range(count):
         x, y = rnd.uniform(0, W), rnd.uniform(top * H, bottom * H)
@@ -160,7 +149,7 @@ def fog(svg, y, height, color, opacity):
     svg.add(f'<rect x="0" y="{_f(y)}" width="{W}" height="{_f(height)}" fill="{fill}"/>')
 
 
-# ------------------------------------------------------------------- сцены
+# Сцены
 
 def forest(dark, rnd):
     """Еловый лес в тумане: горы, ряды елей, полосы тумана между ними."""
@@ -210,7 +199,6 @@ def lake(dark, rnd):
     svg.add(f'<path d="{" ".join(snow_caps(p1))}" fill="{snow}" opacity="0.9"/>')
     svg.add(f'<path d="{d2}" fill="{near}"/>')
     svg.add(f'<rect x="0" y="{_f(horizon)}" width="{W}" height="{_f(H - horizon)}" fill="{svg.gradient([(0, water[0], 1), (1, water[1], 1)])}"/>')
-    # Отражение — те же горы, отражённые вниз от линии воды.
     svg.add(f'<g transform="translate(0 {_f(2 * horizon)}) scale(1 -1)" opacity="0.35">'
             f'<path d="{d1}" fill="{far}"/><path d="{d2}" fill="{near}"/></g>')
     for _ in range(26):
@@ -271,19 +259,16 @@ def coast(dark, rnd):
         sea, cliff, path = ("#f0a67e", "#4c6f97"), ("#6b4a5a", "#4a3448"), "#fff2d6"
     disc(svg, sun[0], sun[1], sun[2], sun[3], 0.95, sun[4])
     svg.add(f'<rect x="0" y="{_f(horizon)}" width="{W}" height="{_f(H - horizon)}" fill="{svg.gradient([(0, sea[0], 1), (1, sea[1], 1)])}"/>')
-    # Дорожка: короткие блики, к берегу шире.
     for i in range(46):
         t = i / 45
         y = horizon + 8 + t * (H - horizon - 20)
         w = 40 + t * 520 * rnd.uniform(0.5, 1.0)
         x = sun[0] - w / 2 + rnd.uniform(-30, 30) * t
         svg.add(f'<rect x="{_f(x)}" y="{_f(y)}" width="{_f(w)}" height="{_f(4 + 6 * t)}" rx="3" fill="{path}" opacity="{0.55 - 0.35 * t:.2f}"/>')
-    # Скалы слева и справа.
     left = [(-50, 0.42 * H), (180, 0.4 * H), (330, 0.47 * H), (520, 0.5 * H), (640, 0.62 * H), (820, 0.78 * H), (980, H + 10)]
     svg.add('<path d="M-50 ' + _f(H + 10) + " " + " ".join(f"L{_f(x)} {_f(y)}" for x, y in left) + f' Z" fill="{cliff[0]}"/>')
     right = [(W + 50, 0.55 * H), (W - 180, 0.56 * H), (W - 300, 0.64 * H), (W - 520, 0.7 * H), (W - 700, 0.86 * H), (W - 820, H + 10)]
     svg.add(f'<path d="M{W + 50} {_f(H + 10)} ' + " ".join(f"L{_f(x)} {_f(y)}" for x, y in right) + f' Z" fill="{cliff[1]}"/>')
-    # Пена у скал.
     for x0, x1, y0, y1 in ((560, 900, 0.66 * H, 0.84 * H), (W - 760, W - 420, 0.74 * H, 0.9 * H)):
         for _ in range(8):
             x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
@@ -353,7 +338,6 @@ def canyon(dark, rnd):
     return svg.render()
 
 
-# name: (функция, цвет неба светлый, тёмный — для списка обоев GNOME)
 SCENES = {
     "forest": (forest, "#cfe3e6", "#0b1622"),
     "lake": (lake, "#bfdcf5", "#0a1020"),
@@ -366,5 +350,4 @@ SCENES = {
 
 def render(name: str, dark: bool) -> str:
     func = SCENES[name][0]
-    # Одинаковое зерно для светлого и тёмного варианта: один и тот же пейзаж.
     return func(dark, random.Random(f"hypede-{name}"))

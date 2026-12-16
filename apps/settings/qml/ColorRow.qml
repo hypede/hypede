@@ -2,8 +2,7 @@ import QtQuick
 import QtQuick.Dialogs
 import HypeSettings
 
-// Цвет строкой '#rrggbb' в ключе GSettings. Пустая строка — «Авто»
-// (цвет по умолчанию для светлой или тёмной схемы).
+// Цвет строкой '#rrggbb' в ключе GSettings
 SettingRow {
     id: row
     property var settings
@@ -70,7 +69,7 @@ SettingRow {
             }
         }
 
-        // Свой цвет: круг с радугой; если выбран цвет не из набора — он сам.
+        // Свой цвет
         Rectangle {
             id: customDot
             readonly property bool custom: row.value !== "" && !row.presets.some(p => p.toLowerCase() === row.value.toLowerCase())

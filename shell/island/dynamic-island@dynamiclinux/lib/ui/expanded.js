@@ -1,4 +1,4 @@
-// Раскрытый остров: вкладки сверху + содержимое страниц.
+// Раскрытый остров
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -20,7 +20,6 @@ export class ExpandedView extends Emitter {
 
         this.actor = W.vbox({style_class: 'di-expanded', reactive: true});
 
-        // ---------- шапка
         this._header = W.hbox({style_class: 'di-header', height: HEADER_HEIGHT});
         this._tabs = W.hbox({style_class: 'di-tabs', y_align: Clutter.ActorAlign.CENTER});
         this._tabButtons = new Map();
@@ -59,7 +58,6 @@ export class ExpandedView extends Emitter {
         W.add(this._header, this._tabs, this._title, this._toastBox, this._clock, this._pinBtn, this._closeBtn);
         this._toastBox.visible = false;
 
-        // ---------- содержимое
         this._stack = new St.Widget({
             style_class: 'di-stack',
             layout_manager: new Clutter.BinLayout(),
@@ -113,12 +111,7 @@ export class ExpandedView extends Emitter {
         return page;
     }
 
-    /**
-     * Показать вкладку.
-     *
-     * @param {string} id
-     * @param {boolean} [animate]
-     */
+    // Показать вкладку
     showTab(id, animate = true) {
         if (!this._tabIds.includes(id))
             id = this._tabIds[0];
@@ -198,7 +191,7 @@ export class ExpandedView extends Emitter {
             page.onShow?.();
     }
 
-    /** Страница по id (создаётся при необходимости), null — если вкладка выключена. */
+    // Страница по id 
     getPage(id) {
         return this._tabIds.includes(id) ? this._getPage(id) : null;
     }
@@ -226,7 +219,7 @@ export class ExpandedView extends Emitter {
         this.currentPage?.focus?.();
     }
 
-    /** Escape: сначала спрашиваем страницу (например, закрыть подменю). */
+    // Escape
     handleEscape() {
         return !!this.currentPage?.handleEscape?.();
     }
@@ -247,7 +240,7 @@ export class ExpandedView extends Emitter {
         W.setAccent(this._pinBtn, this.ctx.theme, pinned);
     }
 
-    /** Короткое уведомление в шапке, когда остров раскрыт. */
+    // Короткое уведомление в шапке, когда остров раскрыт
     toast(a) {
         this._toastBox.destroy_all_children();
         if (a.emoji)

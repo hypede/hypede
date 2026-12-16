@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+<radialGradient id="shadow" cx="64" cy="66" r="60" gradientUnits="userSpaceOnUse">
+<stop offset="0.88" stop-color="#000" stop-opacity="0.25"/>
+<stop offset="0.94" stop-color="#000" stop-opacity="0.08"/>
+<stop offset="1" stop-color="#000" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="shade" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#fff" stop-opacity="0.10"/>
+<stop offset="1" stop-color="#000" stop-opacity="0.06"/>
+</linearGradient>
+<linearGradient id="w" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5e97f6"/><stop offset="1" stop-color="#1557b0"/></linearGradient>
+</defs>
+<circle cx="64" cy="66" r="60" fill="url(#shadow)"/>
+<circle cx="64" cy="64" r="56" fill="url(#w)"/>
+<circle cx="64" cy="64" r="56" fill="url(#shade)"/>
+<rect x="36.3" y="36.3" width="18.5" height="55.4" rx="5.9" fill="#fff"/><rect x="73.2" y="36.3" width="18.5" height="55.4" rx="5.9" fill="#fff" opacity="0.82"/><rect x="50.6" y="57.3" width="26.9" height="13.4" rx="5" fill="#fff"/>
+</svg>

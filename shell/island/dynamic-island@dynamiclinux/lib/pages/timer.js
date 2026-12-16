@@ -1,4 +1,4 @@
-// Таймер, секундомер и помодоро.
+// Таймер, секундомер и помодоро
 
 import Clutter from 'gi://Clutter';
 
@@ -8,7 +8,7 @@ import {formatDuration} from '../pure/format.js';
 
 const PRESETS = [1, 3, 5, 10, 15, 25, 45, 60];
 
-/** «90», «5:30», «1:02:03», «2ч 15м», «45с» → секунды */
+// «90», «5:30», «1:02:03», «2ч 15м», «45с» → секунды
 export function parseTime(text) {
     const s = text.trim().toLowerCase();
     if (!s)
@@ -37,7 +37,6 @@ export class TimerPage extends BasePage {
         const t = this.theme;
         const tm = this.services.timer;
 
-        // ---------- таймер
         const left = W.card(true, {cls: 'di-timer-card', expandY: true});
         left.add_child(W.label('⏱  Таймер', {cls: 'di-heading'}));
         const ringWrap = new Clutter.Actor({layout_manager: new Clutter.BinLayout(), x_align: Clutter.ActorAlign.CENTER});
@@ -67,7 +66,6 @@ export class TimerPage extends BasePage {
         W.add(ctrls, this._pause, plus, stop, this._pomo);
         W.add(left, ringWrap, presets, custom, ctrls);
 
-        // ---------- секундомер
         const right = W.card(true, {cls: 'di-timer-card', expandY: true});
         right.width = 280;
         right.add_child(W.label('⏲  Секундомер', {cls: 'di-heading'}));

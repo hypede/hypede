@@ -1,7 +1,7 @@
 import QtQuick
 import HypeSettings
 
-// Хранилище: занятое и свободное место на дисках, очистка корзины.
+// Хранилище
 Item {
     id: block
     property bool showDivider: true

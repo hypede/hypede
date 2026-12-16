@@ -1,4 +1,4 @@
-// Чат с ИИ (NVIDIA NIM / любой OpenAI-совместимый API).
+// Чат с ИИ
 
 import Clutter from 'gi://Clutter';
 
@@ -87,7 +87,7 @@ export class AIPage extends BasePage {
         this.services.ai.send(text);
     }
 
-    /** Подставить текст и отправить (из других вкладок). */
+    // Подставить текст и отправить
     ask(text) {
         this.services.ai.send(text);
     }
@@ -135,7 +135,6 @@ export class AIPage extends BasePage {
         if (!user && !m.pending && m.content) {
             const acts = W.hbox({style_class: 'di-msg-actions'});
             acts.add_child(W.iconButton('edit-copy-symbolic', () => this.copy(m.content), {cls: 'di-flat di-mini'}));
-            // Если в ответе есть блок кода — кнопка «скопировать код»
             const code = m.content.match(/```[\w-]*\n([\s\S]*?)```/);
             if (code)
                 acts.add_child(W.button({label: 'код', icon: 'utilities-terminal-symbolic', cls: 'di-flat di-mini', onClick: () => this.copy(code[1].trim(), 'Код скопирован')}));
@@ -154,7 +153,7 @@ export class AIPage extends BasePage {
         return row;
     }
 
-    /** Ответы ИИ показываем с простым форматированием Markdown. */
+    // Ответы ИИ показываем с простым форматированием Markdown
     _setText(label, m) {
         const content = m.content || (m.pending ? '…' : '');
         if (m.role === 'assistant') {

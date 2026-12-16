@@ -1,8 +1,4 @@
-// «Настройки» HypeDE: интерфейс в духе Chrome OS, внутри — модули KDE.
-//
-//   hypede-settings [--page network|bluetooth|devices|personalization|privacy|
-//                           apps|accessibility|system|about]
-//                   [--kcm kcm_pulseaudio]
+// «Настройки» HypeDE
 
 #include "gsettingsobject.h"
 #include "mainwindow.h"
@@ -31,7 +27,7 @@ namespace
 const QString kService = QStringLiteral("dev.hypede.Settings");
 const QString kPath = QStringLiteral("/dev/hypede/Settings");
 
-// Приёмник вызова «открой такую-то страницу» от второго экземпляра.
+// Приёмник вызова «открой такую-то страницу» от второго экземпляра
 class Activator : public QObject
 {
     Q_OBJECT
@@ -61,8 +57,6 @@ bool qmlModuleExists(const QString &uriPath)
 
 void setupStyleAndIcons()
 {
-    // Модули KDE выглядят «родными» со стилем Breeze и темой значков Breeze
-    // как запасной — у GNOME-тем значков нет многих имён, которые они ждут.
     if (QStyleFactory::keys().contains(QStringLiteral("Breeze"), Qt::CaseInsensitive))
         QApplication::setStyle(QStringLiteral("Breeze"));
     else
@@ -80,13 +74,10 @@ void setupStyleAndIcons()
     QIcon::setFallbackThemeName(QStringLiteral("breeze"));
 }
 
-} // namespace
+}
 
 int main(int argc, char **argv)
 {
-    // В сеансе HypeDE своя база настроек (см. session/hypede-session.in).
-    // Обычно переменная приходит от оболочки, но если «Настройки» запустил
-    // кто-то со старым окружением, изменения ушли бы в базу обычного GNOME.
     if (qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(QLatin1Char(':')).contains(QLatin1String("HypeDE")))
         qputenv("DCONF_PROFILE", "hypede");
 
@@ -114,7 +105,6 @@ int main(int argc, char **argv)
     const QString page = parser.value(pageOption);
     const QString kcm = parser.value(kcmOption);
 
-    // Один экземпляр: если «Настройки» уже открыты — переключить их.
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (bus.isConnected() && !bus.registerService(kService)) {
         QDBusMessage message = QDBusMessage::createMethodCall(kService, kPath, kService, QStringLiteral("Activate"));
@@ -125,8 +115,6 @@ int main(int argc, char **argv)
 
     setupStyleAndIcons();
 
-    // Шрифт интерфейса как в Chrome OS: Google Sans, если он есть, иначе
-    // Roboto (зависимость пакета). Размер — из настроек GNOME.
     for (const QString family : {QStringLiteral("Google Sans Text"), QStringLiteral("Google Sans"), QStringLiteral("Roboto")}) {
         if (QFontDatabase::hasFamily(family)) {
             QFont font(family);
@@ -152,14 +140,11 @@ int main(int argc, char **argv)
         bus.registerObject(kPath, &activator, QDBusConnection::ExportScriptableSlots);
     window.show();
 
-    // Для отладки и скриншотов документации: снимок окна изнутри программы.
     const QString grabPath = qEnvironmentVariable("HYPEDE_SETTINGS_GRAB");
     if (!grabPath.isEmpty()) {
         QTimer::singleShot(qEnvironmentVariableIntValue("HYPEDE_SETTINGS_GRAB_DELAY") ?: 3000, &window,
                            [&window, grabPath] { window.grab().save(grabPath); });
     }
-    // GSettings пишет в dconf асинхронно: без этого изменение, сделанное
-    // перед самым закрытием окна, могло не успеть сохраниться.
     const int status = app.exec();
     g_settings_sync();
     return status;

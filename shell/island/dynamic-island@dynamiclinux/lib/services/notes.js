@@ -1,4 +1,4 @@
-// Заметки: хранятся в ~/.local/share/dynamic-island/notes.json.
+// Заметки
 
 import GLib from 'gi://GLib';
 

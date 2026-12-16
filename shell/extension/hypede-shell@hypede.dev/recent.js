@@ -1,8 +1,4 @@
-// Недавние файлы для раздела «Продолжить с того же места».
-//
-// Источник — стандартный список ~/.local/share/recently-used.xbel, который
-// ведут GTK- и Qt-приложения (и «Файлы» HypeDE). Читаем его через
-// GLib.BookmarkFile, отбрасываем удалённые и нелокальные файлы.
+// Недавние файлы для раздела «Продолжить с того же места»
 
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
@@ -14,8 +10,6 @@ const RECENT_PATH = GLib.build_filenamev([GLib.get_user_data_dir(), 'recently-us
 let _cache = null;
 
 function _visited(bookmarks, uri) {
-    // В GLib ≥ 2.66 есть варианты с GDateTime; старые методы с time_t
-    // объявлены устаревшими.
     try {
         const date = bookmarks.get_visited_date_time(uri) ??
             bookmarks.get_modified_date_time(uri);
@@ -62,16 +56,19 @@ function _read() {
     return items;
 }
 
-export function loadRecentFiles(limit) {
+export function loadRecentFiles(limit, filter = null) {
     const result = [];
     for (const item of _read()) {
         if (result.length >= limit)
             break;
+        if (filter && !filter(GLib.path_get_basename(item.path)))
+            continue;
         if (!GLib.file_test(item.path, GLib.FileTest.EXISTS))
             continue;
         const contentType = Gio.content_type_from_mime_type(item.mime) ?? item.mime;
         result.push({
             uri: item.uri,
+            path: item.path,
             name: GLib.path_get_basename(item.path),
             parentPath: GLib.path_get_dirname(item.path)
                 .replace(GLib.get_home_dir(), '~'),
@@ -82,7 +79,7 @@ export function loadRecentFiles(limit) {
     return result;
 }
 
-// «Открыто сегодня», «Открыто вчера», «Открыто 3 дня назад», дата.
+// «Открыто сегодня», «Открыто вчера», «Открыто 3 дня назад»
 export function describeWhen(unixTime) {
     if (!unixTime)
         return '';

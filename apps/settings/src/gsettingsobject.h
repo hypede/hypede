@@ -1,12 +1,4 @@
-// Мост между QML и GSettings.
-//
-// Настройки GNOME (тема, обои, мышь, блокировка…) меняются напрямую через
-// GSettings — так же, как это делает gnome-control-center, поэтому
-// оболочка и приложения подхватывают изменения мгновенно.
-//
-//   const s = GSettingsHub.schema("org.gnome.desktop.interface")
-//   s.valid, s.value("color-scheme"), s.setValue("color-scheme", "prefer-dark")
-//   s.revision — растёт при каждом изменении, на него удобно ставить привязки.
+// Мост между QML и GSettings
 
 #pragma once
 
@@ -28,8 +20,6 @@ class GSettingsObject : public QObject
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
 
 public:
-    // path — для перемещаемых схем (например, настройки уведомлений
-    // отдельного приложения), для обычных схем пусто.
     explicit GSettingsObject(const QString &schemaId, const QString &path = QString(), QObject *parent = nullptr);
     ~GSettingsObject() override;
 
@@ -41,9 +31,9 @@ public:
     Q_INVOKABLE QVariant value(const QString &key) const;
     Q_INVOKABLE bool setValue(const QString &key, const QVariant &value);
     Q_INVOKABLE void reset(const QString &key);
-    // Для ключей-перечислений: допустимые значения.
+    // Для ключей-перечислений
     Q_INVOKABLE QStringList choices(const QString &key) const;
-    // Раскладки клавиатуры (a(ss)) в виде «xkb:us», «ibus:anthy».
+    // Раскладки клавиатуры (a ) в виде «xkb:us», «ibus:anthy»
     Q_INVOKABLE QStringList tuples(const QString &key) const;
     Q_INVOKABLE bool setTuples(const QString &key, const QStringList &items);
 

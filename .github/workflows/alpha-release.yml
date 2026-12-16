@@ -1,0 +1,106 @@
+name: Alpha release
+
+# Версия альфы в своём релизе: ISO, пакет и контрольные суммы. Старые версии
+# остаются, и к ним можно откатиться. Запуск: тег v*-alpha или вручную
+# с коммитом и номером версии.
+
+on:
+  push:
+    tags: ['v*-alpha']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit or tag to build
+        required: true
+      version:
+        description: Version, e.g. 0.8.0
+        required: true
+      notes:
+        description: Short release notes
+        required: false
+        default: ''
+      stable:
+        description: Stable version (tag without -alpha, saved as a draft)
+        type: boolean
+        default: false
+      iso:
+        description: Build the HypeOS ISO (off for a HypeDE-only release)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      REF: ${{ inputs.ref || github.ref_name }}
+      VERSION: ${{ inputs.version || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+          fetch-depth: 0
+      - name: Version
+        run: |
+          v=${VERSION:-${GITHUB_REF_NAME#v}}
+          v=${v%-alpha}
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          if [ "${{ inputs.stable }}" = true ]; then
+            echo "TAG=v$v" >> "$GITHUB_ENV"; echo "NAME=$v" >> "$GITHUB_ENV"; echo "TITLE=HypeDE $v" >> "$GITHUB_ENV"
+            echo "KIND=--draft" >> "$GITHUB_ENV"
+          else
+            echo "TAG=v$v-alpha" >> "$GITHUB_ENV"; echo "NAME=$v-alpha" >> "$GITHUB_ENV"
+            echo "TITLE=HypeDE $v alpha" >> "$GITHUB_ENV"; echo "KIND=--prerelease" >> "$GITHUB_ENV"
+          fi
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Free disk space
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache || true
+      - name: Package
+        run: docker run --rm -v "$PWD:/src" -w /src archlinux:latest tools/repo/build.sh /src/repo
+      - name: ISO
+        if: inputs.iso != false
+        run: |
+          docker run --rm --privileged -e GITHUB_REPOSITORY -v "$PWD:/src" -w /src archlinux:latest tools/iso/build.sh /src/repo /src/out
+          sudo chown -R "$(id -u):$(id -g)" out
+          mkdir -p release
+          mv out/hypeos-*.iso "release/HypeOS-$NAME-x86_64.iso"
+      - name: Files
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" repo
+          mkdir -p release
+          cp repo/hypede-git-*.pkg.tar.* release/
+          cd release && sha256sum * > SHA256SUMS && ls -lh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          pkg=$(cd release && ls hypede-git-*.pkg.tar.* | grep -v '\.sig$' | head -1)
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          iso="HypeOS-$NAME-x86_64.iso"
+          if [ -f "release/$iso" ]; then
+            get="**ISO:** [$iso]($base/$iso), checksums in SHA256SUMS."
+          else
+            get="**Install** on Arch Linux, CachyOS or Arch Linux ARM: \`curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install.sh | bash\`, then log out and pick HypeDE. Checksums in SHA256SUMS."
+          fi
+          cat > notes.md <<EOF
+          ${NOTES:-$TITLE.}
+
+          $get
+
+          **Go back to this version on an installed system:**
+
+          \`\`\`
+          sudo pacman -U $base/$pkg
+          \`\`\`
+
+          To keep it, add \`IgnorePkg = hypede-git\` to /etc/pacman.conf until the next version is fixed.
+          EOF
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --target "$SHA" $KIND --latest=false --title "$TITLE" --notes-file notes.md
+          gh release edit "$TAG" --notes-file notes.md
+          gh release upload "$TAG" --clobber release/*
+          [ -f "release/$iso" ] || gh release delete-asset "$TAG" "$iso" -y 2>/dev/null || true

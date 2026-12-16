@@ -1,5 +1,4 @@
-// Системные переключатели: громкость, микрофон, яркость, тёмная тема, ночной свет,
-// «Не беспокоить», раскладка, питание. Нужны, т. к. стандартная панель скрыта.
+// Системные переключатели
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -38,7 +37,6 @@ export class ControlsService extends Emitter {
             Keyboard.getInputSourceManager().connectObject('current-source-changed', () => this.emit('changed'), this);
         } catch {}
 
-        // Громкость
         try {
             this._mixer = Volume.getMixerControl();
             this._mixer.connectObject(
@@ -51,9 +49,7 @@ export class ControlsService extends Emitter {
             console.error(`[dynamic-island] mixer: ${e.message}`);
         }
 
-        // Яркость: в GNOME 49+ — встроенный менеджер яркости оболочки
         Main.brightnessManager?.connectObject('changed', () => this.emit('changed'), this);
-        // Яркость (gsd-power; в старых версиях GNOME)
         this._brightness = null;
         try {
             new BrightnessProxy(Gio.DBus.session, 'org.gnome.SettingsDaemon.Power',
@@ -78,7 +74,7 @@ export class ControlsService extends Emitter {
         this.emit('changed');
     }
 
-    // ---------------------------------------------------------------- звук
+    // звук
 
     get hasVolume() {
         return !!this._sink;
@@ -127,7 +123,7 @@ export class ControlsService extends Emitter {
         return 'audio-volume-high-symbolic';
     }
 
-    // ---------------------------------------------------------------- яркость
+    // яркость
 
     get hasBrightness() {
         if (Main.brightnessManager?.globalScale)
@@ -154,7 +150,7 @@ export class ControlsService extends Emitter {
             this._brightness.Brightness = Math.round(value * 100);
     }
 
-    // ---------------------------------------------------------------- переключатели
+    // переключатели
 
     get darkMode() {
         return this._iface?.get_string('color-scheme') === 'prefer-dark';
@@ -180,7 +176,7 @@ export class ControlsService extends Emitter {
         this._notif?.set_boolean('show-banners', !on);
     }
 
-    // ---------------------------------------------------------------- раскладка
+    // раскладка
 
     get inputSource() {
         try {
@@ -206,7 +202,7 @@ export class ControlsService extends Emitter {
         }
     }
 
-    // ---------------------------------------------------------------- питание
+    // питание
 
     async _systemActions() {
         const mod = await import('resource:///org/gnome/shell/misc/systemActions.js');
@@ -227,7 +223,7 @@ export class ControlsService extends Emitter {
             sa[fn]();
     }
 
-    /** Открыть «Настройки» GNOME. */
+    // Открыть «Настройки» GNOME
     openSettings(panel = '') {
         const argv = ['gnome-control-center'];
         if (panel)

@@ -1,0 +1,151 @@
+[
+  {
+    "id": "terminal",
+    "title": "Meet the terminal",
+    "summary": "What the terminal is and how to type commands",
+    "icon": "utilities-terminal-symbolic",
+    "steps": [
+      {"type": "text", "title": "Why a terminal", "body": "The terminal is a window where you tell the computer what to do in words. Almost everything can be done with the mouse too, but many things are faster here: updating the system, installing a program, finding a file.\n\nDon't be afraid of it: ordinary commands break nothing, and in HypeOS the terminal even fixes your typos."},
+      {"type": "text", "title": "The prompt", "body": "When the terminal waits for a command, it shows a prompt such as:\n\nanna@anna-pc ~ $\n\nanna is your username, anna-pc is the computer's name and ~ (tilde) is your home folder, where you are now. Type a command after the prompt and press Enter."},
+      {"type": "command", "command": "fastfetch", "explain": "Shows information about your system and a logo. A good first command: it changes nothing."},
+      {"type": "task", "prompt": "Type the command that shows information about your system.", "answers": ["fastfetch"], "hint": "It starts with “fast…”."},
+      {"type": "text", "title": "Three handy keys", "body": "Tab completes the name of a command or file. Type “fas” and press Tab.\n\n↑ (up arrow) brings back earlier commands, no need to type them again.\n\nCtrl+C stops a command that runs too long."},
+      {"type": "command", "command": "clear", "explain": "Clears the terminal screen. Ctrl+L does the same."},
+      {"type": "quiz", "question": "A command runs too long and you want to stop it. What do you press?", "options": ["Ctrl+C", "Ctrl+V", "Esc"], "answer": 0, "explain": "Ctrl+C stops the command. To copy and paste in a terminal, use Ctrl+Shift+C and Ctrl+Shift+V."}
+    ]
+  },
+  {
+    "id": "folders",
+    "title": "Folders and moving around",
+    "summary": "pwd, ls and cd: where am I and how to get elsewhere",
+    "icon": "folder-symbolic",
+    "steps": [
+      {"type": "text", "title": "You are always somewhere", "body": "The terminal is always in some folder, like an open Files window. Right after it starts, that's your home folder (~), for example /home/anna."},
+      {"type": "command", "command": "pwd", "explain": "print working directory: shows the full path of the current folder."},
+      {"type": "task", "prompt": "Find out which folder you are in.", "answers": ["pwd"], "hint": "Three letters: print working directory."},
+      {"type": "command", "command": "ls", "explain": "list: shows the files and folders in the current folder."},
+      {"type": "command", "command": "ls -la", "explain": "A detailed list: sizes, dates, permissions and hidden files (their names start with a dot). The letters after the minus are options that change what a command does."},
+      {"type": "task", "prompt": "Show what is in the current folder.", "answers": ["ls", "ls -l", "ls -la", "ls -al", "ls -a", "ls -lh"], "hint": "list → two letters."},
+      {"type": "command", "command": "cd Downloads", "explain": "change directory: go into a folder. You don't have to type the whole name: “cd Dow” and Tab."},
+      {"type": "text", "title": "Special names", "body": "cd .. goes one level up (to the parent folder).\ncd ~ or just cd goes home.\ncd / goes to the root of the system.\ncd - goes back to where you were before."},
+      {"type": "task", "prompt": "Go up one folder.", "answers": ["cd ..", "cd ../"], "hint": "Two dots mean the folder above."},
+      {"type": "quiz", "question": "You are deep inside folders. What's the quickest way home?", "options": ["cd", "cd /", "ls ~"], "answer": 0, "explain": "cd with nothing after it goes to your home folder. cd / is the root of the whole system, and ls only shows, it moves nowhere."}
+    ]
+  },
+  {
+    "id": "files",
+    "title": "Files: create, copy, delete",
+    "summary": "mkdir, touch, cp, mv and rm",
+    "icon": "document-new-symbolic",
+    "steps": [
+      {"type": "command", "command": "mkdir projects", "explain": "make directory: creates the folder “projects”. Put names with spaces in quotes: mkdir \"my photos\"."},
+      {"type": "task", "prompt": "Create a folder called projects.", "answers": ["mkdir projects"], "hint": "make directory → mkdir name."},
+      {"type": "command", "command": "touch note.txt", "explain": "Creates an empty file (or updates the time of an existing one)."},
+      {"type": "command", "command": "cp note.txt copy.txt", "explain": "copy: first what, then where to. A whole folder needs -r: cp -r photos photos-copy."},
+      {"type": "task", "prompt": "Copy the file notes.txt to backup.txt.", "answers": ["cp notes.txt backup.txt"], "hint": "cp from to."},
+      {"type": "command", "command": "mv copy.txt old.txt", "explain": "move. Within the same folder it simply renames."},
+      {"type": "command", "command": "rm old.txt", "explain": "remove: deletes a file. Careful: it does not go to the Trash, it's gone at once. A folder with everything in it: rm -r folder."},
+      {"type": "quiz", "question": "You deleted a file with rm. Where can you find it?", "options": ["In the Trash", "Nowhere: it's gone for good", "In /tmp"], "answer": 1, "explain": "rm deletes at once and for good. When in doubt, delete with the mouse in Files: then the file goes to the Trash."},
+      {"type": "text", "title": "Be careful with rm", "body": "Never run commands like “sudo rm -rf /…”, even if someone on the internet suggests it: they wipe the system. If you don't understand a command, ask the HypeDE AI assistant or our Telegram."}
+    ]
+  },
+  {
+    "id": "text",
+    "title": "Reading and editing text files",
+    "summary": "cat, less, head, tail and the nano editor",
+    "icon": "accessories-text-editor-symbolic",
+    "steps": [
+      {"type": "command", "command": "cat note.txt", "explain": "Prints the whole file. Handy for short files."},
+      {"type": "task", "prompt": "Show what's in the file notes.txt.", "answers": ["cat notes.txt", "less notes.txt", "bat notes.txt"], "hint": "Three letters, like a pet."},
+      {"type": "command", "command": "less /etc/os-release", "explain": "Long files are easier to read in less: arrows and Space scroll, / searches, q quits."},
+      {"type": "command", "command": "tail -n 20 log.txt", "explain": "The last 20 lines of a file. head shows the first ones. tail -f keeps showing new lines as they appear."},
+      {"type": "command", "command": "nano note.txt", "explain": "A simple editor right in the terminal. The hints at the bottom use ^ for Ctrl: Ctrl+O saves, Ctrl+X quits."},
+      {"type": "quiz", "question": "How do you quit nano?", "options": ["Ctrl+X", "q", ":wq"], "answer": 0, "explain": "In nano it's Ctrl+X. q quits less, and :wq is for the vim editor."}
+    ]
+  },
+  {
+    "id": "install",
+    "title": "Installing programs",
+    "summary": "pacman, Flatpak and the HypeDE launcher",
+    "icon": "system-software-install-symbolic",
+    "steps": [
+      {"type": "text", "title": "Where programs come from", "body": "On Linux you usually don't download programs from websites. You install them from repositories, trusted stores of software. In HypeOS (it's based on Arch Linux) the package manager pacman does it.\n\nThe easiest way is to type the program's name in the HypeDE launcher: it finds it in the repositories and on Flathub and installs it for you."},
+      {"type": "command", "command": "sudo pacman -Syu", "explain": "Update the whole system. S is sync, y downloads fresh package lists, u upgrades everything. Do it every week or two."},
+      {"type": "command", "command": "sudo pacman -S htop", "explain": "Install the program htop. sudo is needed because installing changes the system."},
+      {"type": "task", "prompt": "Install the program btop.", "answers": ["sudo pacman -S btop", "sudo pacman -S --needed btop", "sudo pacman -Syu btop"], "hint": "sudo pacman -S and the program's name."},
+      {"type": "command", "command": "pacman -Ss player", "explain": "Search the repositories by name and description (no sudo needed to search)."},
+      {"type": "command", "command": "sudo pacman -Rns htop", "explain": "Remove a program along with dependencies nothing needs any more and its system-wide settings."},
+      {"type": "quiz", "question": "Is it fine to run sudo pacman -Sy program?", "options": ["Yes, it's faster", "No: that's a partial upgrade and it can break the system", "Only for games"], "answer": 1, "explain": "-Sy without u refreshes the package lists but not the packages, so the new program may not fit your older libraries. Install with -S program and update everything with -Syu."},
+      {"type": "text", "title": "Flatpak and the AUR", "body": "Flatpak gives you sandboxed apps from Flathub: flatpak install flathub org.telegram.desktop. Good for apps that aren't in the repositories.\n\nThe AUR has packages built by users. You install them with a helper such as yay. Nobody checks them, so only install what you trust."}
+    ]
+  },
+  {
+    "id": "sudo",
+    "title": "sudo and permissions",
+    "summary": "Why you're sometimes asked for a password, and what rwx means",
+    "icon": "dialog-password-symbolic",
+    "steps": [
+      {"type": "text", "title": "Who is root", "body": "Linux has an all-powerful user called root. That's why you normally work as yourself and put sudo in front of a command that changes the system.\n\nWhen sudo asks for a password, type your own. Nothing appears while you type, and that's on purpose: just type it and press Enter."},
+      {"type": "quiz", "question": "You type your password for sudo and nothing shows up. What does it mean?", "options": ["The keyboard is broken", "All is well: the password is hidden", "You need to restart"], "answer": 1, "explain": "The terminal doesn't show a password, not even as stars. Type it and press Enter."},
+      {"type": "command", "command": "ls -l", "explain": "Each line starts with permissions such as -rwxr-xr--. r is read, w write, x run. Three groups: owner, group, everyone else."},
+      {"type": "command", "command": "chmod +x script.sh", "explain": "Allow a file to run. Then you start it like this: ./script.sh"},
+      {"type": "task", "prompt": "Allow the file install.sh to run.", "answers": ["chmod +x install.sh", "chmod u+x install.sh", "chmod a+x install.sh"], "hint": "change mode: chmod +x name."}
+    ]
+  },
+  {
+    "id": "system",
+    "title": "Learn about your system",
+    "summary": "Memory, disk, network and kernel version",
+    "icon": "computer-symbolic",
+    "steps": [
+      {"type": "command", "command": "free -h", "explain": "How much memory is used and free. -h means human-readable units (GB, MB)."},
+      {"type": "task", "prompt": "Find out how much memory is free.", "answers": ["free -h", "free", "free -m", "free -g"], "hint": "The word for “not used”."},
+      {"type": "command", "command": "df -h", "explain": "Free space on disks. Look at the line for / — that's the system partition."},
+      {"type": "task", "prompt": "Show free disk space in human-readable units.", "answers": ["df -h"], "hint": "disk free, plus the option for humans."},
+      {"type": "command", "command": "lsblk", "explain": "All disks and partitions as a tree."},
+      {"type": "command", "command": "ip a", "explain": "Network adapters and their addresses."},
+      {"type": "command", "command": "ping -c 3 hypede.xyz", "explain": "Check the internet: three packets to the HypeDE website. Without -c ping goes on forever; stop it with Ctrl+C."},
+      {"type": "command", "command": "uname -r", "explain": "The Linux kernel version."}
+    ]
+  },
+  {
+    "id": "processes",
+    "title": "Running programs",
+    "summary": "How to find and close a frozen program",
+    "icon": "utilities-system-monitor-symbolic",
+    "steps": [
+      {"type": "text", "title": "Processes", "body": "Every running program is a process with its own number (PID). The easiest way to see them is the HypeDE Task Manager: Ctrl+Shift+Esc."},
+      {"type": "command", "command": "btop", "explain": "A nice task manager in the terminal: CPU, memory, processes. Quit with q."},
+      {"type": "command", "command": "pkill firefox", "explain": "Close every process with this name. If the program is completely stuck: pkill -9 firefox."},
+      {"type": "task", "prompt": "Close the program telegram-desktop with a command.", "answers": ["pkill telegram-desktop", "pkill -9 telegram-desktop", "killall telegram-desktop"], "hint": "process kill: pkill name."},
+      {"type": "quiz", "question": "Which shortcut opens the Task Manager in HypeDE?", "options": ["Ctrl+Alt+Del", "Ctrl+Shift+Esc", "Super+T"], "answer": 1, "explain": "Ctrl+Shift+Esc, as in ChromeOS."}
+    ]
+  },
+  {
+    "id": "help",
+    "title": "Searching and getting help",
+    "summary": "man, --help, grep and find",
+    "icon": "system-search-symbolic",
+    "steps": [
+      {"type": "command", "command": "ls --help", "explain": "Almost every command has short help behind --help."},
+      {"type": "command", "command": "man ls", "explain": "The full manual. Arrows scroll, / searches, q quits."},
+      {"type": "command", "command": "tldr tar", "explain": "Short, clear examples for a command (the tealdeer package). Try it: the terminal offers to install it."},
+      {"type": "command", "command": "grep error log.txt", "explain": "Find lines with the word “error” in a file. -i ignores case, -r searches every file in a folder."},
+      {"type": "task", "prompt": "Find the lines with the word error in the file log.txt.", "answers": ["grep error log.txt", "grep -i error log.txt", "grep \"error\" log.txt"], "hint": "grep what where."},
+      {"type": "command", "command": "find ~ -name \"*.jpg\"", "explain": "Find every file in your home folder that ends in .jpg. The star means “anything”."},
+      {"type": "quiz", "question": "How do you see which options cp has?", "options": ["cp --help", "help cp please", "cp ?"], "answer": 0, "explain": "cp --help or man cp."}
+    ]
+  },
+  {
+    "id": "hypeos",
+    "title": "Terminal tricks in HypeOS",
+    "summary": "Typo fixing, history and completion",
+    "icon": "starred-symbolic",
+    "steps": [
+      {"type": "text", "title": "The terminal fixes typos", "body": "Typed “tastgrtch”? HypeOS asks “Did you mean fastfetch?” — press Enter and it runs. If a program isn't installed, the terminal offers to install it.\n\nChange this in Settings → Apps → Terminal: ask first, fix at once, or off."},
+      {"type": "command", "command": "tastgrtch", "explain": "Try it: open this command in the terminal and see what happens."},
+      {"type": "text", "title": "History", "body": "Ctrl+R searches earlier commands: start typing part of one and the terminal finds it. In fish, the ↑ arrow after the first letters does the same."},
+      {"type": "text", "title": "What's next", "body": "You've finished every lesson — well done! Next: the HypeDE wiki (hypede.xyz/wiki), the AI assistant in the launcher and our community on Telegram and Discord. Ask away — beginners are welcome there."}
+    ]
+  }
+]

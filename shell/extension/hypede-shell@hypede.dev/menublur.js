@@ -1,9 +1,4 @@
-// Размытые обои под быстрыми настройками и календарём — как под лаунчером.
-//
-// Настоящее размытие того, что лежит под меню, пересчитывалось бы каждый
-// кадр. Подложка из backdrop.js — заранее уменьшенные обои, растянутые
-// видеокартой: размытие выглядит так же, а стоит одну маленькую текстуру.
-// Под подложкой меню становится чуть прозрачнее (см. style.js).
+// Размытые обои под быстрыми настройками и календарём
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -13,6 +8,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Backdrop} from './backdrop.js';
+import {blurOn} from './util.js';
 
 class MenuBackdrop {
     constructor(menu) {
@@ -63,13 +59,14 @@ export class MenuBlur {
         this._settings = settings;
         this._backdrops = [];
         settings.connectObject('changed::menu-blur', () => this._sync(),
+            'changed::liquid-glass', () => this._sync(),
             'changed::lite-mode', () => this._sync(), this);
         this._sync();
     }
 
     _sync() {
         this._clear();
-        if (!this._settings.get_boolean('menu-blur') || this._settings.get_boolean('lite-mode'))
+        if (!blurOn(this._settings, 'menu-blur'))
             return;
         const {quickSettings, dateMenu} = Main.panel.statusArea;
         for (const menu of [quickSettings?.menu, dateMenu?.menu]) {

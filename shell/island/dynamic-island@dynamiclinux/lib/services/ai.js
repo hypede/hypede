@@ -1,22 +1,13 @@
-// Чат с ИИ через OpenAI-совместимый API (по умолчанию NVIDIA NIM: integrate.api.nvidia.com).
+// Чат с ИИ через OpenAI-совместимый API
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {Emitter, dataDir, decoder, httpSession, makeMessage, readJson, readLines, uid, writeJson} from '../utils.js';
 
-/**
- * @typedef {object} ChatMessage
- * @property {string} id
- * @property {'user'|'assistant'|'system'|'error'} role
- * @property {string} content
- * @property {number} time
- */
-
-/** Убирает блоки размышлений моделей (<think>…</think>). */
+// Убирает блоки размышлений моделей
 export function stripThinking(text) {
     let t = text.replace(/<think>[\s\S]*?<\/think>\s*/g, '');
-    // Незакрытый блок размышлений во время стриминга
     const open = t.indexOf('<think>');
     if (open !== -1)
         t = t.slice(0, open);
@@ -28,13 +19,11 @@ export class AIService extends Emitter {
         super();
         this._settings = settings;
         this._file = GLib.build_filenamev([dataDir(), 'chat.json']);
-        /** @type {ChatMessage[]} */
         this.messages = [];
         this.busy = false;
         this._cancellable = null;
         readJson(this._file, []).then(m => {
             if (Array.isArray(m) && m.length) {
-                // Сообщения, отправленные до окончания загрузки, не теряем
                 this.messages = [...m.slice(-100), ...this.messages];
                 this.emit('changed');
             }
@@ -72,14 +61,7 @@ export class AIService extends Emitter {
         return this._settings.get_boolean('ai-hide-thinking') ? stripThinking(text) : text;
     }
 
-    /**
-     * Отправляет запрос; onDelta вызывается с накопленным текстом.
-     *
-     * @param {Array<{role: string, content: string}>} messages
-     * @param {(text: string) => void} onDelta
-     * @param {Gio.Cancellable} cancellable
-     * @returns {Promise<string>}
-     */
+    // Отправляет запрос
     async complete(messages, onDelta = () => {}, cancellable = null) {
         const endpoint = this._settings.get_string('ai-endpoint').trim();
         if (!endpoint)
@@ -125,7 +107,6 @@ export class AIService extends Emitter {
             try {
                 const j = JSON.parse(data);
                 const delta = j.choices?.[0]?.delta ?? {};
-                // Модели с отдельным полем размышлений (deepseek-r1 и др.)
                 if (delta.reasoning_content && !this._settings.get_boolean('ai-hide-thinking')) {
                     if (!reasoning) {
                         raw += '<think>';
@@ -162,11 +143,7 @@ export class AIService extends Emitter {
         return `Ошибка API ${status}: ${String(detail).slice(0, 300)}`;
     }
 
-    /**
-     * Отправляет сообщение в общий чат.
-     *
-     * @param {string} text
-     */
+    // Отправляет сообщение в общий чат
     async send(text) {
         if (this.busy || !text.trim())
             return;
@@ -208,13 +185,7 @@ export class AIService extends Emitter {
         }
     }
 
-    /**
-     * Разовый запрос (для обработки текста), не попадает в историю.
-     *
-     * @param {string} instruction
-     * @param {string} text
-     * @param {(t: string) => void} [onDelta]
-     */
+    // Разовый запрос , не попадает в историю
     ask(instruction, text, onDelta) {
         return this.complete([
             {role: 'system', content: 'Ты обрабатываешь текст по инструкции. Верни только результат, без пояснений и кавычек.'},

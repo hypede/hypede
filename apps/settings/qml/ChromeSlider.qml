@@ -1,7 +1,6 @@
 import QtQuick
 
-// Ползунок Chrome OS: залитая дорожка до ручки, светлая — после, круглая
-// ручка с ореолом при наведении.
+// Ползунок Chrome OS
 Item {
     id: control
     property real from: 0

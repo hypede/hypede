@@ -1,4 +1,4 @@
-// Небольшая библиотека UI-компонентов на St для острова.
+// Небольшая библиотека UI-компонентов на St для острова
 
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
@@ -14,13 +14,7 @@ const VISUALIZER_STEP_MS = 110;
 
 const HAS_ORIENTATION = !!St.BoxLayout.find_property('orientation');
 
-/**
- * St.BoxLayout с учётом изменений API (vertical → orientation в GNOME 48).
- *
- * @param {boolean} vertical
- * @param {object} params
- * @returns {St.BoxLayout}
- */
+// St.BoxLayout с учётом изменений API
 export function box(vertical = false, params = {}) {
     const p = {...params};
     if (HAS_ORIENTATION)
@@ -33,7 +27,7 @@ export function box(vertical = false, params = {}) {
 export const vbox = (params = {}) => box(true, params);
 export const hbox = (params = {}) => box(false, params);
 
-/** Добавляет несколько дочерних элементов. */
+// Добавляет несколько дочерних элементов
 export function add(parent, ...children) {
     for (const c of children) {
         if (c)
@@ -42,16 +36,12 @@ export function add(parent, ...children) {
     return parent;
 }
 
-/** Растягивающийся разделитель. */
+// Растягивающийся разделитель
 export function spacer() {
     return new St.Widget({x_expand: true, y_expand: false});
 }
 
-/**
- * @param {string} text
- * @param {object} [opts]
- * @returns {St.Label}
- */
+// @param {string} text @param {object} [opts] @returns {St.Label}
 export function label(text = '', opts = {}) {
     const l = new St.Label({
         text: String(text),
@@ -76,12 +66,6 @@ export function label(text = '', opts = {}) {
     return l;
 }
 
-/**
- * @param {string|Gio.Icon} icon имя иконки или Gio.Icon
- * @param {number} size
- * @param {string} [style]
- * @returns {St.Icon}
- */
 export function icon(iconName, size = 16, style = '') {
     const params = {icon_size: size, style, y_align: Clutter.ActorAlign.CENTER};
     if (iconName instanceof Gio.Icon)
@@ -91,20 +75,7 @@ export function icon(iconName, size = 16, style = '') {
     return new St.Icon(params);
 }
 
-/**
- * Кнопка с иконкой и/или подписью.
- *
- * @param {object} opts
- * @param {string} [opts.icon]
- * @param {string} [opts.label]
- * @param {Function} [opts.onClick]
- * @param {boolean} [opts.accent]
- * @param {string} [opts.cls]
- * @param {number} [opts.iconSize]
- * @param {object} [opts.theme]
- * @param {boolean} [opts.vertical]
- * @returns {St.Button}
- */
+// Кнопка с иконкой и/или подписью
 export function button(opts = {}) {
     const content = box(!!opts.vertical, {
         style_class: 'di-btn-content',
@@ -148,7 +119,7 @@ export function button(opts = {}) {
     return btn;
 }
 
-/** Круглая кнопка-иконка. */
+// Круглая кнопка-иконка
 export function iconButton(iconName, onClick, opts = {}) {
     return button({
         icon: iconName,
@@ -162,7 +133,7 @@ export function iconButton(iconName, onClick, opts = {}) {
     });
 }
 
-/** Включает/выключает акцентную подсветку кнопки. */
+// Включает/выключает акцентную подсветку кнопки
 export function setAccent(btn, theme, on) {
     btn._accentOn = on;
     btn.style = on
@@ -172,7 +143,7 @@ export function setAccent(btn, theme, on) {
         btn._icon.style = on ? `color: ${theme.accentText};` : '';
 }
 
-/** Карточка-контейнер. */
+// Карточка-контейнер
 export function card(vertical = true, opts = {}) {
     return box(vertical, {
         style_class: `di-card ${opts.cls ?? ''}`,
@@ -182,17 +153,12 @@ export function card(vertical = true, opts = {}) {
     });
 }
 
-/** Заголовок секции. */
+// Заголовок секции
 export function heading(text) {
     return label(text, {cls: 'di-heading'});
 }
 
-/**
- * Поле ввода.
- *
- * @param {object} opts
- * @returns {St.Entry}
- */
+// Поле ввода
 export function entry(opts = {}) {
     const e = new St.Entry({
         style_class: `di-entry ${opts.cls ?? ''}`,
@@ -222,13 +188,7 @@ export function entry(opts = {}) {
     return e;
 }
 
-/**
- * Многострочный редактор: St.Entry внутри прокручиваемой «подложки».
- * Возвращает [scrollView, entry].
- *
- * @param {object} opts как у entry()
- * @returns {[St.ScrollView, St.Entry]}
- */
+// Многострочный редактор
 export function editor(opts = {}) {
     const e = entry({...opts, multiline: true, expandY: false, cls: `di-editor-entry ${opts.cls ?? ''}`});
     const wrap = vbox({style_class: 'di-editor', x_expand: true, y_expand: true, reactive: true});
@@ -239,7 +199,6 @@ export function editor(opts = {}) {
         return Clutter.EVENT_STOP;
     });
     const sv = scroll(wrap, {cls: 'di-editor-scroll'});
-    // Курсор всегда в видимой области
     e.clutter_text.connect('cursor-changed', () => {
         const adj = sv.vadjustment ?? sv.get_vscroll_bar?.()?.get_adjustment();
         if (!adj)
@@ -256,15 +215,8 @@ export function editor(opts = {}) {
     return [sv, e];
 }
 
-/**
- * Прокручиваемая область.
- *
- * @param {Clutter.Actor} child
- * @param {object} [opts]
- * @returns {St.ScrollView}
- */
+// Прокручиваемая область
 export function scroll(child, opts = {}) {
-    // В ScrollView можно класть только St.Scrollable (BoxLayout/Viewport)
     if (!(child instanceof St.BoxLayout) && !(child instanceof St.Viewport)) {
         const wrap = box(!opts.horizontal, {x_expand: true});
         wrap.add_child(child);
@@ -280,7 +232,6 @@ export function scroll(child, opts = {}) {
         vscrollbar_policy: opts.horizontal ? St.PolicyType.NEVER : St.PolicyType.AUTOMATIC,
     });
     if (opts.horizontal) {
-        // Колесо мыши прокручивает горизонтально
         sv.connect('scroll-event', (a, e) => {
             const adj = sv.hadjustment ?? sv.get_hscroll_bar?.()?.get_adjustment();
             if (!adj)
@@ -306,14 +257,14 @@ export function scroll(child, opts = {}) {
     return sv;
 }
 
-/** Прокрутить область в самый низ. */
+// Прокрутить область в самый низ
 export function scrollToBottom(sv) {
     const adj = sv.vadjustment ?? sv.get_vscroll_bar?.()?.get_adjustment();
     if (adj)
         adj.value = adj.upper - adj.page_size;
 }
 
-/** Изображение из файла с обрезкой по размеру и скруглением. */
+// Изображение из файла с обрезкой по размеру и скруглением
 export function image(path, width, height, radius = 10) {
     const bin = new St.Bin({
         style_class: 'di-image',
@@ -325,7 +276,7 @@ export function image(path, width, height, radius = 10) {
     return bin;
 }
 
-/** Меняет картинку у image(). */
+// Меняет картинку у image
 export function setImage(bin, path, radius = 10) {
     if (path) {
         const uri = path.startsWith('file://') ? path : `file://${path}`;
@@ -335,9 +286,7 @@ export function setImage(bin, path, radius = 10) {
     }
 }
 
-/**
- * Полоса прогресса.
- */
+// Полоса прогресса
 export const ProgressBar = GObject.registerClass(
 class DIProgressBar extends St.Widget {
     _init(params = {}) {
@@ -372,7 +321,6 @@ class DIProgressBar extends St.Widget {
     }
 
     _sync() {
-        // Пока виджет не на сцене, его размер неизвестен — обновимся при размещении
         if (!this.get_stage())
             return;
         this._fill.width = Math.round(this.width * this._value);
@@ -380,9 +328,7 @@ class DIProgressBar extends St.Widget {
     }
 });
 
-/**
- * Мини-график (sparkline) на Cairo.
- */
+// Мини-график на Cairo
 export const Sparkline = GObject.registerClass(
 class DISparkline extends St.DrawingArea {
     _init(params = {}) {
@@ -397,10 +343,7 @@ class DISparkline extends St.DrawingArea {
         this._fill = params.fill ?? true;
     }
 
-    /**
-     * @param {Array<{data: number[], color: string}>} series
-     * @param {number|null} [max]
-     */
+    // @param {Array<{data
     setData(series, max = this._max) {
         this._series = series;
         this._max = max;
@@ -450,9 +393,7 @@ class DISparkline extends St.DrawingArea {
     }
 });
 
-/**
- * Круговой индикатор (кольцо) — для CPU/RAM/батареи.
- */
+// Круговой индикатор — для CPU/RAM/батареи
 export const Ring = GObject.registerClass(
 class DIRing extends St.DrawingArea {
     _init(params = {}) {
@@ -494,9 +435,7 @@ class DIRing extends St.DrawingArea {
     }
 });
 
-/**
- * Анимированный «эквалайзер» из нескольких столбиков.
- */
+// Анимированный «эквалайзер» из нескольких столбиков
 export const Visualizer = GObject.registerClass(
 class DIVisualizer extends St.BoxLayout {
     _init(params = {}) {
@@ -537,9 +476,7 @@ class DIVisualizer extends St.BoxLayout {
         this._sync();
     }
 
-    // Столбики меняются скачками ~9 раз в секунду, без плавных переходов:
-    // плавная анимация заставляла бы композитор перерисовывать кадр
-    // на каждом обновлении экрана, пока играет музыка.
+    // Столбики меняются скачками ~9 раз в секунду, без плавных переходов
     _sync() {
         const run = this._playing && this._animate && this.mapped && !this._destroyed &&
             St.Settings.get().enable_animations;
@@ -570,9 +507,7 @@ class DIVisualizer extends St.BoxLayout {
     }
 });
 
-/**
- * Переключатель (toggle) в стиле iOS.
- */
+// Переключатель в стиле iOS
 export const Switch = GObject.registerClass(
 class DISwitch extends St.Button {
     _init(params = {}) {
@@ -614,9 +549,7 @@ class DISwitch extends St.Button {
     }
 });
 
-/**
- * Строка «подпись — переключатель».
- */
+// Строка «подпись — переключатель»
 export function switchRow(text, active, onToggle, theme, subtitle = '') {
     const row = hbox({style_class: 'di-row', x_expand: true});
     const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
@@ -629,7 +562,7 @@ export function switchRow(text, active, onToggle, theme, subtitle = '') {
     return row;
 }
 
-/** Сетка из кнопок (FlowBox-подобная через строки). */
+// Сетка из кнопок
 export function grid(items, columns, opts = {}) {
     const col = vbox({style_class: 'di-grid', x_expand: true});
     let row = null;
@@ -650,12 +583,12 @@ export function grid(items, columns, opts = {}) {
     return col;
 }
 
-/** Удаляет все дочерние элементы. */
+// Удаляет все дочерние элементы
 export function clear(actor) {
     actor.destroy_all_children();
 }
 
-/** Небольшая «пилюля»-бейдж. */
+// Небольшая «пилюля»-бейдж
 export function chip(text, opts = {}) {
     const l = label(text, {cls: `di-chip ${opts.cls ?? ''}`});
     if (opts.color)
@@ -663,7 +596,7 @@ export function chip(text, opts = {}) {
     return l;
 }
 
-/** Анимация «пульса» для актёра. */
+// Анимация «пульса» для актёра
 export function pulse(actor, scale = 1.08, duration = 160) {
     actor.set_pivot_point(0.5, 0.5);
     actor.ease({
@@ -680,7 +613,7 @@ export function pulse(actor, scale = 1.08, duration = 160) {
     });
 }
 
-/** Плавное появление. */
+// Плавное появление
 export function fadeIn(actor, duration = 200, delay = 0) {
     actor.opacity = 0;
     actor.ease({opacity: 255, duration, delay, mode: Clutter.AnimationMode.EASE_OUT_QUAD});

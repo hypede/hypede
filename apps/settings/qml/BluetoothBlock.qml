@@ -2,9 +2,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import HypeSettings
 
-// Bluetooth: адаптер (выбор, если их несколько), его включение, имя и
-// видимость, сопряжённые и найденные устройства. Пока страница открыта,
-// адаптер ищет устройства. Вопросы при сопряжении (код, PIN) — здесь же.
+// Bluetooth
 Column {
     id: block
     readonly property bool available: Bluetooth.available
@@ -89,7 +87,7 @@ Column {
         }
     }
 
-    // Вопрос при сопряжении.
+    // Вопрос при сопряжении
     Rectangle {
         visible: block.request.kind !== undefined
         x: 16

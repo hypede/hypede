@@ -1,13 +1,6 @@
-// Режим планшета, как в Chrome OS.
-//
-// Включается сам, когда Mutter переводит ввод в сенсорный режим (крышка
-// 2-в-1 перевёрнута, клавиатура отстёгнута — переключатель SW_TABLET_MODE),
-// или вручную кнопкой в быстрых настройках. В режиме планшета лаунчер
-// открывается на весь экран, полка и значки крупнее, окна развёрнуты, а
-// экранная клавиатура включена. Прежние значения настроек запоминаются
-// (tablet-saved) и возвращаются при выходе — даже если оболочка
-// перезапускалась.
+// Режим планшета
 
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -19,10 +12,9 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 
 import {isDesktopWindow, showOsd, maximizeWindow, unmaximizeWindow} from './util.js';
 
-// [схема, ключ, значение в режиме планшета]
 const OVERRIDES = [
     ['dev.hypede.shell', 'launcher-style', new GLib.Variant('s', 'fullscreen')],
-    ['dev.hypede.shell', 'shelf-size', new GLib.Variant('i', 60)],
+    ['dev.hypede.shell', 'shelf-size', new GLib.Variant('i', 56)],
     ['dev.hypede.shell', 'shelf-icon-size', new GLib.Variant('i', 44)],
     ['dev.hypede.shell', 'shelf-hover-zoom', new GLib.Variant('b', false)],
     ['dev.hypede.shell', 'shelf-autohide', new GLib.Variant('b', false)],
@@ -68,8 +60,7 @@ export class TabletMode {
         return this._settings.get_string('tablet-mode');
     }
 
-    // Кнопка переключает вручную; повторное нажатие в сенсорном режиме
-    // выключает планшет до следующего переключения крышки.
+    // Кнопка переключает вручную
     setManual(on) {
         const auto = this._seat.touch_mode;
         this._settings.set_string('tablet-mode', on === auto ? 'auto' : on ? 'on' : 'off');
@@ -95,7 +86,6 @@ export class TabletMode {
             showOsd(Gio.ThemedIcon.new(active ? 'hypede-tablet-symbolic' : 'hypede-laptop-symbolic'),
                 active ? _('Tablet mode') : _('Laptop mode'));
         } else if (!active && this._settings.get_string('tablet-saved')) {
-            // Оболочку перезапустили посреди режима планшета.
             this._leave();
         }
         this._toggle.sync();
@@ -154,7 +144,6 @@ export class TabletMode {
     _onWindow(win) {
         if (!this.active)
             return;
-        // Размер окна известен после первого кадра.
         const actor = win.get_compositor_private();
         if (!actor)
             return;
@@ -171,8 +160,6 @@ export class TabletMode {
         global.display.disconnectObject(this);
         for (const win of this._maximized)
             win.disconnectObject(this);
-        // Настройки планшета остаются как есть: при следующем включении
-        // расширения _sync() вернёт их, если режим уже не нужен.
         this._toggle.destroy();
         this._indicator.destroy();
     }

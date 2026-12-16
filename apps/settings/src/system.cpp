@@ -51,7 +51,6 @@ void dbusSet(const QDBusConnection &bus, const QString &service, const QString &
 {
     QDBusMessage message = QDBusMessage::createMethodCall(service, path, kProperties, QStringLiteral("Set"));
     message << interface << name << QVariant::fromValue(QDBusVariant(value));
-    // Разрешение (polkit) может спросить пароль — не блокируем интерфейс.
     message.setInteractiveAuthorizationAllowed(true);
     bus.asyncCall(message);
 }
@@ -85,7 +84,7 @@ const QString kNmPath = QStringLiteral("/org/freedesktop/NetworkManager");
 const QString kTimedate = QStringLiteral("org.freedesktop.timedate1");
 const QString kTimedatePath = QStringLiteral("/org/freedesktop/timedate1");
 
-} // namespace
+}
 
 System::System(QObject *parent)
     : QObject(parent)
@@ -154,7 +153,7 @@ void System::readShellVersion()
     m_shellVersion = version.toString();
 }
 
-// ---------- питание ----------
+// Питание
 
 void System::readPower()
 {
@@ -206,7 +205,7 @@ void System::setPowerProfile(const QString &profile)
     Q_EMIT powerChanged();
 }
 
-// ---------- Wi-Fi ----------
+// Wi-Fi
 
 void System::readWifi()
 {
@@ -232,7 +231,7 @@ void System::setWifiEnabled(bool enabled)
     Q_EMIT wifiChanged();
 }
 
-// ---------- время ----------
+// Время
 
 void System::readTime()
 {
@@ -283,7 +282,7 @@ void System::onPropertiesChanged(const QString &interface, const QVariantMap &ch
     }
 }
 
-// ---------- разное ----------
+// Разное
 
 QString System::iconSource(const QString &name) const
 {
@@ -370,8 +369,6 @@ QStringList System::wallpapers() const
     if (!devDir.isEmpty())
         dirs.prepend(QString::fromLocal8Bit(devDir));
 
-    // Только то, что Qt умеет открыть: обои GNOME лежат в JPEG XL, и без
-    // плагина kimageformats их плитки оставались бы пустыми.
     QStringList filters;
     const QList<QByteArray> readable = QImageReader::supportedImageFormats();
     for (const char *ext : {"png", "jpg", "jpeg", "webp", "svg", "jxl", "avif"}) {
@@ -386,7 +383,6 @@ QStringList System::wallpapers() const
             return;
         for (const QFileInfo &info : dir.entryInfoList(filters, QDir::Files, QDir::Name)) {
             const QString canonical = info.canonicalFilePath();
-            // У обоев HypeDE есть PNG-копии SVG — показываем что-то одно.
             const QString twin = info.path() + QLatin1Char('/') + info.completeBaseName() + QStringLiteral(".svg");
             if (info.suffix() != QLatin1String("svg") && QFile::exists(twin))
                 continue;
@@ -403,6 +399,52 @@ QStringList System::wallpapers() const
     for (const QString &dir : dirs)
         scan(dir, 1, scan);
     return result;
+}
+
+static QString userWallpaperDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/hypede/wallpapers");
+}
+
+QString System::addWallpaper(const QUrl &file) const
+{
+    const QString source = file.isLocalFile() ? file.toLocalFile() : file.toString();
+    QImageReader reader(source);
+    if (!QFileInfo(source).isFile() || !reader.canRead())
+        return {};
+    const QString dir = userWallpaperDir();
+    if (isUserWallpaper(source))
+        return QFileInfo(source).absoluteFilePath();
+    QDir().mkpath(dir);
+    const QFileInfo info(source);
+    const QString base = info.completeBaseName();
+    const QString suffix = info.suffix().isEmpty() ? QString() : QLatin1Char('.') + info.suffix().toLower();
+    for (int n = 1; n < 1000; ++n) {
+        const QString name = n == 1 ? base + suffix : QStringLiteral("%1 (%2)%3").arg(base).arg(n).arg(suffix);
+        const QString target = dir + QLatin1Char('/') + name;
+        if (QFile::exists(target)) {
+            if (QFileInfo(target).size() == info.size()) {
+                QFile a(source), b(target);
+                if (a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly) && a.readAll() == b.readAll())
+                    return target;
+            }
+            continue;
+        }
+        return QFile::copy(source, target) ? target : QString();
+    }
+    return {};
+}
+
+bool System::isUserWallpaper(const QString &path) const
+{
+    const QString dir = QFileInfo(userWallpaperDir()).canonicalFilePath();
+    const QString file = QFileInfo(path).canonicalFilePath();
+    return !dir.isEmpty() && file.startsWith(dir + QLatin1Char('/'));
+}
+
+bool System::removeWallpaper(const QString &path) const
+{
+    return isUserWallpaper(path) && QFile::remove(path);
 }
 
 bool System::clearRecentFiles() const
@@ -430,7 +472,6 @@ QStringList System::locales() const
         if (line.isEmpty() || line == QLatin1String("C") || line == QLatin1String("POSIX") ||
             line.startsWith(QLatin1String("C.")))
             continue;
-        // ru_RU.utf8 → ru_RU.UTF-8, как пишет GNOME
         const int dot = line.indexOf(QLatin1Char('.'));
         const QString base = dot > 0 ? line.left(dot) : line;
         const QString normalized = base + QStringLiteral(".UTF-8");
@@ -460,7 +501,7 @@ QString System::formatSample(const QString &code) const
                                              locale.toString(1234567.89, 'f', 2));
 }
 
-// ---------- оформление ----------
+// Оформление
 
 namespace
 {
@@ -474,7 +515,7 @@ QStringList dataDirs()
     return dirs;
 }
 
-// Тема значков — каталог с index.theme, у которого есть не только курсоры.
+// Тема значков — каталог с index.theme, у которого есть не только курсоры
 QStringList scanThemes(const QString &subdir, const std::function<bool(const QDir &)> &accept)
 {
     QStringList result;
@@ -494,13 +535,12 @@ QStringList scanThemes(const QString &subdir, const std::function<bool(const QDi
     return result;
 }
 
-} // namespace
+}
 
 QStringList System::fontFamilies() const
 {
     QStringList families = QFontDatabase::families();
     families.removeDuplicates();
-    // Служебные шрифты с точкой в начале имени не показываем.
     families.erase(std::remove_if(families.begin(), families.end(), [](const QString &f) {
                        return f.startsWith(QLatin1Char('.'));
                    }),
@@ -606,7 +646,6 @@ QStringList System::gtkThemes() const
     QStringList themes = scanThemes(QStringLiteral("themes"), [](const QDir &dir) {
         return dir.exists(QStringLiteral("gtk-3.0"));
     });
-    // Adwaita и HighContrast встроены в GTK 3 и каталога не имеют.
     for (const QString &builtin : {QStringLiteral("HighContrast"), QStringLiteral("Adwaita")}) {
         if (!themes.contains(builtin))
             themes.prepend(builtin);
@@ -614,7 +653,7 @@ QStringList System::gtkThemes() const
     return themes;
 }
 
-// ---------- хранилище ----------
+// Хранилище
 
 QVariantList System::storage() const
 {
@@ -660,12 +699,12 @@ bool System::emptyTrash() const
     return QProcess::execute(QStringLiteral("gio"), {QStringLiteral("trash"), QStringLiteral("--empty")}) == 0;
 }
 
-// ---------- приложения и автозапуск ----------
+// Приложения и автозапуск
 
 namespace
 {
 
-// Простейший разбор .desktop: секция [Desktop Entry], имена с учётом языка.
+// Простейший разбор .desktop
 QHash<QString, QString> readDesktopEntry(const QString &path)
 {
     QHash<QString, QString> entry;
@@ -691,8 +730,8 @@ QHash<QString, QString> readDesktopEntry(const QString &path)
 QString localized(const QHash<QString, QString> &entry, const QString &key)
 {
     const QLocale locale;
-    const QString full = locale.name();                     // ru_RU
-    const QString lang = full.section(QLatin1Char('_'), 0, 0); // ru
+    const QString full = locale.name();
+    const QString lang = full.section(QLatin1Char('_'), 0, 0);
     for (const QString &variant : {full, lang}) {
         const QString value = entry.value(QStringLiteral("%1[%2]").arg(key, variant));
         if (!value.isEmpty())
@@ -714,7 +753,7 @@ bool shownInHypeDE(const QHash<QString, QString> &entry)
     return std::none_of(desktops.begin(), desktops.end(), [&](const QString &d) { return notIn.contains(d); });
 }
 
-} // namespace
+}
 
 QVariantList System::installedApps() const
 {
@@ -724,7 +763,6 @@ QVariantList System::installedApps() const
         QDirIterator it(base, {QStringLiteral("*.desktop")}, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             const QString path = it.next();
-            // id: путь относительно каталога, «/» → «-» (как в спецификации)
             const QString id = QDir(base).relativeFilePath(path).replace(QLatin1Char('/'), QLatin1Char('-'));
             if (seen.contains(id))
                 continue;
@@ -751,8 +789,6 @@ QVariantList System::installedApps() const
 
 QVariantList System::autostartEntries() const
 {
-    // Пользовательский каталог важнее системных: одноимённый файл его
-    // перекрывает (спецификация автозапуска XDG).
     QStringList dirs;
     dirs << QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/autostart");
     const QString configDirs = qEnvironmentVariable("XDG_CONFIG_DIRS", QStringLiteral("/etc/xdg"));
@@ -773,7 +809,6 @@ QVariantList System::autostartEntries() const
                 continue;
             if (entry.value(QStringLiteral("X-GNOME-Autostart-enabled")) == QLatin1String("false"))
                 continue;
-            // Службы, которые под systemd запускает не автозапуск, а юниты.
             if (entry.value(QStringLiteral("X-GNOME-HiddenUnderSystemd")) == QLatin1String("true"))
                 continue;
             QString name = localized(entry, QStringLiteral("Name"));
@@ -793,7 +828,7 @@ QVariantList System::autostartEntries() const
     return result;
 }
 
-// ---------- язык ----------
+// Язык
 
 void System::readLanguage()
 {
@@ -827,12 +862,12 @@ void System::setLanguage(const QString &language)
     Q_EMIT languageChanged();
 }
 
-// ---------- конфигурация HypeDE ----------
+// Конфигурация HypeDE
 
 namespace
 {
 
-// Запуск dconf с нужной базой: hypede или обычной базой GNOME.
+// Запуск dconf с нужной базой
 bool runDconf(const QStringList &args, bool gnomeProfile, const QByteArray &input = {}, QByteArray *output = nullptr)
 {
     QProcess process;
@@ -854,7 +889,7 @@ bool runDconf(const QStringList &args, bool gnomeProfile, const QByteArray &inpu
     return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
 }
 
-} // namespace
+}
 
 bool System::inHypeDE() const
 {
@@ -863,7 +898,6 @@ bool System::inHypeDE() const
 
 bool System::importFromGnome() const
 {
-    // Тот же список, что переносит hypede-session при первом входе.
     const QStringList dirs = {
         QStringLiteral("/org/gnome/desktop/input-sources/"), QStringLiteral("/org/gnome/desktop/peripherals/"),
         QStringLiteral("/org/gnome/desktop/a11y/"), QStringLiteral("/org/gnome/desktop/calendar/"),
@@ -918,7 +952,6 @@ bool System::importConfig(const QUrl &file) const
 
 bool System::resetConfig() const
 {
-    // Только база HypeDE: обычные настройки GNOME не трогаем.
     if (!inHypeDE())
         return false;
     return runDconf({QStringLiteral("reset"), QStringLiteral("-f"), QStringLiteral("/")}, false);

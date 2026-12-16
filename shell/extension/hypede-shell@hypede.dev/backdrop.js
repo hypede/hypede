@@ -1,11 +1,4 @@
-// Размытые обои под полупрозрачной полкой и лаунчером.
-//
-// Shell.BlurEffect размывает заново при каждой отрисовке — на слабой графике
-// это половина времени кадра. Под полку и лаунчер окна почти не заходят,
-// поэтому хватает размытых обоев. Обои один раз уменьшаются до крошечной
-// картинки, а видеокарта растягивает её с плавной фильтрацией: выходит мягкое
-// размытие ценой одной маленькой текстуры. Картинка общая для всех подложек и
-// пересчитывается, только когда меняются обои или схема.
+// Размытые обои под полупрозрачной полкой и лаунчером
 
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
@@ -20,6 +13,17 @@ import {CornersEffect} from './corners.js';
 
 const SMALL = 48;
 
+// Файл кэша для обоев
+function cacheFile(uri) {
+    try {
+        const time = Gio.File.new_for_uri(uri).query_info('time::modified', 0, null).get_modification_date_time().to_unix();
+        const key = GLib.compute_checksum_for_string(GLib.ChecksumType.SHA1, `${uri} ${time}`, -1);
+        return Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_cache_dir(), 'hypede', 'backdrop', `${key}.png`]));
+    } catch {
+        return null;
+    }
+}
+
 class Wallpaper {
     constructor() {
         this.content = null;
@@ -29,6 +33,8 @@ class Wallpaper {
         this._iface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._bg.connectObject('changed', () => this._load(), this);
         this._iface.connectObject('changed::color-scheme', () => this._load(), this);
+        this._shell = new Gio.Settings({schema_id: 'dev.hypede.shell'});
+        this._shell.connectObject('changed::liquid-glass', () => this._notify(), this);
         Main.layoutManager.connectObject('monitors-changed', () => this._load(), this);
         this._load();
     }
@@ -62,7 +68,9 @@ class Wallpaper {
             this._notify();
             return;
         }
-        Gio.File.new_for_uri(uri).read_async(GLib.PRIORITY_LOW, cancel, (f, res) => {
+        const cached = cacheFile(uri);
+        const source = cached?.query_exists(null) ? cached : Gio.File.new_for_uri(uri);
+        source.read_async(GLib.PRIORITY_LOW, cancel, (f, res) => {
             let stream;
             try {
                 stream = f.read_finish(res);
@@ -77,6 +85,12 @@ class Wallpaper {
                     pixbuf = GdkPixbuf.Pixbuf.new_from_stream_finish(r);
                 } catch {}
                 stream.close_async(GLib.PRIORITY_LOW, null, null);
+                if (pixbuf && cached && source !== cached) {
+                    try {
+                        GLib.mkdir_with_parents(cached.get_parent().get_path(), 0o700);
+                        pixbuf.savev(cached.get_path(), 'png', [], []);
+                    } catch {}
+                }
                 if (cancel.is_cancelled())
                     return;
                 this.content = pixbuf ? this._small(pixbuf, monitor.width / monitor.height) : null;
@@ -85,8 +99,7 @@ class Wallpaper {
         });
     }
 
-    // Обои «по размеру экрана» (как zoom): обрезка под пропорции монитора,
-    // потом уменьшение до SMALL точек по ширине.
+    // Обои «по размеру экрана»
     _small(pixbuf, aspect) {
         let w = pixbuf.width, h = pixbuf.height;
         if (w / h > aspect)
@@ -106,6 +119,7 @@ class Wallpaper {
         this._cancel?.cancel();
         this._bg.disconnectObject(this);
         this._iface.disconnectObject(this);
+        this._shell.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         if (shared === this)
             shared = null;
@@ -122,6 +136,7 @@ class Backdrop extends St.Widget {
         this._pic.set_content_scaling_filters(Clutter.ScalingFilter.LINEAR, Clutter.ScalingFilter.LINEAR);
         this.add_child(this._pic);
         this._corners = null;
+        this._radius = 0;
         shared ??= new Wallpaper();
         this._wallpaper = shared;
         this._wallpaper.add(this);
@@ -131,7 +146,7 @@ class Backdrop extends St.Widget {
         this.update();
     }
 
-    // Подложка подстраивается под соседей и сама размер не задаёт.
+    // Подложка подстраивается под соседей и сама размер не задаёт
     vfunc_get_preferred_width() {
         return [0, 0];
     }
@@ -143,17 +158,17 @@ class Backdrop extends St.Widget {
     update() {
         this._pic.content = this._wallpaper.content;
         this.background_color = this._wallpaper.color;
+        this._syncEffect();
         this.sync();
     }
 
-    // Картинка лежит так, чтобы под подложкой были ровно те обои, что за ней на экране.
+    // Картинка лежит так
     sync() {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor || !this.mapped)
             return;
         const [x, y] = this.get_transformed_position();
         const [sw] = this.get_transformed_size();
-        // Во время анимации масштаб бывает почти нулевым — тогда ждём следующего раза.
         const k = this.width / sw;
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(k) || k <= 0 || k > 100)
             return;
@@ -162,14 +177,22 @@ class Backdrop extends St.Widget {
     }
 
     setCornerRadius(radius) {
-        if (radius > 0 && !this._corners) {
-            this._corners = new CornersEffect(radius);
-            this.add_effect(this._corners);
-        } else if (radius > 0) {
-            this._corners.radius = radius;
-        } else if (this._corners) {
-            this.remove_effect(this._corners);
+        this._radius = radius;
+        this._syncEffect();
+    }
+
+    // Один шейдер и скругляет углы, и рисует «жидкое стекло»
+    _syncEffect() {
+        const glass = this._wallpaper._shell.get_boolean('liquid-glass');
+        if (this._radius <= 0 && !glass) {
+            if (this._corners)
+                this.remove_effect(this._corners);
             this._corners = null;
+            return;
         }
+        if (!this._corners)
+            this.add_effect(this._corners = new CornersEffect(this._radius, glass));
+        this._corners.radius = this._radius;
+        this._corners.glass = glass;
     }
 });

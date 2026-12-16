@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Install HypeOS
+Name[ru]=Установить HypeOS
+Name[uk]=Встановити HypeOS
+Name[de]=HypeOS installieren
+Comment=Offer to install HypeOS when the live session starts
+Comment[ru]=Предложить установку HypeOS при запуске живого сеанса
+Comment[uk]=Запропонувати встановити HypeOS під час запуску живого сеансу
+Comment[de]=Beim Start der Live-Sitzung die Installation von HypeOS anbieten
+Icon=dev.hypede.Installer
+Exec=hypede-installer
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-Delay=4

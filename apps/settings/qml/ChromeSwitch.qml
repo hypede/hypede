@@ -1,8 +1,6 @@
 import QtQuick
 
-// Переключатель Material 3, как в Chrome OS: выключенный — пустая дорожка с
-// обводкой и маленьким бегунком, включённый — залитая дорожка и крупный
-// бегунок с галочкой.
+// Переключатель Material 3
 Item {
     id: control
     property bool checked: false
@@ -48,7 +46,7 @@ Item {
             }
         }
     }
-    // Ореол при наведении, как у Material
+    // Ореол при наведении
     Rectangle {
         width: 36; height: 36; radius: 18
         anchors.verticalCenter: parent.verticalCenter

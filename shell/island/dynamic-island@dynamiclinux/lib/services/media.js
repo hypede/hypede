@@ -1,4 +1,4 @@
-// Музыка и видео: клиент MPRIS (Spotify, браузеры, Rhythmbox, VLC и т. д.).
+// Музыка и видео
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -162,7 +162,7 @@ class Player extends Emitter {
         return this._proxy?.Volume ?? null;
     }
 
-    /** Путь к локальной обложке (скачивает http-обложки в кэш). */
+    // Путь к локальной обложке
     async artPath() {
         const url = this.artUrl;
         if (!url)
@@ -255,7 +255,7 @@ class Player extends Emitter {
         this._root?.call('Raise', null, Gio.DBusCallFlags.NONE, -1, null, null);
     }
 
-    /** Текущая позиция (свойство Position не кэшируется, читаем напрямую). */
+    // Текущая позиция
     position() {
         return new Promise(resolve => {
             Gio.DBus.session.call(this.busName, MPRIS_PATH, 'org.freedesktop.DBus.Properties', 'Get',
@@ -342,7 +342,6 @@ export class MediaService extends Emitter {
     }
 
     _onPlayerChanged(player) {
-        // Сообщаем о смене трека (для живой активности)
         if (player === this.current && player.playing) {
             const key = `${player.title}|${player.artist}`;
             if (player.title && key !== this._lastTrackKey) {
@@ -353,12 +352,12 @@ export class MediaService extends Emitter {
         this.emit('changed');
     }
 
-    /** Все готовые плееры. */
+    // Все готовые плееры
     get players() {
         return [...this._players.values()].filter(p => p.ready && (p.title || p.status !== 'Stopped'));
     }
 
-    /** Активный плеер: играющий, либо последний активный. */
+    // Активный плеер
     get current() {
         const list = this.players;
         if (!list.length)
@@ -370,7 +369,7 @@ export class MediaService extends Emitter {
         return pool.sort((a, b) => b.lastActive - a.lastActive)[0];
     }
 
-    /** Закрепить выбранный плеер (или null — автоматически). */
+    // Закрепить выбранный плеер
     pin(player) {
         this._pinned = player;
         this.emit('changed');

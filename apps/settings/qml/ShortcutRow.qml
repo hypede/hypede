@@ -8,8 +8,7 @@ SettingRow {
     property bool resettable: true
     readonly property bool available: settings !== null && settings.valid && settings.hasKey(key)
     readonly property var value: settings && settings.revision >= 0 && available ? settings.value(key) : []
-    // Список строк из GSettings приходит не JS-массивом (Array.isArray
-    // для него ложно), поэтому различаем по typeof.
+    // Список строк из GSettings приходит не JS-массивом , поэтому различаем по typeof
     readonly property bool isList: typeof value !== "string"
     readonly property string accel: isList ? (value && value.length ? String(value[0]) : "") : value
     property bool capturing: false

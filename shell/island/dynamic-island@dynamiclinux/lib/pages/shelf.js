@@ -1,4 +1,4 @@
-// Полка файлов (временное хранилище) + загрузки.
+// Полка файлов + загрузки
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -24,7 +24,6 @@ export class ShelfPage extends BasePage {
         super(ctx, {vertical: false, cls: 'di-shelf'});
         const t = this.theme;
 
-        // ---------- Полка
         const left = W.vbox({style_class: 'di-col', x_expand: true});
         const top = W.hbox({style_class: 'di-toolbar', x_expand: true});
         const title = W.label('Полка', {cls: 'di-heading', expand: true});
@@ -41,7 +40,6 @@ export class ShelfPage extends BasePage {
         this._list = W.vbox({style_class: 'di-shelf-list', x_expand: true});
         W.add(left, top, W.scroll(this._list));
 
-        // ---------- Загрузки
         const right = W.vbox({style_class: 'di-col', width: 280});
         const dlTop = W.hbox({style_class: 'di-toolbar', x_expand: true});
         W.add(dlTop, W.label('Загрузки', {cls: 'di-heading', expand: true}),
@@ -150,7 +148,6 @@ export class ShelfPage extends BasePage {
             const card = W.card(true, {cls: 'di-dl-card'});
             card.add_child(W.label(d.name, {cls: 'di-clip-title'}));
             const bar = new W.ProgressBar({height: 4, color: t.accent});
-            // Размер файла неизвестен — показываем «бегущий» индикатор
             bar.value = 0.15 + ((Date.now() / 1500) % 1) * 0.7;
             card.add_child(bar);
             card.add_child(W.label(`${formatBytes(d.size)} · ${formatSpeed(d.speed)}`, {cls: 'di-small di-mono', style: `color: ${t.dim};`}));

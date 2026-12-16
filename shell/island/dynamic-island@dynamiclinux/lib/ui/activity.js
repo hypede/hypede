@@ -1,4 +1,4 @@
-// «Живая активность»: короткое событие в слегка расширенном острове.
+// «Живая активность»
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -39,15 +39,13 @@ export class ActivityView extends Emitter {
         });
     }
 
-    /** Естественная ширина. */
+    // Естественная ширина
     measure() {
         const [, w] = this._box.get_preferred_width(-1);
         return w;
     }
 
-    /**
-     * @param {object} a  см. Island.showActivity
-     */
+    // @param {object} a см
     show(a) {
         const t = this.ctx.theme;
         this._iconBin.set_child(null);
@@ -91,7 +89,6 @@ export class ActivityView extends Emitter {
         const duration = a.duration ?? this.ctx.settings.get_int('activity-duration');
         if (duration > 0) {
             this._timers.timeout(duration, () => {
-                // Не закрываем, пока курсор над активностью
                 if (this.actor.hover)
                     this._timers.timeout(800, () => this.emit('done'));
                 else

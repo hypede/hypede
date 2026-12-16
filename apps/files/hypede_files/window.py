@@ -1,17 +1,4 @@
-"""Главное окно «Файлов».
-
-    ┌──────────────┬──────────────────────────────────────────────┬───────────┐
-    │  Файлы    ☰  │ ‹ ›  ⌂ Домашняя › Документы       🔍 ▦ ⋯    │           │
-    │──────────────│ [вкладка 1] [вкладка 2]                      │  сведения │
-    │ Недавние     │                                              │  о файле  │
-    │ Домашняя     │         сетка или список файлов              │  (COSMIC) │
-    │ Документы    │                                              │           │
-    │ …            │                          «Выбрано: 2 (4 МБ)» │           │
-    └──────────────┴──────────────────────────────────────────────┴───────────┘
-
-Раскладка и поведение — от Nautilus (боковая панель, крошки пути, поиск,
-плашка выделения, двойной клик), вкладки и панель сведений — от COSMIC Files.
-"""
+"""Главное окно «Файлов»."""
 
 from __future__ import annotations
 
@@ -20,13 +7,12 @@ import os
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from .details import DetailsPane
-from .folder_view import FolderView, display_path, file_of, is_dir
-from .operations import Operation, find_in_trash
+from .folder_view import FolderView, can_drop_into, display_path, drop_files_from, file_of, is_dir
+from .operations import Operation, find_in_trash, is_archive
 from .pathbar import PathBar
 from .sidebar import Sidebar, add_bookmark
 from .programs import run_program
 from .util import _, ngettext, split_extension, terminal_command, unique_name, validate_filename
-
 
 
 _PROVIDER_NAMES = {"claude": "Claude", "gemini": "Gemini", "mistral": "Mistral",
@@ -51,6 +37,10 @@ class Window(Adw.ApplicationWindow):
         if self.prefs["window-maximized"]:
             self.maximize()
         self.add_css_class("hypede-files")
+        style = Adw.StyleManager.get_default()
+        sync_dark = lambda *_: (self.add_css_class if style.get_dark() else self.remove_css_class)("hypede-dark")
+        self._dark_handler = style.connect("notify::dark", lambda *_: (sync_dark(), self._refresh_icons()))
+        sync_dark()
         self.set_size_request(360, 320)
 
         self._build_ui()
@@ -63,14 +53,12 @@ class Window(Adw.ApplicationWindow):
         self.connect("close-request", self._on_close_request)
         self.operations.connect("operation-finished", self._on_operation_finished)
 
-    # ================================================================
     # Интерфейс
-    # ================================================================
 
     def _build_ui(self) -> None:
-        # ----- боковая панель -----
         self.sidebar = Sidebar()
         self.sidebar.connect("open-location", lambda _s, f, new_tab: self.open_location(f, new_tab))
+        self.sidebar.connect("drop-files", lambda _s, files, dest, copy: self.drop_files(files, dest, copy))
 
         app_menu = Gio.Menu()
         section = Gio.Menu()
@@ -90,10 +78,9 @@ class Window(Adw.ApplicationWindow):
         sidebar_header = Adw.HeaderBar(show_end_title_buttons=False, title_widget=Adw.WindowTitle(title=_("Files")))
         sidebar_header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=app_menu,
                                                tooltip_text=_("Main Menu"), primary=True))
-        sidebar_view = Adw.ToolbarView(content=self.sidebar)
+        sidebar_view = Adw.ToolbarView(content=self.sidebar, css_classes=["hypede-sidebar-pane"])
         sidebar_view.add_top_bar(sidebar_header)
 
-        # ----- заголовок содержимого -----
         self.header = Adw.HeaderBar(css_classes=["hypede-content-header"])
         self.sidebar_button = Gtk.ToggleButton(icon_name="sidebar-show-symbolic", tooltip_text=_("Show Sidebar"),
                                                visible=False)
@@ -109,7 +96,9 @@ class Window(Adw.ApplicationWindow):
 
         self.pathbar = PathBar()
         self.pathbar.connect("open-location", lambda _p, f: self.open_location(f))
-        self.header.set_title_widget(self.pathbar)
+        self.pathbar.connect("drop-files", lambda _p, files, dest, copy: self.drop_files(files, dest, copy))
+        self.header.pack_start(self.pathbar)
+        self.header.set_title_widget(Gtk.Box())
 
         view_menu = Gio.Menu()
         section = Gio.Menu()
@@ -150,8 +139,6 @@ class Window(Adw.ApplicationWindow):
         self.search_button = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text=_("Search"))
         self.header.pack_end(self.search_button)
 
-        # «Спросить Claude» — о выбранных файлах или о текущей папке. Кнопка
-        # есть, только если ИИ-помощник включён в «Настройках».
         self.ask_button = Gtk.Button(icon_name="hypede-assistant-symbolic", visible=False)
         self.ask_button.connect("clicked", lambda *_: self._ask_assistant())
         self.header.pack_end(self.ask_button)
@@ -165,12 +152,13 @@ class Window(Adw.ApplicationWindow):
         self.header.pack_end(self.ops_button)
         self.operations.store.connect("items-changed", lambda *_: self._sync_ops_button())
 
-        # ----- вкладки, поиск, баннер корзины -----
         self.tab_view = Adw.TabView()
         self.tab_view.connect("notify::selected-page", lambda *_: self._on_tab_switched())
         self.tab_view.connect("page-detached", lambda *_: self._on_page_detached())
         self.tab_view.connect("create-window", self._on_create_window)
         self.tab_bar = Adw.TabBar(view=self.tab_view, autohide=True)
+        self.tab_bar.setup_extra_drop_target(Gdk.DragAction.COPY | Gdk.DragAction.MOVE, [Gdk.FileList])
+        self.tab_bar.connect("extra-drag-drop", self._on_tab_drop)
 
         self.search_entry = Gtk.SearchEntry(placeholder_text=_("Search files and folders"), hexpand=True)
         self.search_entry.connect("search-changed", self._on_search_changed)
@@ -186,15 +174,12 @@ class Window(Adw.ApplicationWindow):
         self.trash_banner = Adw.Banner(title=_("Trash"), button_label=_("Empty Trash…"), revealed=False)
         self.trash_banner.connect("button-clicked", lambda *_: self.activate_action("win.empty-trash"))
 
-        # ----- панель сведений -----
         self.details = DetailsPane()
         details_box = Gtk.Box()
         details_box.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
         details_box.append(self.details)
         self.details_revealer = Gtk.Revealer(child=details_box, reveal_child=self.prefs["show-details"],
                                              transition_type=Gtk.RevealerTransitionType.SLIDE_LEFT)
-        # Явный hexpand=False не даёт растягивающимся подписям внутри панели
-        # отобрать у списка файлов половину окна.
         self.details_revealer.set_hexpand(False)
 
         body = Gtk.Box(vexpand=True)
@@ -203,7 +188,8 @@ class Window(Adw.ApplicationWindow):
         body.append(self.details_revealer)
 
         self.toasts = Adw.ToastOverlay(child=body)
-        content_view = Adw.ToolbarView(content=self.toasts, top_bar_style=Adw.ToolbarStyle.RAISED)
+        content_view = Adw.ToolbarView(content=self.toasts, top_bar_style=Adw.ToolbarStyle.FLAT,
+                                       css_classes=["hypede-content-card"])
         content_view.add_top_bar(self.header)
         content_view.add_top_bar(self.tab_bar)
         content_view.add_top_bar(self.search_bar)
@@ -255,14 +241,27 @@ class Window(Adw.ApplicationWindow):
     def _sync_ops_button(self) -> None:
         self.ops_button.set_visible(self.operations.store.get_n_items() > 0)
 
-    # ================================================================
     # Вкладки
-    # ================================================================
+
+    def _refresh_icons(self) -> None:
+        for index in range(self.tab_view.get_n_pages()):
+            self.tab_view.get_nth_page(index).get_child().refresh_items()
+        self._update_details()
 
     @property
     def view(self) -> FolderView | None:
         page = self.tab_view.get_selected_page()
         return page.get_child() if page else None
+
+    def show_folder(self, location: Gio.File) -> FolderView:
+        """Вкладка с этой папкой: уже открытая или новая."""
+        for i in range(self.tab_view.get_n_pages()):
+            page = self.tab_view.get_nth_page(i)
+            view = page.get_child()
+            if view.location is not None and view.location.equal(location) and not view.search.active:
+                self.tab_view.set_selected_page(page)
+                return view
+        return self.open_tab(location)
 
     def open_tab(self, location: Gio.File, select: bool = True) -> FolderView:
         view = FolderView(self, location)
@@ -271,7 +270,7 @@ class Window(Adw.ApplicationWindow):
         view.connect("contents-changed", lambda v: self._queue_details_update(v))
         view.connect("open-files", lambda _v, files, new_tab: self.open_files(files, new_tab))
         view.connect("context-menu", self._on_context_menu)
-        view.connect("drop-files", lambda _v, files, dest, copy: self.transfer(files, dest, copy))
+        view.connect("drop-files", lambda _v, files, dest, copy: self.drop_files(files, dest, copy))
         page = self.tab_view.append(view)
         self._update_page(page)
         if select:
@@ -334,16 +333,12 @@ class Window(Adw.ApplicationWindow):
 
     def _on_create_window(self, _tab_view) -> Adw.TabView:
         window = Window(self.app, Gio.File.new_for_path(GLib.get_home_dir()))
-        # Новое окно создаётся с домашней вкладкой — убираем её, туда
-        # переедет перетащенная.
         first = window.tab_view.get_nth_page(0)
         window.present()
         GLib.idle_add(lambda: window.tab_view.close_page(first) and False)
         return window.tab_view
 
-    # ================================================================
     # Синхронизация заголовка и панелей
-    # ================================================================
 
     def _sync_ask_button(self) -> None:
         settings = self._assistant_settings
@@ -413,8 +408,6 @@ class Window(Adw.ApplicationWindow):
             self._update_details()
 
     def _queue_details_update(self, view: FolderView) -> None:
-        # Пока папка грузится, состав меняется десятки раз — обновляем
-        # панель сведений не чаще раза в 200 мс.
         if view is not self.view or not self.details_revealer.get_reveal_child():
             return
         if getattr(self, "_details_timeout", 0):
@@ -438,9 +431,7 @@ class Window(Adw.ApplicationWindow):
             pass
         self.details.show_for(folder_info, view.location, view.selected_infos(), view.sort_model.get_n_items())
 
-    # ================================================================
     # Навигация и открытие
-    # ================================================================
 
     def open_location(self, location: Gio.File, new_tab: bool = False) -> None:
         if new_tab or self.view is None:
@@ -511,9 +502,7 @@ class Window(Adw.ApplicationWindow):
             self.view.stop_search()
             self.view.focus_view()
 
-    # ================================================================
     # Контекстные меню
-    # ================================================================
 
     def _on_context_menu(self, view: FolderView, x: float, y: float, on_item: bool) -> None:
         menu = self._item_menu(view) if on_item else self._background_menu(view)
@@ -553,6 +542,10 @@ class Window(Adw.ApplicationWindow):
             if single_dir:
                 section.append(_("Paste Into Folder"), "win.paste-into")
             menu.append_section(None, section)
+            if infos and all(is_archive(info.get_name()) for info in infos):
+                section = Gio.Menu()
+                section.append(_("Extract Here"), "win.extract")
+                menu.append_section(None, section)
             section = Gio.Menu()
             section.append(_("Rename…"), "win.rename")
             section.append(_("Move to Trash"), "win.trash")
@@ -583,9 +576,7 @@ class Window(Adw.ApplicationWindow):
         menu.append_section(None, section)
         return menu
 
-    # ================================================================
     # Действия
-    # ================================================================
 
     def _install_mouse_navigation(self) -> None:
         """Боковые кнопки мыши (8 и 9): назад и вперёд, как в браузере."""
@@ -652,6 +643,7 @@ class Window(Adw.ApplicationWindow):
         add("paste", lambda: self._paste(self.view.location), ("<Control>v",))
         add("paste-into", lambda: self._paste(self.view.selected_files()[0]))
         add("rename", self._rename, ("F2",))
+        add("extract", self._extract)
         add("trash", self._trash, ("Delete", "KP_Delete"))
         add("delete", self._delete, ("<Shift>Delete",))
         add("restore", self._restore)
@@ -710,7 +702,7 @@ class Window(Adw.ApplicationWindow):
         if page is not None:
             self.tab_view.close_page(page)
 
-    # ---------- буфер обмена ----------
+    # Буфер обмена
 
     def _set_clipboard(self, cut: bool) -> None:
         files = self.view.selected_files()
@@ -748,7 +740,6 @@ class Window(Adw.ApplicationWindow):
             self.transfer(files, destination, copy=not cut)
             return
 
-        # Файлы, скопированные в другой программе.
         clipboard = self.get_clipboard()
 
         def read(clipboard, result):
@@ -763,7 +754,23 @@ class Window(Adw.ApplicationWindow):
 
         clipboard.read_value_async(Gdk.FileList, GLib.PRIORITY_DEFAULT, None, read)
 
-    # ---------- операции ----------
+    # Операции
+
+    def drop_files(self, files: list[Gio.File], destination: Gio.File, copy: bool) -> None:
+        """Файлы брошены на папку, вкладку, место в боковой панели или путь."""
+        if destination.get_uri_scheme() == "trash":
+            self.trash_files(files)
+        else:
+            self.transfer(files, destination, copy)
+
+    def _on_tab_drop(self, _bar, page: Adw.TabPage, value) -> Gdk.DragAction:
+        files = drop_files_from(value)
+        destination = page.get_child().location
+        if destination is None or destination.get_uri_scheme() == "recent" or \
+                not can_drop_into(files, destination):
+            return Gdk.DragAction(0)
+        self.drop_files(files, destination, copy=False)
+        return Gdk.DragAction.MOVE
 
     def transfer(self, files: list[Gio.File], destination: Gio.File, copy: bool) -> None:
         kind = "copy" if copy else "move"
@@ -773,7 +780,9 @@ class Window(Adw.ApplicationWindow):
         self.operations.run(operation)
 
     def _trash(self) -> None:
-        files = self.view.selected_files()
+        self.trash_files(self.view.selected_files())
+
+    def trash_files(self, files: list[Gio.File]) -> None:
         if not files:
             return
         operation = Operation("trash", files)
@@ -827,7 +836,7 @@ class Window(Adw.ApplicationWindow):
         if not label or self.get_root() is None or not self.is_active():
             return
         toast = Adw.Toast(title=label, timeout=6)
-        if operation.kind in ("trash", "move", "copy", "restore") and operation.results is not None:
+        if operation.kind in ("trash", "move", "copy", "restore", "extract") and operation.results is not None:
             toast.set_button_label(_("Undo"))
             toast.connect("button-clicked", lambda *_: self._undo(operation))
         self.toasts.add_toast(toast)
@@ -839,7 +848,7 @@ class Window(Adw.ApplicationWindow):
                 self.operations.run(Operation("restore", found))
         elif operation.kind == "restore":
             self.operations.run(Operation("trash", [target for _src, target in operation.results if target]))
-        elif operation.kind == "copy":
+        elif operation.kind in ("copy", "extract"):
             self.operations.run(Operation("trash", [target for _src, target in operation.results if target]))
         elif operation.kind == "move":
             by_parent: dict[str, list[Gio.File]] = {}
@@ -851,7 +860,7 @@ class Window(Adw.ApplicationWindow):
             for uri, targets in by_parent.items():
                 self.operations.run(Operation("move", targets, parents[uri]))
 
-    # ---------- диалоги ----------
+    # Диалоги
 
     def _confirm(self, heading: str, body: str, action_label: str, callback) -> None:
         dialog = Adw.AlertDialog(heading=heading, body=body)
@@ -949,6 +958,15 @@ class Window(Adw.ApplicationWindow):
         heading = _("Rename Folder") if is_dir(info) else _("Rename File")
         self._ask_name(heading, old_name, _("Rename"), rename, select_stem=not is_dir(info))
 
+    def _extract(self) -> None:
+        files = [f for f in self.view.selected_files() if is_archive(f.get_basename() or "")]
+        if not files:
+            return
+        operation = Operation("extract", files, self.view.location)
+        operation.undo_label = _("Archive extracted") if len(files) == 1 else \
+            ngettext("%d archive extracted", "%d archives extracted", len(files)) % len(files)
+        self.operations.run(operation)
+
     def _copy_path(self) -> None:
         files = self.view.selected_files() or [self.view.location]
         text = "\n".join(f.get_path() or f.get_uri() for f in files)
@@ -1040,4 +1058,5 @@ class Window(Adw.ApplicationWindow):
             self.prefs["window-width"] = width
             self.prefs["window-height"] = height
         self.prefs["window-maximized"] = self.is_maximized()
+        Adw.StyleManager.get_default().disconnect(self._dark_handler)
         return False

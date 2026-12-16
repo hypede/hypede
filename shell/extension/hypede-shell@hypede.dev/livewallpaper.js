@@ -1,11 +1,4 @@
-// Встроенные живые обои: шейдеры поверх обычных обоев.
-//
-// Каждый рисуется на видеокарте целиком, без видеофайла, поэтому почти не
-// нагружает систему: 30 кадров в секунду, а когда рабочий стол закрыт
-// развёрнутым окном, обзором или экраном блокировки — пауза. Цвета берутся
-// из акцента, светлая и тёмная схема — свои.
-//
-// Видео и GIF пользователя показывает hypede-desktop (desktop.js).
+// Встроенные живые обои
 
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
@@ -34,8 +27,7 @@ float hd_hash(float n) { return fract(sin(n) * 43758.5453); }
 float hd_hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 `;
 
-// Каждый шейдер вычисляет vec3 col по uv (0…1, y вниз), t и p (uv с учётом
-// пропорций экрана).
+// Каждый шейдер вычисляет vec3 col по uv , t и p
 const PRELUDE = `
 vec2 uv = cogl_tex_coord0_in.xy;
 float t = hd_time;
@@ -46,7 +38,6 @@ vec3 col;
 `;
 
 const SHADERS = {
-    // Слои волн, как на обоях HypeDE, медленно перекатываются.
     waves: `
 col = mix(hd_c0, mix(hd_c0, hd_c1, 0.55), smoothstep(0.0, 1.0, uv.y));
 vec2 glow = vec2(0.72 * aspect + 0.08 * sin(t * 0.07), 0.28 + 0.04 * cos(t * 0.05));
@@ -63,8 +54,6 @@ for (int i = 0; i < 5; i++) {
     col = mix(col, layer, m);
 }
 `,
-    // Северное сияние: занавеси из вертикальных лучей колышутся над
-    // тёмным небом со звёздами.
     aurora: `
 col = mix(hd_c0 * 0.7, hd_c0, uv.y);
 vec2 cell = floor(uv * hd_size / 3.0);
@@ -85,7 +74,6 @@ for (int i = 0; i < 3; i++) {
     col += c * shape * rays * fade * (0.85 - fi * 0.15);
 }
 `,
-    // Боке: мягкие круги света медленно поднимаются.
     bokeh: `
 col = mix(hd_c0, hd_c1 * 0.7 + hd_c0 * 0.3, uv.y);
 for (int i = 0; i < 28; i++) {
@@ -102,7 +90,6 @@ for (int i = 0; i < 28; i++) {
     col += tint * 0.06 * exp(-d * d / (r * r * 4.0));
 }
 `,
-    // Меш-градиент: четыре цветных пятна плавно перетекают.
     mesh: `
 vec2 a = vec2(0.20 * aspect + 0.15 * sin(t * 0.11), 0.25 + 0.15 * cos(t * 0.09));
 vec2 b = vec2(0.80 * aspect + 0.12 * cos(t * 0.08), 0.30 + 0.18 * sin(t * 0.12));
@@ -117,9 +104,9 @@ col += (hd_hash2(uv * hd_size + t) - 0.5) / 255.0;
 `,
 };
 
-// Шейдер добавляется в конвейер OffscreenEffect (Shell.GLSLEffect в GNOME 51
-// убрали). Конвейер пересоздаётся при смене размера — тогда шейдер и
-// адреса uniform-переменных берутся заново.
+export const LIVE_NAMES = Object.keys(SHADERS);
+
+// Шейдер добавляется в конвейер OffscreenEffect
 const LiveEffect = GObject.registerClass(
 class LiveEffect extends Clutter.OffscreenEffect {
     _init(kind) {
@@ -162,7 +149,6 @@ function mix(a, b, t) {
     return a.map((v, i) => v + (b[i] - v) * t);
 }
 
-// rgb (0…1) → поворот оттенка: соседний цвет для третьего и четвёртого слоя.
 function hueShift([r, g, b], degrees) {
     const a = degrees * Math.PI / 180;
     const cos = Math.cos(a), sin = Math.sin(a);
@@ -209,8 +195,8 @@ export class LiveWallpaper {
     }
 
     _destroyActors() {
-        this._timeline?.stop();
-        this._timeline = null;
+        this._stop();
+        this._running = false;
         this._cover?.destroy();
         this._cover = null;
         Main.layoutManager._backgroundGroup.disconnectObject(this);
@@ -237,27 +223,13 @@ export class LiveWallpaper {
             actor.ease({opacity: 255, duration: 600, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
             this._actors.push(actor);
         }
-        // Новые обои GNOME добавляет поверх — возвращаем свои наверх.
         group.connectObject('child-added', (_g, child) => {
             if (!this._actors.includes(child))
                 this._raise();
         }, this);
         this._updatePalette();
 
-        this._timeline = new Clutter.Timeline({actor: this._actors[0], duration: 1000, repeat_count: -1});
-        let last = GLib.get_monotonic_time();
-        let sinceDraw = 1e9;
-        this._timeline.connect('new-frame', () => {
-            const now = GLib.get_monotonic_time();
-            const dt = (now - last) / 1e6;
-            last = now;
-            this._time += Math.min(dt, 0.1) * this._settings.get_double('wallpaper-live-speed') / St.Settings.get().slow_down_factor;
-            sinceDraw += dt;
-            if (sinceDraw < 1 / FPS - 0.002)
-                return;
-            sinceDraw = 0;
-            this._draw();
-        });
+        this._running = true;
         this._cover = new CoverWatcher(covered => {
             this._covered = covered;
             this._updateRunning();
@@ -291,21 +263,44 @@ export class LiveWallpaper {
         this._draw();
     }
 
-    _draw() {
-        for (const actor of this._actors)
-            actor.get_effect('live')?.setState(this._time, this._palette, this._dark);
+    // Кадры — по своему таймеру, FPS в секунду
+    _start() {
+        if (this._frameId)
+            return;
+        let last = GLib.get_monotonic_time();
+        this._frameId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.round(1000 / FPS), () => {
+            const now = GLib.get_monotonic_time();
+            const dt = (now - last) / 1e6;
+            last = now;
+            this._time += Math.min(dt, 0.1) * this._settings.get_double('wallpaper-live-speed') / St.Settings.get().slow_down_factor;
+            this._draw(true);
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    _stop() {
+        if (this._frameId)
+            GLib.source_remove(this._frameId);
+        this._frameId = 0;
+    }
+
+    _draw(skipCovered = false) {
+        const skip = skipCovered && this._settings.get_boolean('wallpaper-live-pause');
+        this._actors.forEach((actor, i) => {
+            if (!(skip && this._covered[i]))
+                actor.get_effect('live')?.setState(this._time, this._palette, this._dark);
+        });
     }
 
     _updateRunning() {
-        if (!this._timeline)
+        if (!this._running)
             return;
         const pause = this._settings.get_boolean('wallpaper-live-pause');
         const allCovered = this._covered.length > 0 && this._covered.every(c => c);
-        const run = St.Settings.get().enable_animations && !(pause && allCovered);
-        if (run && !this._timeline.is_playing())
-            this._timeline.start();
-        else if (!run && this._timeline.is_playing())
-            this._timeline.stop();
+        if (St.Settings.get().enable_animations && !(pause && allCovered))
+            this._start();
+        else
+            this._stop();
     }
 
     destroy() {

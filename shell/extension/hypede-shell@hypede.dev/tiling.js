@@ -1,9 +1,4 @@
-// Авто-тайлинг, как в COSMIC, Hyprland (dwindle) и Niri: окна рабочего
-// стола сами делят экран — первое занимает половину, следующие делят
-// оставшееся пополам, по очереди по ширине и по высоте. Super+T включает
-// и выключает раскладку для текущего стола. Окно, перетащенное мышью на
-// место другого, меняется с ним местами; плавающие (Super+Z), диалоги и
-// окна во весь экран в раскладку не входят.
+// Авто-тайлинг
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -20,13 +15,11 @@ const GAP = 8;
 export class AutoTiling {
     constructor(settings) {
         this._settings = settings;
-        // Рабочие столы с раскладкой и порядок окон в ней.
         this._tiled = new Set();
         this._order = new Map();
         if (settings.get_boolean('auto-tile'))
             this._tiled.add(global.workspace_manager.get_active_workspace());
 
-        // Переключатель в Настройках — сразу для всех столов.
         settings.connectObject('changed::auto-tile', () => {
             this._tiled.clear();
             if (settings.get_boolean('auto-tile')) {
@@ -43,7 +36,6 @@ export class AutoTiling {
             'workareas-changed', () => this._retileAll(),
             this);
         global.workspace_manager.connectObject('active-workspace-changed', () => {
-            // Новый стол наследует раскладку, если она включена по умолчанию.
             const ws = global.workspace_manager.get_active_workspace();
             if (this._settings.get_boolean('auto-tile') && !this._seen?.has(ws))
                 this._tiled.add(ws);
@@ -100,8 +92,7 @@ export class AutoTiling {
         this._retileAll();
     }
 
-    // Окна стола на мониторе в порядке раскладки: старые — в прежнем
-    // порядке, новые — в конец.
+    // Окна стола на мониторе в порядке раскладки
     _windows(ws, monitor) {
         const present = ws.list_windows().filter(w => this._tileable(w) && w.get_monitor() === monitor);
         const key = `${ws.index()}:${monitor}`;
@@ -122,7 +113,6 @@ export class AutoTiling {
                 slots.push(rest);
                 break;
             }
-            // Делим по длинной стороне, как dwindle в Hyprland.
             const wide = rest.width >= rest.height;
             const half = Math.floor(((wide ? rest.width : rest.height) - GAP) / 2);
             if (wide) {
@@ -160,8 +150,7 @@ export class AutoTiling {
         });
     }
 
-    // Окно перетащили: если отпустили над другим окном раскладки — меняем
-    // их местами, иначе возвращаем окно на его место.
+    // Окно перетащили
     _dropped(win) {
         const ws = win?.get_workspace();
         if (!ws || !this._tiled.has(ws) || !this._tileable(win))

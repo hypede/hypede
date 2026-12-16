@@ -1,4 +1,4 @@
-// Мелочи, общие для частей оболочки.
+// Мелочи, общие для частей оболочки
 
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
@@ -7,8 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-// Правый щелчок. Clutter.ClickGesture есть с GNOME 48; на всякий случай
-// оставлен и запасной путь через событие нажатия.
+// Правый щелчок
 export function addSecondaryClick(actor, callback) {
     if (Clutter.ClickGesture) {
         const gesture = new Clutter.ClickGesture({
@@ -27,8 +26,17 @@ export function addSecondaryClick(actor, callback) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Цвета. Акцент — свой (ключ accent-custom) или один из девяти GNOME.
+// Сторона экрана → смещение «за край» для актёра размером width × height
+export function offscreenOffset(side, width, height) {
+    return {
+        bottom: [0, height],
+        top: [0, -height],
+        left: [-width, 0],
+        right: [width, 0],
+    }[side] ?? [0, height];
+}
+
+// Цвета
 
 export const GNOME_ACCENTS = {
     blue: '#3584e4', teal: '#2190a4', green: '#3a944a', yellow: '#c88800',
@@ -36,7 +44,7 @@ export const GNOME_ACCENTS = {
     slate: '#6f8396',
 };
 
-// '#rgb' или '#rrggbb' → [r, g, b] от 0 до 255; null, если не цвет.
+// '#rgb' или '#rrggbb' → [r, g, b] от 0 до 255
 export function parseHex(text) {
     const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec((text ?? '').trim());
     if (!m)
@@ -52,7 +60,7 @@ export function toHex([r, g, b]) {
     return `#${[r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 }
 
-// Относительная яркость по WCAG, 0…1.
+// Относительная яркость по WCAG
 export function luminance([r, g, b]) {
     const lin = v => {
         v /= 255;
@@ -61,17 +69,16 @@ export function luminance([r, g, b]) {
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
-// Светлый ли фон: тогда на нём нужен тёмный текст.
+// Светлый ли фон
 export function isLight(rgb) {
     return luminance(rgb) > 0.4;
 }
 
-// Ближайший из акцентов GNOME — для приложений, которые умеют только их.
+// Ближайший из акцентов GNOME
 export function nearestGnomeAccent(rgb) {
     let best = 'blue', bestDist = Infinity;
     for (const [name, hex] of Object.entries(GNOME_ACCENTS)) {
         const c = parseHex(hex);
-        // Взвешенное расстояние: глаз чувствительнее к зелёному.
         const d = 2 * (c[0] - rgb[0]) ** 2 + 4 * (c[1] - rgb[1]) ** 2 + 3 * (c[2] - rgb[2]) ** 2;
         if (d < bestDist) {
             best = name;
@@ -81,7 +88,7 @@ export function nearestGnomeAccent(rgb) {
     return best;
 }
 
-// Текущий акцент как '#rrggbb'.
+// Текущий акцент
 export function accentHex(shellSettings, interfaceSettings) {
     const custom = parseHex(shellSettings?.get_string('accent-custom'));
     if (custom)
@@ -90,14 +97,12 @@ export function accentHex(shellSettings, interfaceSettings) {
     return GNOME_ACCENTS[name] ?? GNOME_ACCENTS.blue;
 }
 
-// Окно рабочего стола HypeDE (hypede-desktop): его не скругляют, не
-// анимируют и не считают обычным окном.
+// Окно рабочего стола HypeDE
 export function isDesktopWindow(win) {
     return win?.get_wm_class?.() === 'dev.hypede.Desktop' || /^hypede-desktop-\d+$/.test(win?.get_title?.() ?? '');
 }
 
-// Всплывающая подсказка со значком на всех мониторах. В GNOME 50 у show()
-// другие аргументы, а showAll() появился только в нём.
+// Всплывающая подсказка со значком на всех мониторах
 export function showOsd(icon, text) {
     const manager = Main.osdWindowManager;
     if (manager.showAll)
@@ -106,8 +111,7 @@ export function showOsd(icon, text) {
         manager.show(-1, icon, text);
 }
 
-// Развернуть и восстановить окно. В GNOME 51 maximize()/unmaximize() — без
-// флагов (направления задаёт set_maximize_flags), в 48–50 — с флагами.
+// Развернуть и восстановить окно
 const NEW_MAXIMIZE = typeof Meta.Window.prototype.set_maximize_flags === 'function';
 
 export function maximizeWindow(win) {
@@ -124,13 +128,11 @@ export function unmaximizeWindow(win) {
         win.unmaximize(Meta.MaximizeFlags.BOTH);
 }
 
-// Левая и средняя кнопки мыши. В GNOME 51 ONE и TWO переименовали.
+// Левая и средняя кнопки мыши
 export const PRIMARY_AND_MIDDLE = (St.ButtonMask.PRIMARY ?? St.ButtonMask.ONE) |
     (St.ButtonMask.MIDDLE ?? St.ButtonMask.TWO);
 
-// Окна программы, которые GNOME приписал не ей: имя класса окна, его
-// app_id или «песочный» id совпадает с id ярлыка, StartupWMClass или
-// названием программы. Такие окна иначе не открыть по значку на полке.
+// Окна программы, которые GNOME приписал не ей
 export function strayWindows(app) {
     const tracker = Shell.WindowTracker.get_default();
     const normalize = text => (text ?? '').toLowerCase().replace(/\.desktop$/, '').replace(/[\s_]+/g, '-');
@@ -145,10 +147,7 @@ export function strayWindows(app) {
             .some(name => name && (names.has(normalize(name)) || names.has(normalize(name).replace(/-/g, '')))));
 }
 
-// Открыть программу по значку: её «потерянное» окно, если оно есть; если
-// программа работает, но спрятала окно в трей (Claude Desktop, Discord,
-// Telegram), — запустить ещё раз: так она показывает окно, а activate() в
-// этом случае ничего не делает. Возвращает true, если окно уже было.
+// Открыть программу по значку
 export function openApp(app) {
     if (app.get_n_windows() > 0) {
         app.activate();
@@ -164,4 +163,10 @@ export function openApp(app) {
     else
         app.activate();
     return false;
+}
+
+// Включено ли размытие ключом key
+export function blurOn(settings, key) {
+    return (settings.get_boolean(key) || settings.get_boolean('liquid-glass')) &&
+        !settings.get_boolean('lite-mode');
 }

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#0a1222"/>
+      <stop offset="0.55" stop-color="#101d36"/>
+      <stop offset="1" stop-color="#0b1426"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.18" r="0.55">
+      <stop offset="0" stop-color="#3d9eff" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#3d9eff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warm" cx="0.12" cy="0.95" r="0.5">
+      <stop offset="0" stop-color="#7a5cff" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#7a5cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#9fd0ff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="3840" height="2160" fill="url(#sky)"/>
+  <rect width="3840" height="2160" fill="url(#glow)"/>
+  <rect width="3840" height="2160" fill="url(#warm)"/>
+  <g transform="rotate(-18 1920 1080)">
+    <rect x="-600" y="700" width="5040" height="70" fill="url(#beam)"/>
+    <rect x="-600" y="960" width="5040" height="26" fill="url(#beam)"/>
+    <rect x="-600" y="1380" width="5040" height="140" fill="url(#beam)" opacity="0.6"/>
+  </g>
+</svg>

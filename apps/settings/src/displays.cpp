@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-// Структуры для ApplyMonitorsConfig: a(iiduba(ssa{sv})).
+// Структуры для ApplyMonitorsConfig
 struct ApplyMonitor {
     QString connector;
     QString mode;
@@ -67,7 +67,7 @@ const QString kService = QStringLiteral("org.gnome.Mutter.DisplayConfig");
 const QString kPath = QStringLiteral("/org/gnome/Mutter/DisplayConfig");
 const QString kInterface = QStringLiteral("org.gnome.Mutter.DisplayConfig");
 
-// Значение a{sv} из QDBusArgument.
+// Значение a{sv} из QDBusArgument
 QVariantMap readProperties(const QDBusArgument &arg)
 {
     QVariantMap map;
@@ -80,7 +80,7 @@ bool isLogicalLayout(uint layoutMode)
     return layoutMode == 1;
 }
 
-} // namespace
+}
 
 Displays::Displays(QObject *parent)
     : QObject(parent)
@@ -147,7 +147,6 @@ void Displays::refresh()
     const QList<QVariant> args = reply.arguments();
     m_serial = args.at(0).toUInt();
 
-    // monitors: a((ssss)a(siiddada{sv})a{sv})
     const QDBusArgument monitorsArg = args.at(1).value<QDBusArgument>();
     monitorsArg.beginArray();
     while (!monitorsArg.atEnd()) {
@@ -186,7 +185,6 @@ void Displays::refresh()
     }
     monitorsArg.endArray();
 
-    // logical_monitors: a(iiduba(ssss)a{sv})
     const QDBusArgument logicalArg = args.at(2).value<QDBusArgument>();
     logicalArg.beginArray();
     while (!logicalArg.atEnd()) {
@@ -215,8 +213,6 @@ void Displays::refresh()
         return l.connectors.size() > 1;
     });
 
-    // Дробное масштабирование: у какого-нибудь режима есть масштаб не
-    // кратный 1.
     m_fractional = false;
     for (const Monitor &monitor : std::as_const(m_state)) {
         for (const Mode &mode : monitor.modes) {
@@ -225,7 +221,6 @@ void Displays::refresh()
         }
     }
 
-    // Два одинаковых монитора различаются разъёмом: «Dell 24" (DP-2)».
     auto nameOf = [this](const Monitor &monitor) {
         if (monitor.displayName.isEmpty())
             return monitor.connector;
@@ -250,7 +245,6 @@ void Displays::refresh()
         map.insert(QStringLiteral("scale"), logical ? logical->scale : 1.0);
         map.insert(QStringLiteral("transform"), logical ? int(logical->transform) : 0);
         map.insert(QStringLiteral("primary"), logical ? logical->primary : false);
-        // Место и размер на общей схеме (логические пиксели).
         const Mode *active = activeMode(monitor);
         const QSize size = active ? logicalSize(*active, logical ? logical->scale : active->preferredScale,
                                                 logical ? int(logical->transform) : 0)
@@ -291,7 +285,6 @@ bool Displays::apply(const QString &connector, const QString &modeId, double sca
     if (!m_available)
         return false;
 
-    // Размер логического монитора — для раскладки мониторов в ряд.
     auto logicalSize = [this](const Logical &logical, const QString &overrideConnector, const QString &overrideMode,
                               double overrideScale, int overrideTransform) {
         const QString conn = logical.connectors.value(0);
@@ -316,8 +309,6 @@ bool Displays::apply(const QString &connector, const QString &modeId, double sca
         return QSize();
     };
 
-    // Мониторы стоят в ряд слева направо в прежнем порядке — пересчитываем
-    // координаты, чтобы после смены разрешения они не наложились.
     QList<Logical> logical = m_logical;
     std::sort(logical.begin(), logical.end(), [](const Logical &a, const Logical &b) {
         return a.x < b.x;
@@ -361,8 +352,6 @@ bool Displays::apply(const QString &connector, const QString &modeId, double sca
         item.scale = l.scale;
         item.transform = l.transform;
         item.primary = l.primary;
-        // В «дублировании» у всех мониторов группы одно разрешение: им
-        // достаётся режим того же размера, что выбран для этого монитора.
         const bool group = l.connectors.contains(connector);
         for (const QString &conn : l.connectors) {
             QString mode;
@@ -387,7 +376,6 @@ bool Displays::send(const QList<ApplyLogical> &config)
 {
     QDBusMessage message =
         QDBusMessage::createMethodCall(kService, kPath, kInterface, QStringLiteral("ApplyMonitorsConfig"));
-    // 2 — «постоянно»: GNOME Shell покажет окно подтверждения с откатом.
     message << m_serial << uint(2) << QVariant::fromValue(config) << QVariantMap();
     const QDBusMessage reply = QDBusConnection::sessionBus().call(message, QDBus::Block, 5000);
     if (reply.type() == QDBusMessage::ErrorMessage) {
@@ -433,7 +421,6 @@ bool Displays::applyLayout(const QVariantList &items, bool mirror)
 
     QList<ApplyLogical> config;
     if (mirror) {
-        // Дублирование: самое большое разрешение, которое есть у всех.
         QList<QSize> common;
         for (const Mode &mode : enabled.first().monitor->modes)
             common << QSize(mode.width, mode.height);
@@ -471,8 +458,6 @@ bool Displays::applyLayout(const QVariantList &items, bool mirror)
         return send(config);
     }
 
-    // Рядом: координаты со схемы, сдвинутые так, чтобы левый верхний угол
-    // был в нуле. Основной монитор остаётся основным, если он включён.
     int minX = enabled.first().x, minY = enabled.first().y;
     for (const Item &item : std::as_const(enabled)) {
         minX = std::min(minX, item.x);
@@ -485,8 +470,6 @@ bool Displays::applyLayout(const QVariantList &items, bool mirror)
         ApplyLogical logical;
         logical.x = item.x - minX;
         logical.y = item.y - minY;
-        // У монитора, который был в «дублировании» или выключен, масштаб —
-        // рекомендуемый для его режима.
         const bool alone = old && old->connectors.size() == 1;
         logical.scale = alone ? old->scale : mode->preferredScale;
         logical.transform = alone ? old->transform : 0;

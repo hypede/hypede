@@ -2,12 +2,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import HypeSettings
 
-// Список приложений с переключателями.
-//   mode "launcher"      — показывать ли приложение в лаунчере
-//                          (dev.hypede.shell launcher-hidden-apps)
-//   mode "notifications" — разрешены ли уведомления приложения
-//                          (org.gnome.desktop.notifications.application)
-// Список длинный, поэтому свёрнут: сначала видна строка со счётчиком.
+// Список приложений с переключателями
 Item {
     id: block
     property string mode: "launcher"
@@ -27,8 +22,7 @@ Item {
     height: implicitHeight
     clip: true
 
-    // Путь настроек уведомлений приложения, как у gnome-control-center:
-    // org.gnome.Nautilus.desktop → org-gnome-nautilus
+    // Путь настроек уведомлений приложения
     function notificationId(appId) {
         return appId.replace(/\.desktop$/, "").toLowerCase().replace(/[._]/g, "-")
     }
@@ -39,7 +33,6 @@ Item {
     function setNotifications(appId, enabled) {
         const settings = appNotifications(appId)
         settings.setValue("enable", enabled)
-        // GNOME учитывает только приложения из этого списка.
         const children = notifications.value("application-children") || []
         const id = notificationId(appId)
         if (children.indexOf(id) < 0)

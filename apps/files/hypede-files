@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Запуск «Файлов» прямо из каталога исходников: ./apps/files/hypede-files
+# Запуск «Файлов» прямо из каталога исходников
 import os
 import sys
 

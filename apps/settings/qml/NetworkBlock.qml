@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs
 import HypeSettings
 
-// Сеть: Wi‑Fi (каждый адаптер отдельно, если их несколько), Ethernet и VPN.
-// Всё берётся у NetworkManager через Network.
+// Сеть
 Column {
     id: block
     readonly property bool available: Network.available
@@ -14,7 +14,11 @@ Column {
     readonly property var networks: device && Network.wifiEnabled ? Network.networks(device.path) : []
     property string expanded: ""
     property string error: ""
+    property string notice: ""
     property bool hiddenForm: false
+    property string expandedVpn: ""
+    // "", "choose" — выбрать способ, "wireguard"
+    property string vpnForm: ""
 
     width: parent ? parent.width : 0
 
@@ -34,10 +38,9 @@ Column {
 
     Connections {
         target: Network
-        function onFailed(message) { block.error = message }
+        function onFailed(message) { block.error = message; block.notice = "" }
     }
-    // Список сетей обновляется при каждом изменении в NetworkManager, а
-    // раз в 20 секунд адаптер ищет новые.
+    // Список сетей обновляется при каждом изменении в NetworkManager
     Timer {
         interval: 20000
         repeat: true
@@ -58,7 +61,7 @@ Column {
         }
     }
 
-    // Несколько адаптеров — выбор адаптера и его собственный переключатель.
+    // Несколько адаптеров — выбор адаптера и его собственный переключатель
     SettingRow {
         visible: block.wifi.length > 1 && Network.wifiEnabled
         title: qsTr("Adapter")
@@ -154,8 +157,7 @@ Column {
                 }
             }
 
-            // Раскрытая сеть: пароль для новой защищённой или действия
-            // для подключённой и сохранённой.
+            // Раскрытая сеть
             Item {
                 visible: net.open
                 width: parent.width
@@ -199,7 +201,7 @@ Column {
         }
     }
 
-    // Скрытая сеть: имени нет в списке, его вводят вручную.
+    // Скрытая сеть
     SettingRow {
         visible: block.device !== null && Network.wifiEnabled
         title: qsTr("Hidden network…")
@@ -259,21 +261,182 @@ Column {
         }
     }
 
-    SectionHeader { visible: Network.vpns.length > 0; text: qsTr("VPN") }
+    // VPN
+    SectionHeader { visible: block.available; text: qsTr("VPN") }
     Repeater {
         model: Network.vpns
-        delegate: SettingRow {
+        delegate: Column {
+            id: vpn
             required property var modelData
             required property int index
-            title: modelData.name
-            subtitle: modelData.active ? qsTr("Connected") : modelData.activating ? qsTr("Connecting…")
-                                       : (modelData.type === "wireguard" ? "WireGuard" : qsTr("VPN"))
-            showDivider: index > 0
-            ChromeSwitch {
-                checked: modelData.active || modelData.activating
-                onToggled: value => Network.setVpnActive(modelData.path, value)
+            readonly property bool open: block.expandedVpn === modelData.path
+            width: block.width
+
+            SettingRow {
+                title: vpn.modelData.name
+                subtitle: (vpn.modelData.active ? qsTr("Connected") : vpn.modelData.activating ? qsTr("Connecting…")
+                           : qsTr("Off")) + " · " + vpn.modelData.kind
+                          + (vpn.modelData.server ? " · " + vpn.modelData.server : "")
+                showDivider: vpn.index > 0
+                clickable: true
+                chevron: false
+                onClicked: block.expandedVpn = vpn.open ? "" : vpn.modelData.path
+                ChromeSwitch {
+                    checked: vpn.modelData.active || vpn.modelData.activating
+                    onToggled: value => { block.error = ""; Network.setVpnActive(vpn.modelData.path, value) }
+                }
+            }
+            Item {
+                visible: vpn.open
+                width: parent.width
+                height: visible ? 56 : 0
+                Row {
+                    x: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 12
+                    ChromeSwitch {
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: vpn.modelData.autoconnect
+                        onToggled: value => Network.setVpnAutoconnect(vpn.modelData.path, value)
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Connect automatically")
+                        color: Theme.text
+                        font.pixelSize: 14
+                    }
+                }
+                ChromeButton {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    flat: true
+                    danger: true
+                    text: qsTr("Remove")
+                    onClicked: { Network.removeVpn(vpn.modelData.path); block.expandedVpn = "" }
+                }
             }
         }
+    }
+    SettingRow {
+        visible: block.available
+        title: Network.importing ? qsTr("Adding VPN…") : qsTr("Add VPN…")
+        subtitle: qsTr("WireGuard, OpenVPN, Cisco and others: from a file your provider gave you")
+        clickable: !Network.importing
+        chevron: false
+        onClicked: block.vpnForm = block.vpnForm ? "" : "choose"
+    }
+    Item {
+        visible: block.vpnForm === "choose"
+        width: parent.width
+        height: visible ? 60 : 0
+        Row {
+            x: 20
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            ChromeButton {
+                filled: true
+                text: qsTr("Import a file…")
+                onClicked: vpnFile.open()
+            }
+            ChromeButton {
+                text: qsTr("Paste WireGuard settings…")
+                onClicked: block.vpnForm = "wireguard"
+            }
+        }
+    }
+    Column {
+        visible: block.vpnForm === "wireguard"
+        x: 20
+        width: parent.width - 40
+        spacing: 8
+        topPadding: 4
+        bottomPadding: 8
+        PasswordField {
+            id: wgName
+            width: 280
+            echo: false
+            placeholder: qsTr("Name, for example “Office”")
+        }
+        QQC2.TextArea {
+            id: wgConfig
+            width: parent.width
+            height: 170
+            placeholderText: "[Interface]\nPrivateKey = …\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = …\nEndpoint = vpn.example.com:51820\nAllowedIPs = 0.0.0.0/0"
+            placeholderTextColor: Theme.subtext
+            color: Theme.text
+            font.family: "monospace"
+            font.pixelSize: 13
+            wrapMode: TextEdit.NoWrap
+            selectByMouse: true
+            leftPadding: 14
+            rightPadding: 14
+            topPadding: 10
+            background: Rectangle {
+                radius: 14
+                color: wgConfig.hovered ? Theme.fieldHover : Theme.field
+                border.width: wgConfig.activeFocus ? 2 : 0
+                border.color: Theme.accent
+            }
+        }
+        Row {
+            anchors.right: parent.right
+            spacing: 8
+            ChromeButton {
+                flat: true
+                text: qsTr("Cancel")
+                onClicked: block.vpnForm = ""
+            }
+            ChromeButton {
+                filled: true
+                enabled: wgConfig.text.indexOf("[Interface]") >= 0 && !Network.importing
+                text: qsTr("Add")
+                onClicked: {
+                    block.error = ""
+                    Network.addWireGuard(wgName.text, wgConfig.text)
+                }
+            }
+        }
+    }
+    Text {
+        visible: block.vpnForm !== "" || Network.vpns.length === 0
+        x: 20
+        width: parent.width - 40
+        topPadding: 4
+        text: qsTr("OpenVPN, Cisco and other VPNs need the NetworkManager plugin for them (networkmanager-openvpn, networkmanager-vpnc…). WireGuard works without plugins.")
+        color: Theme.subtext
+        font.pixelSize: 12
+        wrapMode: Text.Wrap
+    }
+    FileDialog {
+        id: vpnFile
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("VPN settings (*.conf *.ovpn *.pcf *.wg)"), qsTr("All files (*)")]
+        onAccepted: { block.error = ""; Network.importVpn(selectedFile.toString()) }
+    }
+    Connections {
+        target: Network
+        function onVpnAdded(name) {
+            block.vpnForm = ""
+            wgConfig.text = ""
+            wgName.text = ""
+            block.notice = qsTr("VPN “%1” added — turn it on with the switch").arg(name)
+        }
+    }
+    Timer {
+        running: block.notice !== ""
+        interval: 10000
+        onTriggered: block.notice = ""
+    }
+    Text {
+        visible: block.notice !== ""
+        x: 20
+        width: parent.width - 40
+        topPadding: 8
+        text: block.notice
+        color: Theme.accent
+        font.pixelSize: 13
+        wrapMode: Text.Wrap
     }
 
     Text {
@@ -298,7 +461,7 @@ Column {
         font.weight: Font.Medium
     }
 
-    // Поле в стиле настроек; echo: false — обычный текст, а не пароль.
+    // Поле в стиле настроек
     component PasswordField: QQC2.TextField {
         id: field
         property bool echo: true

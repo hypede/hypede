@@ -1,0 +1,151 @@
+[
+  {
+    "id": "terminal",
+    "title": "Das Terminal kennenlernen",
+    "summary": "Was das Terminal ist und wie man Befehle eingibt",
+    "icon": "utilities-terminal-symbolic",
+    "steps": [
+      {"type": "text", "title": "Wozu ein Terminal", "body": "Das Terminal ist ein Fenster, in dem Sie dem Computer mit Worten sagen, was er tun soll. Fast alles geht auch mit der Maus, aber vieles ist hier schneller: das System aktualisieren, ein Programm installieren, eine Datei finden.\n\nKeine Angst: Gewöhnliche Befehle machen nichts kaputt, und in HypeOS korrigiert das Terminal sogar Ihre Tippfehler."},
+      {"type": "text", "title": "Die Eingabeaufforderung", "body": "Wenn das Terminal auf einen Befehl wartet, zeigt es eine Eingabeaufforderung, etwa:\n\nanna@anna-pc ~ $\n\nanna ist Ihr Benutzername, anna-pc der Name des Computers und ~ (Tilde) Ihr persönlicher Ordner, in dem Sie gerade sind. Tippen Sie einen Befehl nach der Aufforderung und drücken Sie Enter."},
+      {"type": "command", "command": "fastfetch", "explain": "Zeigt Informationen über Ihr System und ein Logo. Ein guter erster Befehl: Er ändert nichts."},
+      {"type": "task", "prompt": "Geben Sie den Befehl ein, der Informationen über Ihr System zeigt.", "answers": ["fastfetch"], "hint": "Er beginnt mit „fast…“."},
+      {"type": "text", "title": "Drei nützliche Tasten", "body": "Tab vervollständigt den Namen eines Befehls oder einer Datei. Tippen Sie „fas“ und drücken Sie Tab.\n\n↑ (Pfeil nach oben) holt frühere Befehle zurück, Sie müssen sie nicht neu tippen.\n\nStrg+C stoppt einen Befehl, der zu lange läuft."},
+      {"type": "command", "command": "clear", "explain": "Leert den Terminalbildschirm. Strg+L tut dasselbe."},
+      {"type": "quiz", "question": "Ein Befehl läuft zu lange und Sie wollen ihn stoppen. Was drücken Sie?", "options": ["Ctrl+C", "Ctrl+V", "Esc"], "answer": 0, "explain": "Strg+C stoppt den Befehl. Zum Kopieren und Einfügen im Terminal nutzen Sie Strg+Umschalt+C und Strg+Umschalt+V."}
+    ]
+  },
+  {
+    "id": "folders",
+    "title": "Ordner und Navigation",
+    "summary": "pwd, ls und cd: Wo bin ich und wie komme ich woandershin",
+    "icon": "folder-symbolic",
+    "steps": [
+      {"type": "text", "title": "Sie sind immer irgendwo", "body": "Das Terminal ist immer in einem Ordner, wie ein offenes Fenster von Dateien. Direkt nach dem Start ist das Ihr persönlicher Ordner (~), zum Beispiel /home/anna."},
+      {"type": "command", "command": "pwd", "explain": "print working directory: zeigt den vollständigen Pfad des aktuellen Ordners."},
+      {"type": "task", "prompt": "Finden Sie heraus, in welchem Ordner Sie sind.", "answers": ["pwd"], "hint": "Drei Buchstaben: print working directory."},
+      {"type": "command", "command": "ls", "explain": "list: zeigt die Dateien und Ordner im aktuellen Ordner."},
+      {"type": "command", "command": "ls -la", "explain": "Eine ausführliche Liste: Größen, Daten, Berechtigungen und versteckte Dateien (ihre Namen beginnen mit einem Punkt). Die Buchstaben nach dem Minus sind Optionen, die ändern, was ein Befehl tut."},
+      {"type": "task", "prompt": "Zeigen Sie, was im aktuellen Ordner ist.", "answers": ["ls", "ls -l", "ls -la", "ls -al", "ls -a", "ls -lh"], "hint": "list → zwei Buchstaben."},
+      {"type": "command", "command": "cd Downloads", "explain": "change directory: in einen Ordner wechseln. Sie müssen nicht den ganzen Namen tippen: „cd Dow“ und Tab."},
+      {"type": "text", "title": "Besondere Namen", "body": "cd .. geht eine Ebene nach oben (in den übergeordneten Ordner).\ncd ~ oder einfach cd geht nach Hause.\ncd / geht zur Wurzel des Systems.\ncd - geht dorthin zurück, wo Sie vorher waren."},
+      {"type": "task", "prompt": "Gehen Sie einen Ordner nach oben.", "answers": ["cd ..", "cd ../"], "hint": "Zwei Punkte stehen für den Ordner darüber."},
+      {"type": "quiz", "question": "Sie sind tief in Unterordnern. Wie kommen Sie am schnellsten nach Hause?", "options": ["cd", "cd /", "ls ~"], "answer": 0, "explain": "cd ohne etwas dahinter geht in Ihren persönlichen Ordner. cd / ist die Wurzel des ganzen Systems, und ls zeigt nur an, es wechselt nirgendwohin."}
+    ]
+  },
+  {
+    "id": "files",
+    "title": "Dateien: erstellen, kopieren, löschen",
+    "summary": "mkdir, touch, cp, mv und rm",
+    "icon": "document-new-symbolic",
+    "steps": [
+      {"type": "command", "command": "mkdir projects", "explain": "make directory: erstellt den Ordner „projects“. Namen mit Leerzeichen gehören in Anführungszeichen: mkdir \"my photos\"."},
+      {"type": "task", "prompt": "Erstellen Sie einen Ordner namens projects.", "answers": ["mkdir projects"], "hint": "make directory → mkdir Name."},
+      {"type": "command", "command": "touch note.txt", "explain": "Erstellt eine leere Datei (oder aktualisiert die Zeit einer vorhandenen)."},
+      {"type": "command", "command": "cp note.txt copy.txt", "explain": "copy: zuerst was, dann wohin. Ein ganzer Ordner braucht -r: cp -r photos photos-copy."},
+      {"type": "task", "prompt": "Kopieren Sie die Datei notes.txt nach backup.txt.", "answers": ["cp notes.txt backup.txt"], "hint": "cp von nach."},
+      {"type": "command", "command": "mv copy.txt old.txt", "explain": "move: verschieben. Im selben Ordner wird einfach umbenannt."},
+      {"type": "command", "command": "rm old.txt", "explain": "remove: löscht eine Datei. Vorsicht: Sie landet nicht im Papierkorb, sie ist sofort weg. Ein Ordner mit allem darin: rm -r Ordner."},
+      {"type": "quiz", "question": "Sie haben eine Datei mit rm gelöscht. Wo finden Sie sie?", "options": ["Im Papierkorb", "Nirgends: Sie ist endgültig weg", "In /tmp"], "answer": 1, "explain": "rm löscht sofort und endgültig. Im Zweifel löschen Sie mit der Maus in Dateien: Dann landet die Datei im Papierkorb."},
+      {"type": "text", "title": "Vorsicht mit rm", "body": "Führen Sie nie Befehle wie „sudo rm -rf /…“ aus, auch wenn jemand im Internet es vorschlägt: Sie löschen das System. Wenn Sie einen Befehl nicht verstehen, fragen Sie den KI-Assistenten von HypeDE oder unser Telegram."}
+    ]
+  },
+  {
+    "id": "text",
+    "title": "Textdateien lesen und bearbeiten",
+    "summary": "cat, less, head, tail und der Editor nano",
+    "icon": "accessories-text-editor-symbolic",
+    "steps": [
+      {"type": "command", "command": "cat note.txt", "explain": "Gibt die ganze Datei aus. Praktisch für kurze Dateien."},
+      {"type": "task", "prompt": "Zeigen Sie, was in der Datei notes.txt steht.", "answers": ["cat notes.txt", "less notes.txt", "bat notes.txt"], "hint": "Drei Buchstaben, wie „Katze“ auf Englisch."},
+      {"type": "command", "command": "less /etc/os-release", "explain": "Lange Dateien liest man besser in less: Pfeile und Leertaste scrollen, / sucht, q beendet."},
+      {"type": "command", "command": "tail -n 20 log.txt", "explain": "Die letzten 20 Zeilen einer Datei. head zeigt die ersten. tail -f zeigt neue Zeilen, sobald sie erscheinen."},
+      {"type": "command", "command": "nano note.txt", "explain": "Ein einfacher Editor direkt im Terminal. In den Hinweisen unten steht ^ für Strg: Strg+O speichert, Strg+X beendet."},
+      {"type": "quiz", "question": "Wie beenden Sie nano?", "options": ["Ctrl+X", "q", ":wq"], "answer": 0, "explain": "In nano ist es Strg+X. q beendet less, und :wq gehört zum Editor vim."}
+    ]
+  },
+  {
+    "id": "install",
+    "title": "Programme installieren",
+    "summary": "pacman, Flatpak und der HypeDE-Launcher",
+    "icon": "system-software-install-symbolic",
+    "steps": [
+      {"type": "text", "title": "Woher Programme kommen", "body": "Unter Linux lädt man Programme meist nicht von Websites herunter. Man installiert sie aus Paketquellen, vertrauenswürdigen Software-Lagern. In HypeOS (es basiert auf Arch Linux) erledigt das der Paketmanager pacman.\n\nAm einfachsten tippen Sie den Namen des Programms in den HypeDE-Launcher: Er findet es in den Paketquellen und auf Flathub und installiert es für Sie."},
+      {"type": "command", "command": "sudo pacman -Syu", "explain": "Das ganze System aktualisieren. S steht für Sync, y lädt frische Paketlisten, u aktualisiert alles. Machen Sie das alle ein bis zwei Wochen."},
+      {"type": "command", "command": "sudo pacman -S htop", "explain": "Das Programm htop installieren. sudo ist nötig, weil die Installation das System ändert."},
+      {"type": "task", "prompt": "Installieren Sie das Programm btop.", "answers": ["sudo pacman -S btop", "sudo pacman -S --needed btop", "sudo pacman -Syu btop"], "hint": "sudo pacman -S und der Name des Programms."},
+      {"type": "command", "command": "pacman -Ss player", "explain": "Die Paketquellen nach Name und Beschreibung durchsuchen (zum Suchen braucht es kein sudo)."},
+      {"type": "command", "command": "sudo pacman -Rns htop", "explain": "Ein Programm entfernen, zusammen mit Abhängigkeiten, die nichts mehr braucht, und seinen systemweiten Einstellungen."},
+      {"type": "quiz", "question": "Ist es in Ordnung, sudo pacman -Sy Programm auszuführen?", "options": ["Ja, das ist schneller", "Nein: Das ist eine Teilaktualisierung und kann das System beschädigen", "Nur für Spiele"], "answer": 1, "explain": "-Sy ohne u aktualisiert die Paketlisten, aber nicht die Pakete, sodass das neue Programm nicht zu Ihren älteren Bibliotheken passen kann. Installieren Sie mit -S Programm und aktualisieren Sie alles mit -Syu."},
+      {"type": "text", "title": "Flatpak und das AUR", "body": "Flatpak liefert Apps in einer Sandbox von Flathub: flatpak install flathub org.telegram.desktop. Gut für Apps, die nicht in den Paketquellen sind.\n\nDas AUR enthält Pakete, die Nutzer bauen. Man installiert sie mit einem Helfer wie yay. Niemand prüft sie, installieren Sie also nur, was Sie für vertrauenswürdig halten."}
+    ]
+  },
+  {
+    "id": "sudo",
+    "title": "sudo und Berechtigungen",
+    "summary": "Warum manchmal nach einem Passwort gefragt wird und was rwx bedeutet",
+    "icon": "dialog-password-symbolic",
+    "steps": [
+      {"type": "text", "title": "Wer ist root", "body": "Linux hat einen allmächtigen Benutzer namens root. Deshalb arbeiten Sie normalerweise als Sie selbst und setzen sudo vor einen Befehl, der das System ändert.\n\nWenn sudo nach einem Passwort fragt, geben Sie Ihr eigenes ein. Beim Tippen erscheint nichts, und das ist Absicht: Tippen Sie es einfach und drücken Sie Enter."},
+      {"type": "quiz", "question": "Sie tippen Ihr Passwort für sudo und es erscheint nichts. Was bedeutet das?", "options": ["Die Tastatur ist kaputt", "Alles in Ordnung: Das Passwort ist verborgen", "Sie müssen neu starten"], "answer": 1, "explain": "Das Terminal zeigt kein Passwort an, nicht einmal als Sternchen. Tippen Sie es und drücken Sie Enter."},
+      {"type": "command", "command": "ls -l", "explain": "Jede Zeile beginnt mit Berechtigungen wie -rwxr-xr--. r ist Lesen, w Schreiben, x Ausführen. Drei Gruppen: Besitzer, Gruppe, alle anderen."},
+      {"type": "command", "command": "chmod +x script.sh", "explain": "Einer Datei das Ausführen erlauben. Danach starten Sie sie so: ./script.sh"},
+      {"type": "task", "prompt": "Erlauben Sie der Datei install.sh, ausgeführt zu werden.", "answers": ["chmod +x install.sh", "chmod u+x install.sh", "chmod a+x install.sh"], "hint": "change mode: chmod +x Name."}
+    ]
+  },
+  {
+    "id": "system",
+    "title": "Ihr System kennenlernen",
+    "summary": "Speicher, Datenträger, Netzwerk und Kernelversion",
+    "icon": "computer-symbolic",
+    "steps": [
+      {"type": "command", "command": "free -h", "explain": "Wie viel Arbeitsspeicher belegt und frei ist. -h bedeutet lesbare Einheiten (GB, MB)."},
+      {"type": "task", "prompt": "Finden Sie heraus, wie viel Arbeitsspeicher frei ist.", "answers": ["free -h", "free", "free -m", "free -g"], "hint": "Das englische Wort für „frei“."},
+      {"type": "command", "command": "df -h", "explain": "Freier Platz auf den Datenträgern. Achten Sie auf die Zeile für / — das ist die Systempartition."},
+      {"type": "task", "prompt": "Zeigen Sie den freien Speicherplatz in lesbaren Einheiten.", "answers": ["df -h"], "hint": "disk free plus die Option für Menschen."},
+      {"type": "command", "command": "lsblk", "explain": "Alle Datenträger und Partitionen als Baum."},
+      {"type": "command", "command": "ip a", "explain": "Netzwerkadapter und ihre Adressen."},
+      {"type": "command", "command": "ping -c 3 hypede.xyz", "explain": "Das Internet prüfen: drei Pakete an die HypeDE-Website. Ohne -c läuft ping endlos; stoppen Sie es mit Strg+C."},
+      {"type": "command", "command": "uname -r", "explain": "Die Version des Linux-Kernels."}
+    ]
+  },
+  {
+    "id": "processes",
+    "title": "Laufende Programme",
+    "summary": "Wie man ein eingefrorenes Programm findet und schließt",
+    "icon": "utilities-system-monitor-symbolic",
+    "steps": [
+      {"type": "text", "title": "Prozesse", "body": "Jedes laufende Programm ist ein Prozess mit eigener Nummer (PID). Am einfachsten sehen Sie sie im HypeDE-Task-Manager: Strg+Umschalt+Esc."},
+      {"type": "command", "command": "btop", "explain": "Ein schöner Task-Manager im Terminal: Prozessor, Speicher, Prozesse. Beenden mit q."},
+      {"type": "command", "command": "pkill firefox", "explain": "Alle Prozesse mit diesem Namen schließen. Wenn das Programm völlig hängt: pkill -9 firefox."},
+      {"type": "task", "prompt": "Schließen Sie das Programm telegram-desktop mit einem Befehl.", "answers": ["pkill telegram-desktop", "pkill -9 telegram-desktop", "killall telegram-desktop"], "hint": "process kill: pkill Name."},
+      {"type": "quiz", "question": "Welches Tastenkürzel öffnet den Task-Manager in HypeDE?", "options": ["Ctrl+Alt+Del", "Ctrl+Shift+Esc", "Super+T"], "answer": 1, "explain": "Strg+Umschalt+Esc, wie bei ChromeOS."}
+    ]
+  },
+  {
+    "id": "help",
+    "title": "Suchen und Hilfe finden",
+    "summary": "man, --help, grep und find",
+    "icon": "system-search-symbolic",
+    "steps": [
+      {"type": "command", "command": "ls --help", "explain": "Fast jeder Befehl hat eine kurze Hilfe hinter --help."},
+      {"type": "command", "command": "man ls", "explain": "Das vollständige Handbuch. Pfeile scrollen, / sucht, q beendet."},
+      {"type": "command", "command": "tldr tar", "explain": "Kurze, verständliche Beispiele für einen Befehl (Paket tealdeer). Probieren Sie es: Das Terminal bietet an, es zu installieren."},
+      {"type": "command", "command": "grep error log.txt", "explain": "Zeilen mit dem Wort „error“ in einer Datei finden. -i ignoriert Groß- und Kleinschreibung, -r durchsucht alle Dateien eines Ordners."},
+      {"type": "task", "prompt": "Finden Sie die Zeilen mit dem Wort error in der Datei log.txt.", "answers": ["grep error log.txt", "grep -i error log.txt", "grep \"error\" log.txt"], "hint": "grep was wo."},
+      {"type": "command", "command": "find ~ -name \"*.jpg\"", "explain": "Alle Dateien in Ihrem persönlichen Ordner finden, die auf .jpg enden. Der Stern bedeutet „beliebig“."},
+      {"type": "quiz", "question": "Wie sehen Sie, welche Optionen cp hat?", "options": ["cp --help", "help cp please", "cp ?"], "answer": 0, "explain": "cp --help oder man cp."}
+    ]
+  },
+  {
+    "id": "hypeos",
+    "title": "Terminal-Tricks in HypeOS",
+    "summary": "Tippfehlerkorrektur, Verlauf und Vervollständigung",
+    "icon": "starred-symbolic",
+    "steps": [
+      {"type": "text", "title": "Das Terminal korrigiert Tippfehler", "body": "„tastgrtch“ getippt? HypeOS fragt „Meinten Sie fastfetch?“ — drücken Sie Enter, und es läuft. Ist ein Programm nicht installiert, bietet das Terminal an, es zu installieren.\n\nÄndern lässt sich das unter Einstellungen → Apps → Terminal: zuerst fragen, sofort korrigieren oder aus."},
+      {"type": "command", "command": "tastgrtch", "explain": "Probieren Sie es: Öffnen Sie diesen Befehl im Terminal und sehen Sie, was passiert."},
+      {"type": "text", "title": "Verlauf", "body": "Strg+R durchsucht frühere Befehle: Tippen Sie einen Teil davon, und das Terminal findet ihn. In fish tut der Pfeil ↑ nach den ersten Buchstaben dasselbe."},
+      {"type": "text", "title": "Wie geht es weiter", "body": "Sie haben alle Lektionen geschafft — gut gemacht! Als Nächstes: das HypeDE-Wiki (hypede.xyz/wiki), der KI-Assistent im Launcher und unsere Community in Telegram und Discord. Fragen Sie ruhig — Einsteiger sind dort willkommen."}
+    ]
+  }
+]

@@ -1,10 +1,5 @@
-// Виджеты на рабочем столе: часы, календарь, погода, система, музыка, заметка
-// и свои (customwidgets.js).
-//
-// Живут в своём слое под окнами. Их перетаскивают мышью, правой кнопкой —
-// меню «Добавить / Убрать». Список и места хранятся в ключе desktop-widgets.
+// Виджеты на рабочем столе
 
-// cairo регистрирует cairo.Context для get_context() у St.DrawingArea.
 import 'cairo';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -29,8 +24,7 @@ import {SHADOW_MARGIN, shadowStyle} from './shadows.js';
 const GRID = 8;
 const MARGIN = 24;
 
-// Коды погоды WMO → [описание, значок днём, значок ночью], как в «Погоде».
-// N_ только помечает строку для перевода, перевод — при показе.
+// Коды погоды WMO → [описание, значок днём, значок ночью]
 const N_ = s => s;
 const WEATHER_CODES = {
     0: [N_('Clear sky'), 'weather-clear', 'weather-clear-night'],
@@ -62,8 +56,7 @@ const label = (style_class, text = '') => new St.Label({style_class, text, x_ali
 
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 
-// Чтение асинхронное: /sys (батарея) на некоторых ноутбуках отвечает
-// сотни миллисекунд, а синхронное чтение подвешивало бы всю оболочку.
+// Чтение асинхронное
 async function readFile(path) {
     try {
         const [bytes] = await Gio.File.new_for_path(path).load_contents_async(null);
@@ -102,7 +95,7 @@ function row(name) {
     return box;
 }
 
-// Цифры точечной матрицей 5×7, как часы в Nothing OS.
+// Цифры точечной матрицей 5×7
 const DOT_GLYPHS = {
     '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
     '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
@@ -119,7 +112,7 @@ const DOT_GLYPHS = {
 
 const builders = {
     dots(w) {
-        const DOT = 9; // шаг сетки, px
+        const DOT = 9;
         const area = new St.DrawingArea({style_class: 'hypede-widget-dots'});
         const date = label('hypede-widget-date hypede-widget-dots-date');
         w.add_child(area);
@@ -173,7 +166,7 @@ const builders = {
         const clock = new GnomeDesktop.WallClock({time_only: true});
         const sync = () => {
             time.text = clock.clock.trim();
-            date.text = GLib.DateTime.new_now_local().format('%A, %e %B').replace(/\s+/g, ' ');
+            date.text = GLib.DateTime.new_now_local().format(_('%A, %B %-d'));
         };
         clock.connectObject('notify::clock', sync, w);
         sync();
@@ -190,8 +183,6 @@ const builders = {
     },
 
     weather(w) {
-        // Город и единицы — из «Погоды» (dev.hypede.weather), прогноз —
-        // Open-Meteo, раз в полчаса.
         const settings = new Gio.Settings({schema_id: 'dev.hypede.weather'});
         const session = new Soup.Session({timeout: 20});
         const top = new St.BoxLayout({style_class: 'hypede-widget-weather'});
@@ -296,7 +287,6 @@ const builders = {
             }
         };
         const sync = () => {
-            // Скрытый виджет не опрашиваем.
             if (!busy && w.mapped) {
                 busy = true;
                 update().finally(() => {
@@ -427,7 +417,7 @@ export class Widgets {
         this._load();
     }
 
-    // Свои виджеты: следим за папкой и за каждой подпапкой (widget.json).
+    // Свои виджеты
     _watchCustom() {
         for (const m of this._monitors ?? [])
             m.cancel();
@@ -485,9 +475,6 @@ export class Widgets {
             return Clutter.EVENT_PROPAGATE;
         });
         w.connect('notify::visible', () => this._placeAll());
-        // Содержимое некоторых виджетов приходит позже (погода, свои виджеты).
-        // Сама раскладка тоже меняет размеры — на них не отвечаем, иначе
-        // виджеты перекладывались бы каждый кадр.
         w.connect('notify::height', () => {
             if (Math.abs(w.height - (w.placedHeight ?? -1)) > 0.5)
                 this._placeLater();
@@ -500,8 +487,7 @@ export class Widgets {
         return w;
     }
 
-    // Тень — отдельный слой под виджетом с пустой серединой: box-shadow
-    // просвечивал бы сквозь полупрозрачный фон тёмным пятном у краёв.
+    // Тень — отдельный слой под виджетом с пустой серединой
     _addShadow(w) {
         const shadow = new St.Widget();
         const m = SHADOW_MARGIN * St.ThemeContext.get_for_stage(global.stage).scale_factor;
@@ -533,11 +519,9 @@ export class Widgets {
         });
     }
 
-    // Без сохранённого места виджеты встают столбиком у правого края.
     _placeAll() {
         const area = this._area;
         let y = area.y + MARGIN;
-        // Столбик — одной ширины, по самому широкому виджету в нём.
         const column = this._widgets.filter(w => !w.pos && w.type !== 'calendar');
         column.forEach(w => (w.width = -1));
         const widest = Math.max(0, ...column.map(w => w.get_preferred_width(-1)[1]));

@@ -1,6 +1,6 @@
 import QtQuick
 
-// Строка поиска в заголовке окна — как «Поиск в настройках» Chrome OS.
+// Строка поиска в заголовке окна
 Rectangle {
     id: field
     property alias text: input.text
@@ -8,7 +8,7 @@ Rectangle {
 
     implicitHeight: 40
     radius: height / 2
-    color: input.activeFocus ? Theme.surface : Theme.field
+    color: Theme.surface
     Behavior on color { ColorAnimation { duration: Theme.fast } }
     border.width: input.activeFocus ? 2 : 0
     border.color: Theme.accent

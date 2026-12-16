@@ -2,9 +2,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import HypeSettings
 
-// Значок. Символьные (…-symbolic) берутся из темы HypeDE — Material Symbols,
-// как в Chrome OS, — и перекрашиваются в цвет tint. Остальные — из темы
-// значков системы.
+// Значок
 Item {
     id: root
     property var source
@@ -21,7 +19,6 @@ Item {
         fallback: root.fallback
         color: root.tint
         isMask: root.symbolic
-        // Иначе Kirigami округлит 20 px до ближайшего стандартного 16.
         roundToIconSize: false
     }
 }

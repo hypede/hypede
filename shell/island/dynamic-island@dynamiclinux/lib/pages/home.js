@@ -1,4 +1,4 @@
-// Главная: часы, погода, музыка, системные переключатели и быстрые действия.
+// Главная
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -15,7 +15,6 @@ export class HomePage extends BasePage {
         super(ctx, {vertical: false, cls: 'di-home'});
         const t = this.theme;
 
-        // ---------------- Колонка 1: время, погода, система
         const col1 = W.vbox({style_class: 'di-col', width: 220});
 
         const clockCard = W.card(true, {cls: 'di-clock-card'});
@@ -41,7 +40,6 @@ export class HomePage extends BasePage {
         sysBox.add_child(this._net);
         sysCard.set_child(sysBox);
 
-        // Последнее в буфере обмена
         this._clipCard = W.button({cls: 'di-card di-clip-mini', onClick: () => ctx.expandedTab('clipboard')});
         const cb = W.vbox({x_expand: true});
         this._clipTitle = W.label('📋 Буфер обмена', {cls: 'di-small', style: `color: ${t.dim};`});
@@ -52,11 +50,9 @@ export class HomePage extends BasePage {
 
         W.add(col1, clockCard, this._weatherCard, sysCard, this._clipCard);
 
-        // ---------------- Колонка 2: музыка
         const col2 = W.vbox({style_class: 'di-col', x_expand: true});
         this._media = new MediaCard(ctx, {artSize: 92});
         col2.add_child(this._media.actor);
-        // Закреплённая (или последняя) заметка
         this._noteCard = W.button({cls: 'di-card di-note-mini', onClick: () => ctx.expandedTab('notes')});
         const nb = W.vbox({x_expand: true});
         this._noteTitle = W.label('', {cls: 'di-small di-note-mini-title'});
@@ -66,7 +62,6 @@ export class HomePage extends BasePage {
         this._noteCard.set_child(nb);
         col2.add_child(this._noteCard);
 
-        // ---------------- Колонка 3: переключатели и действия
         const col3 = W.vbox({style_class: 'di-col', width: 250});
         const c = this.services.controls;
 
@@ -263,7 +258,6 @@ export class HomePage extends BasePage {
 
     onShow() {
         super.onShow();
-        // onShow может прийти повторно без onHide — держим одну подписку.
         if (!this._sysHeld) {
             this._sysHeld = true;
             this.services.sysmon.acquire();

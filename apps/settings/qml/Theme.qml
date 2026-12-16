@@ -3,8 +3,7 @@ pragma Singleton
 import QtQuick
 import HypeSettings
 
-// Палитра «Настроек» по системе цветов Chrome OS (Material 3): светло-серый
-// фон окна, белые карточки без рамок, тональные цвета из акцента GNOME.
+// Палитра «Настроек» по системе цветов Chrome OS
 QtObject {
     id: theme
 
@@ -14,13 +13,13 @@ QtObject {
     readonly property string accentName: iface.revision >= 0 && iface.hasKey("accent-color")
                                          ? iface.value("accent-color") : "blue"
 
-    // Акценты GNOME 47+ (org.gnome.desktop.interface accent-color)
+    // Акценты GNOME 47+
     readonly property var accents: ({
         "blue": "#3584e4", "teal": "#2190a4", "green": "#3a944a",
         "yellow": "#c88800", "orange": "#ed5b00", "red": "#e62d42",
         "pink": "#d56199", "purple": "#9141ac", "slate": "#6f8396"
     })
-    // Свой акцент HypeDE (любой цвет) важнее акцента GNOME.
+    // Свой акцент HypeDE важнее акцента GNOME
     readonly property var shellSettings: GSettingsHub.schema("dev.hypede.shell")
     readonly property string customAccent: shellSettings.revision >= 0 && shellSettings.valid
                                             && shellSettings.hasKey("accent-custom")
@@ -28,7 +27,7 @@ QtObject {
     readonly property color accentBase: /^#[0-9a-fA-F]{6}$/.test(customAccent) ? customAccent
                                                                              : (accents[accentName] || "#3584e4")
 
-    // Смешать два цвета; строки вида «#ffffff» сначала становятся цветом.
+    // Смешать два цвета
     function mix(a, b, t) {
         a = Qt.lighter(a, 1)
         b = Qt.lighter(b, 1)
@@ -38,14 +37,18 @@ QtObject {
     // Основной цвет и его тона
     readonly property color accent: dark ? mix(accentBase, "#ffffff", 0.55) : mix(accentBase, "#000000", 0.28)
     readonly property color accentText: dark ? mix(accentBase, "#000000", 0.72) : "#ffffff"
+    // Насыщенный акцент для выбранного пункта меню
+    readonly property color accentStrong: dark ? accent : accentBase
     readonly property color accentContainer: dark ? mix(accentBase, "#1b1c1e", 0.62) : mix(accentBase, "#ffffff", 0.80)
     readonly property color accentContainerText: dark ? mix(accentBase, "#ffffff", 0.78) : mix(accentBase, "#000000", 0.70)
     readonly property color tonal: dark ? mix(accentBase, "#2a2b2e", 0.80) : mix(accentBase, "#ffffff", 0.88)
     readonly property color tonalText: dark ? mix(accentBase, "#ffffff", 0.80) : mix(accentBase, "#000000", 0.62)
 
-    // Поверхности
-    readonly property color window: dark ? "#1b1c1e" : mix(accentBase, "#f6f8fb", 0.96)
-    readonly property color surface: dark ? "#26272a" : "#ffffff"
+    // Поверхности Тёмная тема
+    readonly property color window: dark ? mix(accentBase, "#08090a", 0.97) : mix(accentBase, "#ffffff", 0.86)
+    readonly property color surface: dark ? mix(accentBase, "#28292d", 0.94) : mix(accentBase, "#ffffff", 0.965)
+    // Тёмная тема
+    readonly property color pane: dark ? mix(accentBase, "#1a1b1e", 0.96) : "transparent"
     readonly property color field: dark ? "#333438" : mix(accentBase, "#eef1f5", 0.94)
     readonly property color fieldHover: dark ? "#3c3d42" : mix(accentBase, "#e4e8ee", 0.93)
     readonly property color popup: dark ? "#2f3034" : "#ffffff"
@@ -68,7 +71,7 @@ QtObject {
     readonly property int contentWidth: 720
     readonly property int navWidth: 280
 
-    // Длительности анимаций, мс
+    // Длительности анимаций
     readonly property int fast: 120
     readonly property int normal: 200
 }

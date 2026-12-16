@@ -1,17 +1,5 @@
-// Экран блокировки HypeDE.
-//
-// Идея подсмотрена у Serpantinum: при блокировке экран заливают цветные
-// волны, под ними проступают размытые обои и большие часы с мигающим
-// двоеточием. Стоит нажать клавишу или щёлкнуть — часы уменьшаются и уходят
-// вверх, поле пароля «выпрыгивает» с лёгким перелётом, а по бокам
-// раскрываются карточки с зарядом и загрузкой системы. После ввода пароля
-// экран «сворачивается» и тает.
-//
-// Уведомления, медиаплеер и выбор пользователя по-прежнему показывает родной
-// экран блокировки GNOME — HypeDE только меняет его облик и анимации.
-// Пароль проверяет GDM, а без него — hypede-auth (см. locker.js).
+// Экран блокировки HypeDE
 
-// cairo регистрирует cairo.Context для get_context() у St.DrawingArea.
 import 'cairo';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -32,7 +20,7 @@ const REVEAL_TIME = 420;
 const UNLOCK_TIME = 380;
 const STATS_INTERVAL = 2000;
 
-// Акцентные цвета GNOME (org.gnome.desktop.interface accent-color).
+// Акцентные цвета GNOME
 function _hexToRgb(hex) {
     const n = parseInt(hex.slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => v / 255);
@@ -42,11 +30,11 @@ function _mix(a, b, t) {
     return a.map((v, i) => v + (b[i] - v) * t);
 }
 
-// Функции плавности для ручных анимаций.
+// Функции плавности для ручных анимаций
 const easeOutCubic = t => 1 - (1 - t) ** 3;
 const easeOutBack = (t, s = 1.4) => 1 + (s + 1) * (t - 1) ** 3 + s * (t - 1) ** 2;
 
-// Длительность с учётом скорости анимаций и их отключения.
+// Длительность с учётом скорости анимаций и их отключения
 function _duration(ms) {
     const settings = St.Settings.get();
     if (!settings.enable_animations)
@@ -63,10 +51,13 @@ function _readFile(path) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Волны при блокировке: пять цветных слоёв прокатываются сверху вниз.
-// ---------------------------------------------------------------------------
+// Звуки блокировки и разблокировки
+function lockSound(settings, id, event) {
+    if (settings.get_boolean('lock-sounds'))
+        global.display.get_sound_player().play_from_theme(id, event, null);
+}
 
+// Волны при блокировке
 const WaveCurtain = GObject.registerClass(
 class WaveCurtain extends St.DrawingArea {
     _init(colors) {
@@ -86,7 +77,6 @@ class WaveCurtain extends St.DrawingArea {
         this._timeline = new Clutter.Timeline({actor: this, duration});
         this._timeline.connect('new-frame', () => {
             this._progress = this._timeline.get_progress();
-            // Когда волны накрыли экран, занавес тает.
             this.opacity = this._progress < 0.72 ? 255
                 : Math.round(255 * Math.max(0, 1 - (this._progress - 0.72) / 0.28));
             this.queue_repaint();
@@ -104,7 +94,6 @@ class WaveCurtain extends St.DrawingArea {
         const rev = Math.min(1, this._progress / 0.72);
         const n = this._colors.length;
 
-        // Слой, уже накрывший экран целиком, — просто заливка.
         let full = -1;
         for (let k = n - 1; k >= 0; k--) {
             if ((rev - k * 0.08) * 1.5 >= 1) {
@@ -140,9 +129,7 @@ class WaveCurtain extends St.DrawingArea {
     }
 });
 
-// ---------------------------------------------------------------------------
-// Часы: цифровые с мигающим двоеточием, «столбиком» или стрелочные.
-// ---------------------------------------------------------------------------
+// Часы
 
 const LockClock = GObject.registerClass(
 class LockClock extends St.BoxLayout {
@@ -175,8 +162,6 @@ class LockClock extends St.BoxLayout {
             }
             this._time.add_child(this._minutes);
             this.add_child(this._time);
-            // «Столбиком» цифры стоят плотнее: у крупного шрифта большие
-            // поля сверху и снизу.
             if (style === 'stacked') {
                 this._minutes.connect('notify::height', () => {
                     const shift = -Math.round(this._minutes.height * 0.22);
@@ -189,7 +174,6 @@ class LockClock extends St.BoxLayout {
         this._date = new St.Label({style_class: 'hypede-lock-date', x_align: Clutter.ActorAlign.CENTER});
         this.add_child(this._date);
 
-        // Своя надпись под датой («Не трогать — идёт рендер», имя, девиз).
         if (message.trim()) {
             this.add_child(new St.Label({
                 style_class: 'hypede-lock-message',
@@ -204,8 +188,6 @@ class LockClock extends St.BoxLayout {
             return GLib.SOURCE_CONTINUE;
         });
 
-        // Двоеточие «дышит», как в Serpantinum: полсекунды гаснет,
-        // полсекунды разгорается.
         if (this._colon) {
             let dim = true;
             this._pulseId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
@@ -257,7 +239,7 @@ class LockClock extends St.BoxLayout {
         const hand = (angle, length, width, rgba) => {
             cr.setSourceRGBA(...rgba);
             cr.setLineWidth(width);
-            cr.setLineCap(1); // ROUND
+            cr.setLineCap(1);
             cr.moveTo(cx, cy);
             cr.lineTo(cx + Math.sin(angle) * length, cy - Math.cos(angle) * length);
             cr.stroke();
@@ -284,9 +266,7 @@ class LockClock extends St.BoxLayout {
     }
 });
 
-// ---------------------------------------------------------------------------
-// Карточки по бокам от поля пароля.
-// ---------------------------------------------------------------------------
+// Карточки по бокам от поля пароля
 
 function _bar(styleClass = '') {
     const track = new St.Widget({
@@ -389,7 +369,6 @@ class PowerCard {
             this._state = new St.Label({style_class: 'hypede-lock-card-footnote'});
             this.actor.add_child(this._state);
         } else {
-            // Без батареи — карточка «Сегодня» с календарным листком.
             this.actor = _card(_('Today'), 'x-office-calendar-symbolic');
             this._day = new St.Label({style_class: 'hypede-lock-big'});
             this.actor.add_child(this._day);
@@ -410,7 +389,6 @@ class PowerCard {
                     return path;
             }
         } catch {
-            // нет /sys/class/power_supply — значит, нет и батареи
         }
         return null;
     }
@@ -439,9 +417,53 @@ class PowerCard {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Оформление одного экземпляра экрана блокировки GNOME.
-// ---------------------------------------------------------------------------
+// Фон
+
+function _addBackdrop(dialog, settings) {
+    const dim = new St.Widget({style_class: 'hypede-lock-dim'});
+    dim.add_constraint(new Clutter.BindConstraint({
+        source: dialog, coordinate: Clutter.BindCoordinate.SIZE,
+    }));
+    dialog.insert_child_above(dim, dialog._backgroundGroup);
+
+    let wallpaper = null;
+    const uri = settings.get_string('lock-wallpaper');
+    if (uri && Gio.File.new_for_uri(uri).query_exists(null)) {
+        wallpaper = new St.Widget({
+            style: `background-image: url("${uri}"); background-size: cover; background-position: center;`,
+        });
+        wallpaper.add_constraint(new Clutter.BindConstraint({
+            source: dialog, coordinate: Clutter.BindCoordinate.SIZE,
+        }));
+        wallpaper.add_effect_with_name('blur', new Shell.BlurEffect({
+            mode: Shell.BlurMode.ACTOR, radius: 0, brightness: 1,
+        }));
+        dialog.insert_child_below(wallpaper, dim);
+    }
+    return {dim, wallpaper};
+}
+
+// Радиус размытия — в логических пикселях
+function _blurBackdrop(dialog, wallpaper, radius, brightness) {
+    const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+    radius = Math.round(radius * scale);
+    for (const widget of [...dialog._backgroundGroup, wallpaper].filter(Boolean)) {
+        const effect = widget.get_effect('blur');
+        if (!effect)
+            continue;
+        effect.enabled = radius > 0;
+        if (radius > 0) {
+            widget.ease_property('@effects.blur.radius', radius, {
+                duration: _duration(500), mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+            });
+        }
+        widget.ease_property('@effects.blur.brightness', brightness, {
+            duration: _duration(500), mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+        });
+    }
+}
+
+// Оформление одного экземпляра экрана блокировки GNOME
 
 class HypeLockDecoration {
     constructor(dialog, settings) {
@@ -453,31 +475,9 @@ class HypeLockDecoration {
         this._accent = _hexToRgb(accentHex(settings, interfaceSettings));
 
         dialog.add_style_class_name('hypede-lock-dialog');
-
-        // Затемнение поверх размытых обоев.
-        this._dim = new St.Widget({style_class: 'hypede-lock-dim'});
-        this._dim.add_constraint(new Clutter.BindConstraint({
-            source: dialog, coordinate: Clutter.BindCoordinate.SIZE,
-        }));
-        dialog.insert_child_above(this._dim, dialog._backgroundGroup);
-
-        // Свои обои экрана блокировки — поверх обоев рабочего стола.
-        const wallpaper = Gio.File.new_for_uri(settings.get_string('lock-wallpaper') || 'file:///nonexistent');
-        if (settings.get_string('lock-wallpaper') && wallpaper.query_exists(null)) {
-            this._wallpaper = new St.Widget({
-                style: `background-image: url("${wallpaper.get_uri()}"); background-size: cover; background-position: center;`,
-            });
-            this._wallpaper.add_constraint(new Clutter.BindConstraint({
-                source: dialog, coordinate: Clutter.BindCoordinate.SIZE,
-            }));
-            this._wallpaper.add_effect_with_name('blur', new Shell.BlurEffect({
-                mode: Shell.BlurMode.ACTOR, radius: 0, brightness: 1,
-            }));
-            dialog.insert_child_below(this._wallpaper, this._dim);
-        }
+        ({dim: this._dim, wallpaper: this._wallpaper} = _addBackdrop(dialog, settings));
         this._dimBase = settings.get_int('lock-dim') / 100;
 
-        // Слой HypeDE: часы, подсказка, карточки. На основном мониторе.
         this._layer = new St.Widget({style_class: 'hypede-lock-layer'});
         const monitor = Main.layoutManager.primaryMonitor;
         this._layer.set_position(monitor.x, monitor.y);
@@ -505,12 +505,10 @@ class HypeLockDecoration {
             }
         }
 
-        // Родные часы GNOME не нужны — их место заняли наши.
         dialog._clock.opacity = 0;
 
         this._applyBlur(false);
         this._update(0);
-        // Размеры надписей известны только после применения стилей.
         this._clock.connect('notify::width', () => this._layout());
         for (const card of this._cards)
             card.actor.connect('notify::height', () => this._layout());
@@ -521,37 +519,18 @@ class HypeLockDecoration {
         });
     }
 
-    // Размытие обоев: сильнее, когда появилось поле пароля.
+    // Размытие обоев
     _applyBlur(prompt) {
-        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const strength = this._settings.get_int('lock-blur') / 100;
-        const radius = Math.round(strength * (prompt ? 140 : 100) * scale);
-        const brightness = prompt ? 0.62 : 0.78;
-        for (const widget of [...this._dialog._backgroundGroup, this._wallpaper].filter(Boolean)) {
-            const effect = widget.get_effect('blur');
-            if (!effect)
-                continue;
-            effect.enabled = radius > 0;
-            if (radius > 0) {
-                widget.ease_property('@effects.blur.radius', radius, {
-                    duration: _duration(500), mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-                });
-            }
-            widget.ease_property('@effects.blur.brightness', brightness, {
-                duration: _duration(500), mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-            });
-        }
+        _blurBackdrop(this._dialog, this._wallpaper, strength * (prompt ? 140 : 100), prompt ? 0.62 : 0.78);
     }
 
-    // Расстановка: часы в центре (или выше, когда открыт ввод пароля),
-    // карточки — по бокам от поля пароля.
+    // Расстановка
     _layout() {
         const w = this._layer.width, h = this._layer.height;
         if (!w || !h)
             return;
         const p = this._reveal;
-        // Размер берётся из стилей: слой — это FixedLayout, он сам отдаёт
-        // детям их естественный размер.
         const [, clockW] = this._clock.get_preferred_width(-1);
         const [, clockH] = this._clock.get_preferred_height(clockW);
         this._clock.set_pivot_point(0.5, 0.0);
@@ -566,7 +545,6 @@ class HypeLockDecoration {
         this._hint.set_position(Math.round((w - hintW) / 2), Math.round(h * 0.8));
         this._hint.opacity = Math.round(230 * (1 - p));
 
-        // Карточки «раскрываются крыльями» с небольшим перелётом.
         const cardP = Math.max(0, (p - 0.3) / 0.7);
         const wing = easeOutBack(cardP);
         const gap = Math.min(w * 0.2, 330);
@@ -584,14 +562,12 @@ class HypeLockDecoration {
         });
     }
 
-    // Вызывается из _setTransitionProgress экрана блокировки GNOME:
-    // 0 — только часы, 1 — поле пароля.
+    // Вызывается из _setTransitionProgress экрана блокировки GNOME
     _update(progress) {
         const was = this._reveal;
         this._reveal = progress;
         this._dialog._clock.opacity = 0;
 
-        // Поле пароля — с «перелётом».
         const box = this._dialog._promptBox;
         if (box) {
             const s = 0.82 + 0.18 * easeOutBack(progress, 1.7);
@@ -629,11 +605,9 @@ class HypeLockDecoration {
         this._statsId = 0;
     }
 
-    // Вступление: волны цветов акцента, потом проявление часов.
+    // Вступление
     playIntro(onDone) {
-        global.display.get_sound_player().play_from_theme('hypede-lock', 'lock', null);
-        // Экран блокировки GNOME переиспользуется между блокировками —
-        // вернуть то, что свернула прошлая разблокировка.
+        lockSound(this._settings, 'hypede-lock', 'lock');
         for (const actor of [this._clock, ...this._cards.map(c => c.actor)]) {
             actor.remove_all_transitions();
             actor.opacity = 255;
@@ -681,13 +655,11 @@ class HypeLockDecoration {
         });
     }
 
-    // Разблокировка: содержимое «сворачивается» к центру.
+    // Разблокировка
     playUnlock() {
-        global.display.get_sound_player().play_from_theme('hypede-unlock', 'unlock', null);
+        lockSound(this._settings, 'hypede-unlock', 'unlock');
         for (const actor of [this._clock, ...this._cards.map(c => c.actor)]) {
             actor.set_pivot_point(0.5, 0.5);
-            // Масштаб — с «оттяжкой», прозрачность — ровно: перелёт
-            // прозрачности за 0 дал бы вспышку.
             actor.ease({
                 scale_x: 0.6,
                 scale_y: 0.6,
@@ -712,7 +684,52 @@ class HypeLockDecoration {
     }
 }
 
-// ---------------------------------------------------------------------------
+
+// Вид «Chrome OS»
+
+class ChromeLockDecoration {
+    constructor(dialog, settings) {
+        this._dialog = dialog;
+        this._settings = settings;
+        dialog.add_style_class_name('hypede-lock-dialog');
+        dialog.add_style_class_name('hypede-lock-chromeos');
+        ({dim: this._dim, wallpaper: this._wallpaper} = _addBackdrop(dialog, settings));
+        this._dim.opacity = Math.round(255 * settings.get_int('lock-dim') / 100);
+        // _showClock не подменяется: GNOME зовёт его после каждой неудачной
+        // проверки, и мгновенный новый запрос обрывал разговор с PAM —
+        // pam_faillock считал это ошибками и блокировал вход на 10 минут
+        if (dialog._swipeTracker)
+            dialog._swipeTracker.enabled = false;
+
+        _blurBackdrop(dialog, this._wallpaper, settings.get_int('lock-blur'), 0.85);
+    }
+
+    // Поле пароля — сразу при блокировке, штатным путём GNOME
+    showPrompt() {
+        const dialog = this._dialog;
+        dialog._showPrompt();
+        if (dialog._adjustment) {
+            dialog._adjustment.remove_transition('value');
+            dialog._adjustment.value = 1;
+        }
+    }
+
+    _update() {
+    }
+
+    playIntro(onDone) {
+        this.showPrompt();
+        onDone?.();
+    }
+
+    playUnlock() {
+        lockSound(this._settings, 'hypede-unlock', 'unlock');
+    }
+
+    destroy() {
+    }
+}
+
 
 export class LockScreen {
     constructor(settings) {
@@ -724,7 +741,6 @@ export class LockScreen {
 
         const self = this;
 
-        // Каждый раз, когда GNOME создаёт экран блокировки, — оформить его.
         this._injections.overrideMethod(this._shield, '_ensureUnlockDialog',
             original => function (...args) {
                 const result = original.apply(this, args);
@@ -733,7 +749,6 @@ export class LockScreen {
                 return result;
             });
 
-        // Появление: вместо «шторки» сверху — волны и проявление.
         this._injections.overrideMethod(this._shield, '_resetLockScreen',
             original => function (params) {
                 const wasHidden = this._lockScreenState === MessageTray.State.HIDDEN;
@@ -745,20 +760,15 @@ export class LockScreen {
                     decoration.playIntro();
                     return;
                 }
-                // Размытые обои появляются сразу, по ним катятся волны.
                 const group = this._lockDialogGroup;
                 group.remove_all_transitions();
                 group.translation_y = 0;
                 group.opacity = 255;
-                // GNOME сразу после «шторки» гасит экран. Здесь экран
-                // блокировки остаётся видимым, а гаснет, как обычно, по
-                // таймеру бездействия.
                 decoration.playIntro(() => this._lockScreenShown({
                     fadeToBlack: false, animateFade: true,
                 }));
             });
 
-        // Уход: экран «сворачивается» и тает, а не уезжает вверх.
         this._injections.overrideMethod(this._shield, '_hideLockScreen',
             original => function (animate) {
                 const decoration = this._dialog?._hypede;
@@ -794,21 +804,21 @@ export class LockScreen {
     }
 
     get _enabled() {
-        return this._settings.get_string('lock-style') === 'hypede';
+        return this._settings.get_string('lock-style') !== 'gnome';
     }
 
     _decorate(dialog) {
         let decoration;
         try {
-            decoration = new HypeLockDecoration(dialog, this._settings);
+            decoration = this._settings.get_string('lock-style') === 'chromeos'
+                ? new ChromeLockDecoration(dialog, this._settings)
+                : new HypeLockDecoration(dialog, this._settings);
         } catch (e) {
             logError(e, 'HypeDE: не удалось оформить экран блокировки');
             return;
         }
         dialog._hypede = decoration;
 
-        // Переход «часы ↔ пароль» GNOME вызывает через стрелочную функцию,
-        // поэтому метод можно подменить прямо у экземпляра.
         const original = dialog._setTransitionProgress;
         dialog._setTransitionProgress = function (progress) {
             original.call(this, progress);

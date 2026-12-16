@@ -1,7 +1,4 @@
-// Звук через pactl (PulseAudio и PipeWire с pipewire-pulse): устройства
-// вывода и ввода, громкость, выключение звука и громкость каждой
-// программы. pactl subscribe сообщает об изменениях, после них список
-// перечитывается.
+// Звук через pactl
 
 #pragma once
 
@@ -18,10 +15,9 @@ class Sound : public QObject
     QML_SINGLETON
 
     Q_PROPERTY(bool available READ available NOTIFY changed)
-    // [{name, description, volume (1 = 100 %), muted, isDefault}]
     Q_PROPERTY(QVariantList outputs READ outputs NOTIFY changed)
     Q_PROPERTY(QVariantList inputs READ inputs NOTIFY changed)
-    // Программы, которые сейчас играют: [{index, name, icon, volume, muted}]
+    // Программы, которые сейчас играют
     Q_PROPERTY(QVariantList apps READ apps NOTIFY changed)
 
 public:
@@ -32,7 +28,6 @@ public:
     QVariantList inputs() const { return m_inputs; }
     QVariantList apps() const { return m_apps; }
 
-    // kind: "output" | "input" | "app" (тогда name — номер потока).
     Q_INVOKABLE void setDefault(const QString &kind, const QString &name);
     Q_INVOKABLE void setVolume(const QString &kind, const QString &name, double volume);
     Q_INVOKABLE void setMuted(const QString &kind, const QString &name, bool muted);

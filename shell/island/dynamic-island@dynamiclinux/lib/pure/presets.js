@@ -1,4 +1,4 @@
-// Готовые пресеты оформления (используются и в prefs.js, поэтому без импортов gi).
+// Готовые пресеты оформления
 
 export const PRESETS = {
     midnight: {name: 'Полночь (как в iPhone)', bg: 'rgba(0,0,0,0.94)', fg: '#ffffff', accent: '#0a84ff', border: 'rgba(255,255,255,0.08)'},

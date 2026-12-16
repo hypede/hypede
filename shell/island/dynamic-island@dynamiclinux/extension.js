@@ -1,4 +1,4 @@
-// Dynamic Island для GNOME Shell — точка входа расширения.
+// Dynamic Island для GNOME Shell
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -23,10 +23,8 @@ import {VoiceService} from './lib/services/voice.js';
 import {RecorderService} from './lib/services/recorder.js';
 import {CaptureService} from './lib/services/capture.js';
 import {NotificationService} from './lib/services/notifications.js';
-import {PetService} from './lib/services/pet.js';
 import {TimerService} from './lib/services/timer.js';
 import {NotesService} from './lib/services/notes.js';
-import {LauncherService} from './lib/services/launcher.js';
 import {ControlsService} from './lib/services/controls.js';
 
 // Настройки, изменение которых требует пересоздать остров
@@ -68,7 +66,7 @@ export default class DynamicIslandExtension extends Extension {
             this._stop();
     }
 
-    // ================================================================ запуск / остановка
+    // запуск / остановка
 
     _start() {
         if (this._running)
@@ -77,7 +75,6 @@ export default class DynamicIslandExtension extends Extension {
         try {
             this._startInner();
         } catch (e) {
-            // Лучше остаться без острова, но со стандартной панелью, чем с недостроенным
             logError(e, '[dynamic-island] не удалось запустить остров');
             this._stop();
         }
@@ -86,7 +83,6 @@ export default class DynamicIslandExtension extends Extension {
     _startInner() {
         const settings = this._settings;
 
-        // Секундный «тик» для часов и индикаторов
         this._tick = new Emitter();
         this._tickId = this._timers.interval(1000, () => {
             this._tick.emit('second');
@@ -112,10 +108,8 @@ export default class DynamicIslandExtension extends Extension {
         make('recorder', () => new RecorderService(settings));
         make('capture', () => new CaptureService(settings));
         make('notifications', () => new NotificationService(settings));
-        make('pet', () => new PetService(settings));
         make('timer', () => new TimerService());
         make('notes', () => new NotesService());
-        make('launcher', () => new LauncherService(settings));
         make('controls', () => new ControlsService());
 
         this._ctx = {
@@ -151,7 +145,7 @@ export default class DynamicIslandExtension extends Extension {
                     this._island.collapse();
                     return;
                 }
-                this._island.expand({tab: this._island.expanded.hasTab('launcher') ? 'launcher' : undefined, pin: true, focus: true});
+                this._island.expand({pin: true, focus: true});
             });
     }
 
@@ -221,7 +215,7 @@ export default class DynamicIslandExtension extends Extension {
             fn(page);
     }
 
-    // ================================================================ панель GNOME
+    // панель GNOME
 
     get panelVisibleInOverview() {
         return this._panelHidden && this._settings.get_boolean('show-panel-in-overview');
@@ -240,7 +234,6 @@ export default class DynamicIslandExtension extends Extension {
         const lm = Main.layoutManager;
         const box = lm.panelBox;
         try {
-            // Перестаём резервировать под панель место на экране
             lm.untrackChrome(box);
             trackChrome(lm, box, {affectsStruts: false, affectsInputRegion: true, trackFullscreen: false});
         } catch (e) {
@@ -260,7 +253,6 @@ export default class DynamicIslandExtension extends Extension {
                 this._syncPanelVisibility();
             },
             this);
-        // Если меню панели открыли с клавиатуры (Super+V и т. п.) — показываем панель на время
         for (const name of ['quickSettings', 'dateMenu']) {
             const ind = Main.panel.statusArea[name];
             ind?.menu?.connectObject('open-state-changed', () => this._syncPanelVisibility(true), this);
@@ -278,7 +270,6 @@ export default class DynamicIslandExtension extends Extension {
         const menuOpen = this._menuOpen();
         const show = (this._inOverview && this._settings.get_boolean('show-panel-in-overview')) || menuOpen;
         Main.layoutManager.panelBox.visible = show;
-        // Пока открыто меню панели вне «Обзора», прячем остров, чтобы они не перекрывались
         if (fromMenu && this._island && !this._inOverview) {
             this._island.actor.remove_transition('opacity');
             this._island.actor.ease({opacity: menuOpen ? 0 : 255, duration: 150});
@@ -303,13 +294,13 @@ export default class DynamicIslandExtension extends Extension {
         this._panelHidden = false;
     }
 
-    /** Открыть быстрые настройки GNOME (Wi-Fi, звук, питание). */
+    // Открыть быстрые настройки GNOME
     openQuickSettings() {
         this._island?.collapse();
         this._timers.timeout(80, () => Main.panel.toggleQuickSettings());
     }
 
-    /** Открыть календарь и уведомления. */
+    // Открыть календарь и уведомления
     openCalendar() {
         this._island?.collapse();
         this._timers.timeout(80, () => Main.panel.toggleCalendar());
@@ -329,7 +320,7 @@ export default class DynamicIslandExtension extends Extension {
         }
     }
 
-    // ================================================================ действия
+    // действия
 
     _makeActions() {
         const notify = (title, opts = {}) => this._island?.showActivity({source: null, title, ...opts});
@@ -397,13 +388,12 @@ export default class DynamicIslandExtension extends Extension {
         };
     }
 
-    /** Вставить буфер в активное окно (имитация Ctrl+V). */
+    // Вставить буфер в активное окно
     _pasteToFocused() {
         this._island?.collapse();
         this._timers.timeout(180, () => {
             try {
                 if (!this._vkbd) {
-                    // В GNOME 50 глобального «бэкенда по умолчанию» нет — берём из контекста сцены
                     const backend = global.stage.context?.get_backend?.() ?? Clutter.get_default_backend();
                     const seat = backend.get_default_seat();
                     this._vkbd = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
@@ -420,7 +410,7 @@ export default class DynamicIslandExtension extends Extension {
         });
     }
 
-    // ================================================================ живые активности
+    // живые активности
 
     _wireActivities() {
         const s = this._services;
@@ -433,7 +423,6 @@ export default class DynamicIslandExtension extends Extension {
         };
         const show = a => this._island?.showActivity(a);
 
-        // Музыка
         on(s.media, 'track-changed', async p => {
             const image = await p.artPath();
             show({
@@ -452,7 +441,6 @@ export default class DynamicIslandExtension extends Extension {
             });
         });
 
-        // Буфер обмена
         on(s.clipboard, 'added', item => {
             if (item.type === 'files')
                 return;
@@ -464,7 +452,6 @@ export default class DynamicIslandExtension extends Extension {
                 title: item.type === 'image' ? 'Изображение скопировано' : 'Скопировано',
                 subtitle: item.type === 'text' ? preview(item.text, 70) : undefined,
                 duration: 1600,
-                tab: 'clipboard',
             });
         });
         on(s.shelf, 'added', (items, auto) => {
@@ -480,7 +467,6 @@ export default class DynamicIslandExtension extends Extension {
             });
         });
 
-        // Загрузки
         on(s.downloads, 'started', d => show({
             source: 'downloads', key: `dl-${d.name}`, icon: 'folder-download-symbolic',
             title: 'Загрузка началась', subtitle: d.name, tab: 'shelf', duration: 2200,
@@ -490,7 +476,6 @@ export default class DynamicIslandExtension extends Extension {
             title: 'Загрузка завершена', subtitle: `${d.name} · ${formatBytes(d.size)}`, tab: 'shelf', duration: 4000,
         }));
 
-        // Уведомления
         on(s.notifications, 'notification', n => show({
             source: 'notifications',
             icon: n.gicon ?? 'preferences-system-notifications-symbolic',
@@ -500,7 +485,6 @@ export default class DynamicIslandExtension extends Extension {
             onClick: () => n.activate(),
         }));
 
-        // Таймер
         on(s.timer, 'finished', label => {
             show({source: 'timer', emoji: '⏰', title: 'Время вышло!', subtitle: label, duration: 8000, tab: 'timer'});
             try {
@@ -508,11 +492,6 @@ export default class DynamicIslandExtension extends Extension {
             } catch {}
         });
 
-        // Питомец
-        on(s.pet, 'needs', (text, emoji) => show({source: 'pet', emoji, title: text, tab: 'pet', duration: 5000}));
-        on(s.pet, 'level-up', lvl => show({source: 'pet', emoji: '⭐', title: `${s.pet.name}: уровень ${lvl}!`, tab: 'pet'}));
-
-        // Запись экрана
         on(s.recorder, 'started', () => show({
             source: 'recording', key: 'rec', icon: 'media-record-symbolic', accent: '#ff453a',
             title: 'Идёт запись экрана', subtitle: 'Нажмите на остров, чтобы остановить', duration: 2500,
@@ -524,7 +503,6 @@ export default class DynamicIslandExtension extends Extension {
             onClick: () => path && showInFolder(path),
         }));
 
-        // Голос
         on(s.voice, 'changed', () => {
             const v = s.voice;
             if (v.state === 'recording') {
@@ -551,7 +529,6 @@ export default class DynamicIslandExtension extends Extension {
         on(s.voice, 'error', msg => show({source: 'voice', key: 'voice', icon: 'dialog-warning-symbolic',
             title: 'Голос: ошибка', subtitle: msg, tab: 'tools', duration: 6000}));
 
-        // ИИ ответил, пока остров свёрнут
         on(s.ai, 'done', m => {
             if (this._island?.state !== State.EXPANDED) {
                 show({source: null, emoji: '✨', title: m.role === 'error' ? 'ИИ: ошибка' : 'ИИ ответил',
@@ -559,7 +536,6 @@ export default class DynamicIslandExtension extends Extension {
             }
         });
 
-        // Батарея
         let lowWarned = false;
         on(s.sysmon, 'updated', () => {
             const b = s.sysmon.battery;

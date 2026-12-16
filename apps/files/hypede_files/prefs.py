@@ -1,8 +1,4 @@
-"""Настройки «Файлов» — маленький JSON в ~/.config/hypede/files.json.
-
-Схема GSettings здесь была бы избыточна: настройки нужны только самому
-приложению, а JSON переживает и запуск из каталога исходников.
-"""
+"""Настройки «Файлов» — маленький JSON в ~/.config/hypede/files.json."""
 
 from __future__ import annotations
 
@@ -15,11 +11,11 @@ GRID_ZOOM = (48, 64, 96, 128, 192)
 LIST_ZOOM = (16, 24, 32, 48)
 
 _DEFAULTS = {
-    "view-mode": "grid",        # grid | list
-    "grid-zoom": 1,             # индекс в GRID_ZOOM
-    "list-zoom": 1,             # индекс в LIST_ZOOM
+    "view-mode": "grid",
+    "grid-zoom": 1,
+    "list-zoom": 1,
     "show-hidden": False,
-    "sort-key": "name",         # name | size | modified | type
+    "sort-key": "name",
     "sort-reversed": False,
     "folders-first": True,
     "show-details": False,

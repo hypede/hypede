@@ -1,7 +1,7 @@
 import QtQuick
 
 Text {
-    color: Theme.subtext
+    color: Theme.accent
     font.pixelSize: 13
     font.weight: Font.Medium
     leftPadding: 4

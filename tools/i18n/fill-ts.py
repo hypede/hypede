@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Вписывает русский перевод в .ts-файл «Настроек» (после lupdate).
-
-    python3 tools/i18n/fill-ts.py apps/settings/translations/hypede-settings_ru.ts
-"""
+"""Вписывает перевод в .ts-файл «Настроек»: язык берётся из имени (hypede-settings_uk.ts)."""
+import importlib
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from settings_ru import CONTEXT_RU, RU  # noqa: E402
 
 path = sys.argv[1]
+lang = re.search(r"_([a-z]{2})\.ts$", path).group(1)
+module = importlib.import_module(f"settings_{lang}")
+TEXT, CONTEXT = getattr(module, lang.upper()), getattr(module, f"CONTEXT_{lang.upper()}")
 tree = ET.parse(path)
 missing = []
 for context in tree.getroot().findall("context"):
@@ -18,7 +19,7 @@ for context in tree.getroot().findall("context"):
     for message in context.findall("message"):
         source = message.find("source").text
         translation = message.find("translation")
-        text = CONTEXT_RU.get((name, source), RU.get(source))
+        text = CONTEXT.get((name, source), TEXT.get(source))
         if text is None:
             missing.append(f"{name}: {source}")
             continue

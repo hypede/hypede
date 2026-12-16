@@ -1,4 +1,4 @@
-// Мониторинг системы: графики, ядра, процессы.
+// Мониторинг системы
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -9,7 +9,7 @@ import {BasePage} from './base.js';
 import * as W from '../ui/widgets.js';
 import {formatBytes, formatSpeed, formatUptime} from '../pure/format.js';
 
-/** Вертикальный столбик загрузки ядра. */
+// Вертикальный столбик загрузки ядра
 const VBar = GObject.registerClass(
 class DIVBar extends St.Widget {
     _init(color) {
@@ -48,7 +48,6 @@ export class SystemPage extends BasePage {
         const t = this.theme;
         const sys = this.services.sysmon;
 
-        // ---------- кольца
         const rings = W.hbox({style_class: 'di-rings', x_expand: true});
         this._rings = {};
         const ring = (id, name, color) => {
@@ -74,7 +73,6 @@ export class SystemPage extends BasePage {
         ring('disk', 'Диск /', '#30d158');
         ring('bat', 'Батарея', '#ffd60a');
 
-        // ---------- графики
         const graphs = W.hbox({style_class: 'di-graphs', x_expand: true});
         const graphCard = (title) => {
             const c = W.card(true, {cls: 'di-graph-card'});
@@ -90,7 +88,6 @@ export class SystemPage extends BasePage {
         this._netGraph = graphCard('Сеть');
         this._fpsGraph = graphCard('FPS композитора');
 
-        // ---------- нижняя часть: ядра + процессы
         const bottom = W.hbox({x_expand: true, y_expand: true, style_class: 'di-sys-bottom'});
         const coresCard = W.card(true, {cls: 'di-cores-card', expandY: true});
         this._info = W.label('', {cls: 'di-small', wrap: true, style: `color: ${t.dim};`});
@@ -102,7 +99,11 @@ export class SystemPage extends BasePage {
         const pHead = W.hbox({x_expand: true});
         W.add(pHead, W.label('Процессы', {cls: 'di-small', expand: true}),
             W.iconButton('power-profile-performance-symbolic', () => {
-                this.services.launcher.runCommand('gnome-system-monitor');
+                try {
+                    GLib.spawn_command_line_async('gnome-system-monitor');
+                } catch (e) {
+                    logError(e, '[dynamic-island] gnome-system-monitor');
+                }
                 ctx.island.collapse();
             }, {cls: 'di-flat di-mini'}));
         this._procs = W.vbox({x_expand: true});
@@ -116,7 +117,6 @@ export class SystemPage extends BasePage {
 
     onShow() {
         super.onShow();
-        // onShow может прийти повторно без onHide — держим одну подписку.
         if (!this._fpsAcquired) {
             this.services.sysmon.acquireFps();
             this.services.sysmon.acquire();
@@ -185,7 +185,6 @@ export class SystemPage extends BasePage {
         this._fpsGraph.g.setData([{data: s.history.fps, color: '#64d2ff'}], null);
         this._fpsGraph.val.text = `${s.fps}`;
 
-        // Ядра
         if (this._cores.get_n_children() !== s.cores.length) {
             this._cores.destroy_all_children();
             this._coreBars = s.cores.map(() => {

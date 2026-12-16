@@ -1,9 +1,4 @@
-"""Панель сведений справа — идея из COSMIC Files.
-
-Показывает крупный эскиз и свойства выделенного файла; без выделения —
-сведения о текущей папке; при нескольких выделенных — их число и общий
-размер. Размер папки считается в фоне, чтобы не тормозить интерфейс.
-"""
+"""Панель сведений справа."""
 
 from __future__ import annotations
 
@@ -13,7 +8,7 @@ import threading
 
 from gi.repository import Gio, GLib, Gtk, Pango
 
-from . import thumbnails
+from . import icons, thumbnails
 from .folder_view import file_of, format_date, is_dir, display_path
 from .util import _, format_item_count, format_size, ngettext
 
@@ -116,9 +111,10 @@ class DetailsPane(Gtk.Box):
             file = folder
         self.open_button.set_visible(bool(selected))
 
-        self.preview.set_pixel_size(128 if info is None or is_dir(info) else PREVIEW_SIZE)
+        size = 128 if info is None or is_dir(info) else PREVIEW_SIZE
+        self.preview.set_pixel_size(size)
         if info is not None:
-            self.preview.set_from_gicon(info.get_icon())
+            icons.set_file_icon(self.preview, info, size, is_dir(info))
             self.title.set_text(info.get_display_name())
             if thumbnails.can_thumbnail(info):
                 uri = file.get_uri()

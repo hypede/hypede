@@ -1,16 +1,12 @@
 import QtQuick
 import HypeSettings
 
-// Несколько мониторов, как в Chrome OS: схема, на которой мониторы можно
-// перетаскивать (при отпускании монитор прилипает к краю соседнего),
-// «Дублировать» и выключение отдельных мониторов. Изменения применяются
-// кнопкой «Применить», после неё GNOME Shell спрашивает, сохранить ли их.
+// Несколько мониторов
 Column {
     id: arrangement
     width: parent ? parent.width : 0
 
-    // Мониторы на схеме: [{connector, name, x, y, width, height, enabled,
-    // primary}], координаты — логические пиксели.
+    // Мониторы на схеме
     property var items: []
     property bool mirror: false
     property bool dirty: false
@@ -21,8 +17,6 @@ Column {
             connector: m.connector, name: m.name, x: m.x, y: m.y,
             width: m.width, height: m.height, enabled: m.enabled, primary: m.primary
         }))
-        // В «дублировании» все мониторы стоят в одной точке, а выключенные
-        // нигде не стоят: для схемы ставим их справа от остальных.
         const placed = Displays.mirrored ? [] : list.filter(i => i.enabled)
         for (const item of list) {
             if (placed.includes(item))
@@ -40,7 +34,7 @@ Column {
     function overlaps(a, b) {
         return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
     }
-    // Касаются краем, и общий отрезок края не нулевой — так проверяет Mutter.
+    // Касаются краем, и общий отрезок края не нулевой
     function adjacent(a, b) {
         const sideBySide = (a.x === b.x + b.width || b.x === a.x + a.width)
                            && a.y < b.y + b.height && b.y < a.y + a.height
@@ -50,10 +44,7 @@ Column {
     }
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
-    // Ближайшее к (x, y) место для item вплотную к одному из targets, где он
-    // ни на кого не налезает. Общий край — не меньше near, чтобы между
-    // мониторами можно было провести мышь; край, почти совпавший с краем
-    // соседа, выравнивается по нему.
+    // Ближайшее к место для item вплотную к одному из targets
     function snapPosition(item, x, y, targets, all) {
         let best = null
         for (const t of targets) {
@@ -86,8 +77,7 @@ Column {
         return best
     }
 
-    // Мониторы, которые оторвались от anchor и его соседей, подтягиваются к
-    // ним: Mutter принимает только схему, где все стоят вплотную.
+    // Мониторы, которые оторвались от anchor и его соседей, подтягиваются к ним
     function gather(on, anchor) {
         const group = [anchor]
         for (let guard = 0; guard < on.length * on.length; ++guard) {
@@ -114,7 +104,7 @@ Column {
         }
     }
 
-    // Монитор отпустили в (x, y): ставим его вплотную к соседям.
+    // Монитор отпустили в
     function drop(index, x, y) {
         const list = items.map(i => Object.assign({}, i))
         const on = list.filter(i => i.enabled)
@@ -136,12 +126,10 @@ Column {
         item.enabled = value
         const on = list.filter(i => i.enabled)
         if (value && on.length > 1) {
-            // Включённый монитор встаёт справа от остальных.
             const others = on.filter(o => o !== item)
             item.x = Math.max(...others.map(o => o.x + o.width))
             item.y = others.find(o => o.x + o.width === item.x).y
         } else if (!value && on.length) {
-            // Выключенный мог держать соседей вместе.
             gather(on, on.find(o => o.primary) || on[0])
         }
         items = list
@@ -184,8 +172,7 @@ Column {
         width: parent.width
         height: visible ? 220 : 0
 
-        // Масштаб и сдвиг схемы пересчитываются только после отпускания,
-        // чтобы во время перетаскивания схема не «плыла».
+        // Масштаб и сдвиг схемы пересчитываются только после отпускания
         property real factor: 0.1
         property real ox: 0
         property real oy: 0
@@ -196,7 +183,6 @@ Column {
                 return
             const left = Math.min(...on.map(i => i.x)), top = Math.min(...on.map(i => i.y))
             const right = Math.max(...on.map(i => i.x + i.width)), bottom = Math.max(...on.map(i => i.y + i.height))
-            // Запас вокруг — чтобы монитор было куда тащить.
             const pad = Math.max(...on.map(i => Math.max(i.width, i.height))) * 0.35
             factor = Math.min((width - 40) / (right - left + 2 * pad), (height - 24) / (bottom - top + 2 * pad))
             ox = (width - (right - left) * factor) / 2 - left * factor
@@ -269,7 +255,6 @@ Column {
                     onReleased: {
                         const x = (screen.x - canvas.ox) / canvas.factor
                         const y = (screen.y - canvas.oy) / canvas.factor
-                        // Просто щелчок — ничего не двигаем.
                         if (Math.abs(x - screen.modelData.x) * canvas.factor > 1
                                 || Math.abs(y - screen.modelData.y) * canvas.factor > 1)
                             arrangement.drop(screen.index, x, y)

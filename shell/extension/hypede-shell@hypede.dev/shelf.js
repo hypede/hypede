@@ -1,16 +1,4 @@
-// Полка Chrome OS.
-//
-// Полка — это собственный контейнер HypeDE, в который переезжают ячейки
-// панели GNOME (левая с кнопкой лаунчера, правая с индикаторами). Так все
-// системные индикаторы, их меню и клавиатурная навигация работают как в
-// GNOME, а сама полка может стоять у любого края экрана — снизу, слева,
-// справа или сверху — и раскладываться по горизонтали или вертикали.
-//
-//   [ ◯ ]            [ значки приложений ]            [ 29 сент. ] [ 📶 🔋 12:30 ]
-//   лаунчер            закреплённые + запущенные       меню даты     быстрые настройки
-//
-// Панель GNOME (Main.panel) при этом скрыта, но остаётся на месте: через неё
-// оболочка по-прежнему управляет индикаторами и режимами сеанса.
+// Полка Chrome OS
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -30,16 +18,21 @@ import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.j
 import {AppMenu} from 'resource:///org/gnome/shell/ui/appMenu.js';
 import {InjectionManager, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {addSecondaryClick, openApp, PRIMARY_AND_MIDDLE} from './util.js';
+import {appImageEntry} from './appimage.js';
+import {WindowPreviews} from './windowpreviews.js';
+import {addSecondaryClick, blurOn, openApp, PRIMARY_AND_MIDDLE} from './util.js';
 import {Backdrop} from './backdrop.js';
+import {appIcon} from './iconplate.js';
 import {toggleFloat} from './extras.js';
 
 const TOOLTIP_DELAY = 350;
-const AUTOHIDE_CHECK_INTERVAL = 350;
-const AUTOHIDE_ANIMATION_TIME = 250;
+const AUTOHIDE_ANIMATION_TIME = 300;
+const AUTOHIDE_HIDE_DELAY = 200;
+// Полоса у края экрана, касание которой показывает полку
+const AUTOHIDE_EDGE = 2;
 const SETTINGS_APP_ID = 'dev.hypede.Settings.desktop';
 
-// Сторона, с которой открываются меню: у полки снизу — вверх и т. д.
+// Сторона, с которой открываются меню
 const MENU_SIDE = {
     bottom: St.Side.BOTTOM,
     top: St.Side.TOP,
@@ -55,9 +48,7 @@ function _setMenuSide(indicator, side) {
     menu._boxPointer.updateArrowSide(side);
 }
 
-// ---------------------------------------------------------------------------
-// Раскладка полки: начало, середина, конец вдоль длинной стороны.
-// ---------------------------------------------------------------------------
+// Раскладка полки
 
 const ShelfLayoutManager = GObject.registerClass(
 class ShelfLayoutManager extends Clutter.LayoutManager {
@@ -88,7 +79,7 @@ class ShelfLayoutManager extends Clutter.LayoutManager {
         return [sizes.reduce((a, s) => a + s[0], 0), sizes.reduce((a, s) => a + s[1], 0)];
     }
 
-    // Размер ребёнка вдоль оси полки.
+    // Размер ребёнка вдоль оси полки
     _length(child, cross) {
         if (!child?.visible)
             return 0;
@@ -138,9 +129,7 @@ class ShelfLayoutManager extends Clutter.LayoutManager {
     }
 });
 
-// ---------------------------------------------------------------------------
-// Подсказка с названием приложения рядом со значком.
-// ---------------------------------------------------------------------------
+// Подсказка с названием приложения рядом со значком
 
 class Tooltip {
     constructor(shelf) {
@@ -231,12 +220,9 @@ class Tooltip {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Значок приложения на полке.
-// ---------------------------------------------------------------------------
+// Значок приложения на полке
 
-// Открыть приложение в плавающем окне: своё окно, если оно уже есть,
-// иначе — новое, как только появится.
+// Открыть приложение в плавающем окне
 function openFloating(app) {
     const win = app.get_windows().find(w => w.get_window_type() === Meta.WindowType.NORMAL);
     if (win) {
@@ -279,10 +265,9 @@ class ShelfIcon extends St.Button {
             reactive: true,
         });
         this.app = app;
+        this._aliases = [];
         this._shelfApps = shelfApps;
         this._delegate = this;
-        // Обработчик сигнала, а не vfunc_destroy: виртуальную функцию на JS
-        // нельзя вызвать во время сборки мусора, и таймеры остались бы висеть.
         this.connect('destroy', () => this._onDestroy());
 
         const box = new St.Widget({layout_manager: new Clutter.BinLayout()});
@@ -302,10 +287,10 @@ class ShelfIcon extends St.Button {
         this.updateIcon();
         this.updateSide();
 
-        // Перетаскивание значка — чтобы поменять порядок закреплённых.
         this._draggable = DND.makeDraggable(this, {timeoutThreshold: 200});
         this._draggable.connect('drag-begin', () => {
             this._shelfApps.tooltip.cancel(this);
+            this._shelfApps.previews.hide(true);
             this._shelfApps.dragBegin(this);
         });
         this._draggable.connect('drag-end', () => this._shelfApps.dragEnd());
@@ -321,6 +306,7 @@ class ShelfIcon extends St.Button {
         this.connect('notify::hover', () => this._onHover());
         this.connect('clicked', (_b, button) => {
             shelfApps.tooltip.cancel(this);
+            shelfApps.previews.hide(true);
             this._activate(button);
         });
         this.connect('popup-menu', () => this.popupMenu());
@@ -330,9 +316,9 @@ class ShelfIcon extends St.Button {
         this._sync();
     }
 
-    // Для DND: иконка, которую тянут за указателем.
+    // Для DND
     getDragActor() {
-        return this.app.create_icon_texture(this._shelfApps.iconSize);
+        return appIcon(this.app, this._shelfApps.iconSize);
     }
 
     getDragActorSource() {
@@ -340,12 +326,11 @@ class ShelfIcon extends St.Button {
     }
 
     updateIcon() {
-        this._icon.child = this.app.create_icon_texture(this._shelfApps.iconSize);
+        this._icon.child = appIcon(this.app, this._shelfApps.iconSize);
     }
 
     updateSide() {
         const side = this._shelfApps.shelf.position;
-        // Точка «запущено» — у края полки, ближнего к краю экрана.
         const vertical = side === 'left' || side === 'right';
         this._dot.x_align = vertical
             ? (side === 'left' ? Clutter.ActorAlign.START : Clutter.ActorAlign.END)
@@ -356,32 +341,55 @@ class ShelfIcon extends St.Button {
     }
 
     _onHover() {
-        if (this.hover && !this._menu?.isOpen)
+        const pointing = this.hover && !this._menu?.isOpen;
+        if (pointing && !this._shelfApps.previews.wants(this))
             this._shelfApps.tooltip.schedule(this, this.app.get_name());
         else
             this._shelfApps.tooltip.cancel(this);
+        this._shelfApps.previews.hover(this, pointing);
 
         if (this._shelfApps.settings.get_boolean('shelf-hover-zoom')) {
             this._icon.set_pivot_point(0.5, 0.5);
-            this._icon.ease({
-                scale_x: this.hover ? 1.18 : 1,
-                scale_y: this.hover ? 1.18 : 1,
-                duration: 180,
-                mode: Clutter.AnimationMode.EASE_OUT_BACK,
-            });
+            const scale = this.hover ? 1.18 : 1;
+            this._icon.ease({scale_x: scale, scale_y: scale, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
         }
     }
 
+    // Временные приложения окон AppImage, показанные под этим значком
+    setAliases(aliases) {
+        if (aliases.length === this._aliases.length && aliases.every((a, i) => a === this._aliases[i]))
+            return;
+        for (const alias of this._aliases)
+            alias.disconnectObject(this);
+        this._aliases = aliases;
+        for (const alias of aliases) {
+            alias.connectObject('windows-changed', () => {
+                this._sync();
+                this.updateIconGeometry();
+            }, this);
+        }
+        this._sync();
+        this.updateIconGeometry();
+    }
+
     _windows() {
-        return this.app.get_windows().filter(w => !w.skip_taskbar);
+        return [this.app, ...this._aliases].flatMap(app => app.get_windows()).filter(w => !w.skip_taskbar);
+    }
+
+    // Для эскизов окон
+    previewWindows() {
+        return this._windows();
+    }
+
+    cancelTooltip() {
+        this._shelfApps.tooltip.cancel(this);
     }
 
     _sync() {
-        const running = this.app.state !== Shell.AppState.STOPPED &&
-            this._windows().length > 0;
+        const running = this._windows().length > 0;
         if (running !== this._running) {
             this._running = running;
-            // Точка появляется и пропадает плавно.
+            this._dot.remove_all_transitions();
             this._dot.ease({
                 opacity: running ? 255 : 0,
                 duration: 200,
@@ -392,15 +400,15 @@ class ShelfIcon extends St.Button {
     }
 
     syncFocus() {
-        const focused = Shell.WindowTracker.get_default().focus_app === this.app;
+        const focusApp = Shell.WindowTracker.get_default().focus_app;
+        const focused = focusApp === this.app || this._aliases.includes(focusApp);
         if (focused)
             this.add_style_pseudo_class('active');
         else
             this.remove_style_pseudo_class('active');
     }
 
-    // Поведение Chrome OS: запуск → фокус → свернуть; у нескольких окон —
-    // перебор окон по кругу.
+    // Поведение Chrome OS
     _activate(button) {
         const event = Clutter.get_current_event();
         const modifiers = event ? event.get_state() : 0;
@@ -408,14 +416,14 @@ class ShelfIcon extends St.Button {
         const windows = this._windows();
 
         if ((ctrl || button === Clutter.BUTTON_MIDDLE) && this.app.can_open_new_window()) {
-            this.bounce();
+            this.pulse();
             this.app.open_new_window(-1);
             return;
         }
 
         if (windows.length === 0) {
             if (!openApp(this.app))
-                this.bounce();
+                this.pulse();
             return;
         }
 
@@ -428,36 +436,30 @@ class ShelfIcon extends St.Button {
         } else if (windows.length === 1) {
             focused.minimize();
         } else {
-            // get_windows() отсортирован по недавности — самое «старое» окно
-            // в конце списка, его и поднимаем.
             Main.activateWindow(windows[windows.length - 1]);
         }
     }
 
-    // Запуск: значок «подпрыгивает» от края полки.
-    bounce() {
-        const side = this._shelfApps.shelf.position;
-        const distance = 10;
-        const offset = {
-            bottom: [0, -distance], top: [0, distance],
-            left: [distance, 0], right: [-distance, 0],
-        }[side];
-        this._icon.remove_all_transitions();
-        this._icon.ease({
-            translation_x: offset[0],
-            translation_y: offset[1],
-            duration: 160,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onComplete: () => this._icon.ease({
-                translation_x: 0,
-                translation_y: 0,
-                duration: 420,
-                mode: Clutter.AnimationMode.EASE_OUT_BOUNCE,
-            }),
+    // Запуск
+    pulse() {
+        if (this._running)
+            return;
+        this._dot.remove_all_transitions();
+        this._dot.opacity = 100;
+        this._dot.ease({
+            opacity: 255,
+            duration: 400,
+            mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+            autoReverse: true,
+            repeatCount: 15,
+            onStopped: finished => {
+                if (finished && !this._running)
+                    this._dot.ease({opacity: 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            },
         });
     }
 
-    // Куда «улетает» окно при сворачивании.
+    // Куда «улетает» окно при сворачивании
     _queueIconGeometry() {
         if (this._geometryId)
             return;
@@ -485,6 +487,7 @@ class ShelfIcon extends St.Button {
 
     popupMenu() {
         this._shelfApps.tooltip.cancel(this);
+        this._shelfApps.previews.hide(true);
         const side = MENU_SIDE[this._shelfApps.shelf.position];
         if (this._menu && this._menuSide !== side) {
             this._menu.destroy();
@@ -498,7 +501,6 @@ class ShelfIcon extends St.Button {
             });
             this._menu.setApp(this.app);
             this._menu.actor.add_style_class_name('hypede-shelf-menu');
-            // «Маленькое окно» из HyperOS: приложение в плавающем окне в углу.
             this._menu.addAction(_('Open in a floating window'), () => openFloating(this.app));
             this._menu.connect('open-state-changed', (_m, open) => {
                 if (open)
@@ -518,7 +520,7 @@ class ShelfIcon extends St.Button {
         return this._menu?.isOpen ?? false;
     }
 
-    // Плавно исчезнуть и только потом удалиться.
+    // Плавно исчезнуть и только потом удалиться
     vanish() {
         this.reactive = false;
         this._shelfApps.tooltip.cancel(this);
@@ -536,6 +538,9 @@ class ShelfIcon extends St.Button {
     }
 
     _onDestroy() {
+        for (const alias of this._aliases)
+            alias.disconnectObject(this);
+        this._aliases = [];
         if (this._geometryId)
             GLib.source_remove(this._geometryId);
         this._geometryId = 0;
@@ -544,9 +549,7 @@ class ShelfIcon extends St.Button {
     }
 });
 
-// ---------------------------------------------------------------------------
-// Ряд значков: закреплённые (избранное) и запущенные.
-// ---------------------------------------------------------------------------
+// Ряд значков
 
 const ShelfApps = GObject.registerClass(
 class ShelfApps extends St.BoxLayout {
@@ -567,6 +570,7 @@ class ShelfApps extends St.BoxLayout {
         this._delegate = this;
 
         this.tooltip = new Tooltip(shelf);
+        this.previews = new WindowPreviews(this);
         this.menuManager = new PopupMenu.PopupMenuManager(this);
 
         this._favorites.connectObject('changed', () => this._queueRebuild(), this);
@@ -589,6 +593,7 @@ class ShelfApps extends St.BoxLayout {
             if (this._rebuildId)
                 GLib.source_remove(this._rebuildId);
             this.tooltip.destroy();
+            this.previews.destroy();
         });
 
         this._rebuild(false);
@@ -633,12 +638,19 @@ class ShelfApps extends St.BoxLayout {
         const favorites = showPinned ? this._favorites.getFavorites() : [];
         const favoriteIds = new Set(favorites.map(app => app.get_id()));
 
-        // Запущенные приложения храним объектами, а не id: у окон без
-        // .desktop-файла GNOME создаёт временное приложение («window:N»),
-        // которое через lookup_app уже не найти.
         const running = new Map(this._appSystem.get_running()
             .filter(app => app.get_windows().some(w => !w.skip_taskbar))
             .map(app => [app.get_id(), app]));
+        const aliases = new Map();
+        for (const [id, app] of [...running]) {
+            const entry = appImageEntry(app);
+            if (!entry)
+                continue;
+            running.delete(id);
+            if (!running.has(entry.get_id()))
+                running.set(entry.get_id(), entry);
+            aliases.set(entry.get_id(), [...aliases.get(entry.get_id()) ?? [], app]);
+        }
         this._runningOrder = this._runningOrder.filter(id => running.has(id));
         for (const id of running.keys()) {
             if (!this._runningOrder.includes(id))
@@ -655,14 +667,19 @@ class ShelfApps extends St.BoxLayout {
         apps.filter(Boolean).forEach((app, index) => {
             const id = app.get_id();
             let icon = this._icons.get(id);
+            if (icon && icon.app !== app) {
+                const fresh = new ShelfIcon(app, this);
+                this.insert_child_above(fresh, icon);
+                icon.destroy();
+                icon = fresh;
+            }
             if (!icon) {
                 icon = new ShelfIcon(app, this);
                 this.insert_child_at_index(icon, index);
                 if (animate) {
-                    // Новый значок «вырастает» на своём месте.
                     icon.set_pivot_point(0.5, 0.5);
                     icon.opacity = 0;
-                    icon.scale_x = icon.scale_y = 0.4;
+                    icon.scale_x = icon.scale_y = 0.8;
                     icon.ease({
                         opacity: 255,
                         duration: 200,
@@ -671,13 +688,14 @@ class ShelfApps extends St.BoxLayout {
                     icon.ease({
                         scale_x: 1,
                         scale_y: 1,
-                        duration: 260,
-                        mode: Clutter.AnimationMode.EASE_OUT_BACK,
+                        duration: 200,
+                        mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
                     });
                 }
-            } else {
+            } else if (this.get_child_at_index(index) !== icon) {
                 this.set_child_at_index(icon, index);
             }
+            icon.setAliases(aliases.get(id) ?? []);
             icons.set(id, icon);
         });
 
@@ -692,7 +710,7 @@ class ShelfApps extends St.BoxLayout {
         this._icons = icons;
     }
 
-    // ---------- Перетаскивание: порядок закреплённых ----------
+    // Перетаскивание
 
     dragBegin(icon) {
         this._dragIcon = icon;
@@ -704,7 +722,6 @@ class ShelfApps extends St.BoxLayout {
         if (this._dragIcon)
             this._dragIcon.opacity = 255;
         this._dragIcon = null;
-        // Если значок бросили мимо, порядок вернётся к сохранённому.
         this._queueRebuild();
     }
 
@@ -739,7 +756,6 @@ class ShelfApps extends St.BoxLayout {
         const id = app.get_id();
         const favorites = this._favorites.getFavoriteMap();
         const children = this.get_children();
-        // Позиция среди закреплённых — число закреплённых значков перед местом сброса.
         let index = source instanceof ShelfIcon && source.get_parent() === this
             ? children.indexOf(source)
             : this._indexAt(x, y);
@@ -755,10 +771,6 @@ class ShelfApps extends St.BoxLayout {
         return true;
     }
 });
-
-// ---------------------------------------------------------------------------
-// На экране блокировки: «Выключить» и «Перезагрузить», как в Chrome OS.
-// ---------------------------------------------------------------------------
 
 const LockActions = GObject.registerClass(
 class LockActions extends St.BoxLayout {
@@ -804,9 +816,7 @@ class LockActions extends St.BoxLayout {
 
 });
 
-// ---------------------------------------------------------------------------
-// Сама полка.
-// ---------------------------------------------------------------------------
+// Сама полка
 
 export class Shelf {
     constructor(settings, launcher) {
@@ -819,8 +829,6 @@ export class Shelf {
         this._hidden = false;
         this.position = settings.get_string('shelf-position');
 
-        // Контейнер полки. Имя «panel» — чтобы на индикаторы действовали
-        // стили панели GNOME (#panel .panel-button и т. д.).
         this._layout = new ShelfLayoutManager();
         this.actor = new St.Widget({
             name: 'panel',
@@ -832,7 +840,6 @@ export class Shelf {
         });
         this.actor._delegate = this;
 
-        // Ячейки панели GNOME переезжают на полку.
         this._startBox = this._panel._leftBox;
         this._centerBox = this._panel._centerBox;
         this._endBox = this._panel._rightBox;
@@ -857,16 +864,12 @@ export class Shelf {
         this._panel.hide();
         this._panelBox.add_child(this.actor);
 
-        // Клавиатурная навигация по полке (Ctrl+Alt+Tab).
         Main.ctrlAltTabManager.addGroup(this.actor, _('Shelf'), 'focus-top-bar-symbolic',
             {sortGroup: 0});
 
-        // Размытые обои под полкой — отдельный слой прямо под ней.
         this._backdrop = new Backdrop();
         this._backdrop.hide();
         Main.layoutManager.uiGroup.insert_child_below(this._backdrop, this._panelBox);
-        // Положение — перед ближайшей перерисовкой: двигать актёров посреди
-        // раскладки Clutter не любит.
         const follow = () => {
             if (this._backdropLater)
                 return;
@@ -876,19 +879,17 @@ export class Shelf {
                 return GLib.SOURCE_REMOVE;
             });
         };
-        this.actor.connectObject('notify::allocation', follow, 'notify::mapped', follow, 'style-changed', follow, this);
+        this.actor.connectObject('notify::allocation', follow, 'notify::mapped', follow, 'style-changed', follow,
+            'notify::translation-x', follow, 'notify::translation-y', follow, this);
         this._panelBox.connectObject('notify::allocation', follow, 'notify::translation-x', follow,
             'notify::translation-y', follow, 'notify::opacity', follow, this);
 
-        // Геометрию полки задаёт HypeDE: GNOME после каждого пересчёта ставит
-        // панель наверх во всю ширину — возвращаем по-своему.
         const shelf = this;
         this._injections.overrideMethod(Main.layoutManager, '_updateBoxes',
             original => function (...args) {
                 original.apply(this, args);
                 shelf._reposition();
             });
-        // Барьер у правого края нужен только верхней панели GNOME.
         this._injections.overrideMethod(Main.layoutManager, '_updatePanelBarrier',
             original => function (...args) {
                 if (shelf.position === 'top')
@@ -900,7 +901,6 @@ export class Shelf {
             'notify::width', () => this._reposition(),
             this);
 
-        // Меню индикаторов открываются в сторону от края.
         this._injections.overrideMethod(this._panel, '_onMenuSet',
             original => function (indicator) {
                 original.call(this, indicator);
@@ -912,6 +912,7 @@ export class Shelf {
             'changed::shelf-alignment', () => this._syncAlignment(),
             'changed::shelf-style', () => this._syncStyle(),
             'changed::shelf-blur', () => this._syncStyle(),
+            'changed::liquid-glass', () => this._syncStyle(),
             'changed::lite-mode', () => this._syncStyle(),
             'changed::shelf-running-indicator', () => this._syncStyle(),
             'changed::show-date', () => this._syncDate(),
@@ -921,7 +922,6 @@ export class Shelf {
         St.ThemeContext.get_for_stage(global.stage).connectObject(
             'notify::scale-factor', () => this._syncSize(), this);
 
-        // Трей
         this._interfaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._interfaceSettings.connectObject(
             'changed::clock-format', () => this._updateTime(),
@@ -938,7 +938,12 @@ export class Shelf {
         this._syncSessionMode();
         this._syncAutohide();
 
-        // Появление полки при входе: выезжает от края.
+        this._maxTag = {};
+        this._connectWindowEvents(() => this._queueMaximized(), this._maxTag);
+        Main.overview.connectObject('showing', () => this._queueMaximized(),
+            'hidden', () => this._queueMaximized(), this._maxTag);
+        this._syncMaximized();
+
         if (Main.layoutManager._startingUp) {
             Main.layoutManager.connectObject('startup-complete', () => this.slideIn(), this);
         }
@@ -948,7 +953,7 @@ export class Shelf {
         return this.position === 'left' || this.position === 'right';
     }
 
-    // ---------- Геометрия ----------
+    // Геометрия
 
     _syncPosition() {
         this.position = this.settings.get_string('shelf-position');
@@ -982,7 +987,7 @@ export class Shelf {
         this.emitChanged();
     }
 
-    // Толщина полки (в логических пикселях из настроек).
+    // Толщина полки
     _syncSize() {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const size = this.settings.get_int('shelf-size') * scale;
@@ -1029,7 +1034,7 @@ export class Shelf {
             this.actor.remove_style_class_name(`indicator-${kind}`);
         this.actor.add_style_class_name(`indicator-${this.settings.get_string('shelf-running-indicator')}`);
 
-        this._blurOn = this.settings.get_boolean('shelf-blur') && !this.settings.get_boolean('lite-mode');
+        this._blurOn = blurOn(this.settings, 'shelf-blur');
         this._syncBackdrop();
     }
 
@@ -1037,8 +1042,7 @@ export class Shelf {
         const b = this._backdrop;
         if (!b || !this.actor)
             return;
-        // На экране блокировки полка прозрачная, а подложка лежала бы поверх него.
-        b.visible = !!this._blurOn && this.actor.mapped && !Main.sessionMode.isLocked;
+        b.visible = !!this._blurOn && !this._maximized && this.actor.mapped && !Main.sessionMode.isLocked;
         if (!b.visible)
             return;
         const [x, y] = this.actor.get_transformed_position();
@@ -1046,6 +1050,14 @@ export class Shelf {
         b.set_position(Math.round(x), Math.round(y));
         b.set_size(Math.round(w), Math.round(h));
         b.opacity = this._panelBox.opacity;
+        const box = this.actor.get_allocation_box();
+        if ((Math.abs(w - box.get_width()) > 1 || Math.abs(h - box.get_height()) > 1) && !this._resyncId) {
+            this._resyncId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
+                this._resyncId = 0;
+                this._syncBackdrop();
+                return GLib.SOURCE_REMOVE;
+            });
+        }
         let radius = 0;
         try {
             radius = this.actor.get_theme_node().get_border_radius(St.Corner.TOPLEFT);
@@ -1054,7 +1066,7 @@ export class Shelf {
         b.sync();
     }
 
-    // Уведомление для лаунчера и уведомлений: полка переехала.
+    // Уведомление для лаунчера и уведомлений
     emitChanged() {
         this._launcher?.onShelfChanged?.(this);
         for (const callback of this._changedCallbacks ?? [])
@@ -1071,11 +1083,12 @@ export class Shelf {
         this.actor.translation_y = dy;
         this.actor.opacity = 0;
         this.actor.ease({
+            opacity: 255,
             translation_x: 0,
             translation_y: 0,
-            opacity: 255,
-            duration: 450,
+            duration: 250,
             mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+            onStopped: () => this._syncBackdrop(),
         });
     }
 
@@ -1086,12 +1099,11 @@ export class Shelf {
         }[this.position];
     }
 
-    // ---------- Режимы сеанса: экран блокировки ----------
+    // Режимы сеанса
 
     _onSessionModeUpdated() {
         this._arrangeTray();
         this._syncSessionMode();
-        // Режим сеанса сбрасывает стороны меню индикаторов.
         const side = MENU_SIDE[this.position];
         for (const indicator of Object.values(this._panel.statusArea))
             _setMenuSide(indicator, side);
@@ -1113,13 +1125,11 @@ export class Shelf {
         this._syncBackdrop();
     }
 
-    // ---------- Трей ----------
+    // Трей
 
     _arrangeTray() {
         const {statusArea} = this._panel;
 
-        // В обычном сеансе GNOME (расширение включено вручную) переносим
-        // кнопку «Обзор» и дату сами; в сеансе HypeDE это делает режим.
         statusArea.activities?.container.hide();
         const dateMenu = statusArea.dateMenu;
         const quickSettings = statusArea.quickSettings;
@@ -1148,8 +1158,12 @@ export class Shelf {
                 y_align: Clutter.ActorAlign.CENTER,
                 x_align: Clutter.ActorAlign.CENTER,
             });
-            this._timeLabel.clutter_text.line_alignment = 1; // PANGO_ALIGN_CENTER
+            this._timeLabel.clutter_text.line_alignment = 1;
             quickSettings._indicators.add_child(this._timeLabel);
+            quickSettings._indicators.connectObject('child-added', (box, child) => {
+                if (child !== this._timeLabel && this._timeLabel?.get_parent() === box)
+                    box.set_child_above_sibling(this._timeLabel, null);
+            }, this);
         }
 
         this._syncTrayOrientation();
@@ -1190,7 +1204,6 @@ export class Shelf {
             const hours = now.format(twelveHour ? '%l' : '%H').trim();
             const minutes = now.format('%M');
             const secs = now.format('%S');
-            // На вертикальной полке часы и минуты — друг под другом.
             this._timeLabel.text = this.vertical
                 ? [hours, minutes, ...(seconds ? [secs] : [])].join('\n')
                 : [hours, minutes, ...(seconds ? [secs] : [])].join(':');
@@ -1208,12 +1221,11 @@ export class Shelf {
         }
     }
 
-    // Кнопка шестерёнки в быстрых настройках открывает «Настройки» HypeDE.
+    // Кнопка шестерёнки в быстрых настройках открывает «Настройки» HypeDE
     _redirectSettingsButton(attempt = 0) {
         const quickSettings = this._panel.statusArea.quickSettings;
         const systemItem = quickSettings?._system?._systemItem;
         if (!systemItem) {
-            // Индикаторы быстрых настроек создаются асинхронно.
             if (attempt < 50) {
                 this._redirectId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
                     this._redirectId = 0;
@@ -1253,7 +1265,7 @@ export class Shelf {
         this._settingsItem = null;
     }
 
-    // ---------- Автоскрытие ----------
+    // Автоскрытие
 
     _syncAutohide() {
         const enabled = this.settings.get_boolean('shelf-autohide');
@@ -1261,7 +1273,6 @@ export class Shelf {
             return;
         this._autohide = enabled;
 
-        // Скрываемая полка не должна отнимать место у развёрнутых окон.
         Main.layoutManager.untrackChrome(this._panelBox);
         Main.layoutManager.trackChrome(this._panelBox, {
             affectsStruts: !enabled,
@@ -1270,15 +1281,21 @@ export class Shelf {
 
         if (enabled) {
             this._hotEdge = new St.Widget({reactive: true, name: 'hypedeShelfHotEdge'});
-            this._hotEdge.connect('enter-event', () => this._setHidden(false));
+            this._hotEdge.connect('enter-event', () => this.reveal());
             Main.layoutManager.addTopChrome(this._hotEdge);
             this._updateHotEdge();
-            this.actor.track_hover = true;
-            this._autohideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT,
-                AUTOHIDE_CHECK_INTERVAL, () => {
-                    this._checkAutohide();
-                    return GLib.SOURCE_CONTINUE;
-                });
+            this._autohideTag = {};
+            const check = () => this._queueAutohideCheck();
+            this.actor.connectObject('leave-event', check, 'enter-event', () => this._cancelAutohideCheck(),
+                this._autohideTag);
+            global.stage.connectObject('notify::key-focus', check, this._autohideTag);
+            Main.overview.connectObject('hidden', check, this._autohideTag);
+            this._connectWindowEvents(check, this._autohideTag);
+            global.backend?.get_dnd?.()?.connectObject('dnd-position-change', (_dnd, x, y) => {
+                if (this._hidden && this._pointerAtEdge(x, y))
+                    this.reveal();
+            }, this._autohideTag);
+            this._queueAutohideCheck();
         } else {
             this._stopAutohide();
             this._setHidden(false);
@@ -1289,53 +1306,145 @@ export class Shelf {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!this._hotEdge || !monitor)
             return;
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const edge = AUTOHIDE_EDGE * scale;
         switch (this.position) {
         case 'top':
             this._hotEdge.set_position(monitor.x, monitor.y);
-            this._hotEdge.set_size(monitor.width, 1);
+            this._hotEdge.set_size(monitor.width, edge);
             break;
         case 'left':
             this._hotEdge.set_position(monitor.x, monitor.y);
-            this._hotEdge.set_size(1, monitor.height);
+            this._hotEdge.set_size(edge, monitor.height);
             break;
         case 'right':
-            this._hotEdge.set_position(monitor.x + monitor.width - 1, monitor.y);
-            this._hotEdge.set_size(1, monitor.height);
+            this._hotEdge.set_position(monitor.x + monitor.width - edge, monitor.y);
+            this._hotEdge.set_size(edge, monitor.height);
             break;
         default:
-            this._hotEdge.set_position(monitor.x, monitor.y + monitor.height - 1);
-            this._hotEdge.set_size(monitor.width, 1);
+            this._hotEdge.set_position(monitor.x, monitor.y + monitor.height - edge);
+            this._hotEdge.set_size(monitor.width, edge);
         }
+        this._hotEdge.visible = this._hidden;
     }
 
     _stopAutohide() {
-        if (this._autohideId) {
-            GLib.source_remove(this._autohideId);
-            this._autohideId = 0;
-        }
+        this._cancelAutohideCheck();
+        for (const source of [this.actor, global.stage, Main.overview,
+            global.display, global.window_manager, global.workspace_manager, global.backend?.get_dnd?.()])
+            source?.disconnectObject?.(this._autohideTag);
+        this._autohideTag = null;
         this._hotEdge?.destroy();
         this._hotEdge = null;
     }
 
-    _shouldStayVisible() {
-        if (this.actor.hover || Main.overview.visible || Main.sessionMode.isLocked)
+    // Показать скрытую полку
+    reveal() {
+        if (!this._autohide)
+            return;
+        this._cancelAutohideCheck();
+        this._setHidden(false);
+    }
+
+    // События окон, от которых зависит вид полки
+    _connectWindowEvents(callback, owner) {
+        global.window_manager.connectObject(
+            'map', callback, 'destroy', callback, 'minimize', callback,
+            'unminimize', callback, 'size-changed', callback, owner);
+        global.display.connectObject('restacked', callback, 'grab-op-end', callback, owner);
+        global.workspace_manager.connectObject('active-workspace-changed', callback, owner);
+    }
+
+    _queueAutohideCheck() {
+        this._cancelAutohideCheck();
+        this._autohideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, AUTOHIDE_HIDE_DELAY, () => {
+            this._autohideId = 0;
+            this._checkAutohide();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _cancelAutohideCheck() {
+        if (this._autohideId)
+            GLib.source_remove(this._autohideId);
+        this._autohideId = 0;
+    }
+
+    _queueMaximized() {
+        this._maxLater ||= global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this._maxLater = 0;
+            this._syncMaximized();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _syncMaximized() {
+        const monitor = Main.layoutManager.primaryMonitor;
+        const workspace = global.workspace_manager.get_active_workspace();
+        const maximized = !!monitor && !Main.overview.visible && workspace.list_windows().some(w =>
+            w.get_monitor() === monitor.index && w.showing_on_its_workspace() &&
+            w.maximized_horizontally && w.maximized_vertically);
+        if (maximized === this._maximized)
+            return;
+        this._maximized = maximized;
+        if (maximized)
+            this.actor.add_style_class_name('maximized');
+        else
+            this.actor.remove_style_class_name('maximized');
+        this._syncBackdrop();
+    }
+
+    // Указатель у края экрана, где живёт полка
+    _pointerAtEdge(x, y) {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return false;
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const edge = AUTOHIDE_EDGE * scale;
+        const inX = x >= monitor.x && x < monitor.x + monitor.width;
+        const inY = y >= monitor.y && y < monitor.y + monitor.height;
+        switch (this.position) {
+        case 'top': return inX && y >= monitor.y && y < monitor.y + edge;
+        case 'left': return inY && x >= monitor.x && x < monitor.x + edge;
+        case 'right': return inY && x >= monitor.x + monitor.width - edge && x < monitor.x + monitor.width;
+        default: return inX && y >= monitor.y + monitor.height - edge && y < monitor.y + monitor.height;
+        }
+    }
+
+    // Указатель над полкой
+    _pointerOverShelf(x, y) {
+        const box = this._panelBox;
+        return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+    }
+
+    _hasKeyFocus() {
+        const focus = global.stage.key_focus;
+        return !!focus && this.actor.contains(focus);
+    }
+
+    // Что-то держит полку открытой независимо от указателя
+    _mustStayVisible() {
+        if (Main.overview.visible || Main.sessionMode.isLocked)
             return true;
         if (this._panel.menuManager.activeMenu || this.apps.anyMenuOpen)
             return true;
-        if (this._launcher.isOpen)
+        if (this._launcher.isOpen || this._hasKeyFocus())
             return true;
+        return !this._windowOverlaps();
+    }
 
-        // Прячемся, только если какое-нибудь окно заходит на полку.
+    // Прячемся, только
+    _windowOverlaps() {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
-            return true;
+            return false;
         const box = this._panelBox;
         const shelfRect = new Mtk.Rectangle({
             x: Math.round(box.x), y: Math.round(box.y),
             width: Math.round(box.width), height: Math.round(box.height),
         });
         const workspace = global.workspace_manager.get_active_workspace();
-        return !workspace.list_windows().some(w =>
+        return workspace.list_windows().some(w =>
             w.get_monitor() === monitor.index &&
             w.showing_on_its_workspace() &&
             w.get_window_type() === Meta.WindowType.NORMAL &&
@@ -1343,13 +1452,22 @@ export class Shelf {
     }
 
     _checkAutohide() {
-        this._setHidden(!this._shouldStayVisible());
+        const [x, y] = global.get_pointer();
+        if (this._hidden) {
+            if (this._pointerAtEdge(x, y) || this._mustStayVisible())
+                this.reveal();
+            return;
+        }
+        if (!this._mustStayVisible() && !this._pointerOverShelf(x, y))
+            this._setHidden(true);
     }
 
     _setHidden(hidden) {
         if (hidden === this._hidden)
             return;
         this._hidden = hidden;
+        if (this._hotEdge)
+            this._hotEdge.visible = hidden;
         const [dx, dy] = hidden ? this._offscreenOffset() : [0, 0];
         this._panelBox.ease({
             translation_x: dx,
@@ -1361,6 +1479,11 @@ export class Shelf {
 
     destroy() {
         this.settings.disconnectObject(this);
+        for (const source of [global.display, global.window_manager, global.workspace_manager, Main.overview])
+            source.disconnectObject(this._maxTag);
+        if (this._maxLater)
+            global.compositor.get_laters().remove(this._maxLater);
+        this._maxLater = 0;
         St.ThemeContext.get_for_stage(global.stage).disconnectObject(this);
         Main.sessionMode.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
@@ -1384,6 +1507,7 @@ export class Shelf {
 
         this._restoreSettingsButton();
 
+        this._panel.statusArea.quickSettings?._indicators.disconnectObject(this);
         this._timeLabel?.destroy();
         this._timeLabel = null;
         if (this._dateLabel) {
@@ -1395,7 +1519,6 @@ export class Shelf {
         }
         this._panel.statusArea.quickSettings?.remove_style_class_name('hypede-tray-status');
 
-        // Ячейки — обратно в панель GNOME, в исходном порядке и виде.
         for (const box of [this._startBox, this._centerBox, this._endBox]) {
             box.get_parent()?.remove_child(box);
             box.orientation = Clutter.Orientation.HORIZONTAL;
@@ -1409,6 +1532,8 @@ export class Shelf {
         this._panelBox.disconnectObject(this);
         if (this._backdropLater)
             global.compositor.get_laters().remove(this._backdropLater);
+        if (this._resyncId)
+            GLib.source_remove(this._resyncId);
         this._backdrop.destroy();
         this._backdrop = null;
         this.actor.destroy();
@@ -1419,7 +1544,6 @@ export class Shelf {
         for (const indicator of Object.values(this._panel.statusArea))
             _setMenuSide(indicator, St.Side.TOP);
 
-        // Вернуть панель наверх и индикаторы — по местам, как велит режим.
         Main.layoutManager._updateBoxes();
         Main.layoutManager._updatePanelBarrier();
         this._panelBox.set_size(-1, -1);

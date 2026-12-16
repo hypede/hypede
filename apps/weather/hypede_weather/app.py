@@ -1,11 +1,4 @@
-"""«Погода» HypeDE: сейчас, по часам на сутки и на неделю.
-
-Прогноз и поиск городов — Open-Meteo (без ключей и регистрации). Города и
-единицы хранятся в dev.hypede.weather — оттуда же их берёт виджет погоды
-на рабочем столе.
-
-    hypede-weather
-"""
+"""«Погода» HypeDE."""
 
 from __future__ import annotations
 
@@ -29,6 +22,7 @@ gi.require_version("Soup", "3.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Soup  # noqa: E402
 
 from . import __version__  # noqa: E402
+from .shapes import ShapeLoader  # noqa: E402
 
 APP_ID = "dev.hypede.Weather"
 SCHEMA = "dev.hypede.weather"
@@ -45,7 +39,7 @@ FORECAST = "https://api.open-meteo.com/v1/forecast"
 GEOCODING = "https://geocoding-api.open-meteo.com/v1/search"
 REFRESH_SECONDS = 30 * 60
 
-# Коды погоды WMO → (описание, значок днём, значок ночью).
+# Коды погоды WMO →
 CODES = {
     0: (N_("Clear sky"), "weather-clear", "weather-clear-night"),
     1: (N_("Mostly clear"), "weather-few-clouds", "weather-few-clouds-night"),
@@ -231,6 +225,11 @@ class Window(Adw.ApplicationWindow):
         super().__init__(application=app, title=_("Weather"), default_width=860, default_height=640)
         self.settings = Gio.Settings(schema_id=SCHEMA)
         self.weather = Weather()
+        self.add_css_class("hypede-weather")
+        style = Adw.StyleManager.get_default()
+        sync_dark = lambda *_: (self.add_css_class if style.get_dark() else self.remove_css_class)("hypede-dark")
+        style.connect("notify::dark", sync_dark)
+        sync_dark()
 
         view = Adw.ToolbarView()
         header = Adw.HeaderBar()
@@ -251,7 +250,7 @@ class Window(Adw.ApplicationWindow):
         self.stack.add_named(Adw.StatusPage(icon_name="find-location-symbolic", title=_("Where are you?"),
                                             description=_("Choose a city to see its weather here "
                                                           "and in the desktop widget."), child=add), "empty")
-        self.stack.add_named(Adw.Spinner(), "loading")
+        self.stack.add_named(ShapeLoader(56, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER), "loading")
         retry = Gtk.Button(label=_("Try again"), halign=Gtk.Align.CENTER, css_classes=["pill"])
         retry.connect("clicked", lambda *_: self.load())
         self.stack.add_named(Adw.StatusPage(icon_name="network-offline-symbolic", title=_("No connection"),
@@ -268,7 +267,7 @@ class Window(Adw.ApplicationWindow):
         GLib.timeout_add_seconds(REFRESH_SECONDS, lambda: self.load() or GLib.SOURCE_CONTINUE)
         self.load()
 
-    # --- города -----------------------------------------------------------
+    # Города
 
     def places(self) -> list[dict]:
         result = []
@@ -288,7 +287,7 @@ class Window(Adw.ApplicationWindow):
     def _toggle_unit(self, *_args):
         self.settings.set_string("unit", "f" if self.settings.get_string("unit") == "c" else "c")
 
-    # --- прогноз ----------------------------------------------------------
+    # Прогноз
 
     def load(self):
         unit = self.settings.get_string("unit")
@@ -312,9 +311,8 @@ class Window(Adw.ApplicationWindow):
         now = data["current"]
         text, icon = condition(now["weather_code"], bool(now.get("is_day", 1)))
 
-        # Сейчас: большая температура и значок.
-        hero = Gtk.Box(spacing=24, halign=Gtk.Align.CENTER, margin_top=12)
-        hero.append(Gtk.Image(icon_name=icon, pixel_size=96, css_classes=["dim-label"]))
+        hero = Gtk.Box(spacing=24, css_classes=["hypede-weather-hero"])
+        hero.append(Gtk.Image(icon_name=icon, pixel_size=96, css_classes=["hypede-weather-icon"]))
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
         texts.append(Gtk.Label(label=f"{round(now['temperature_2m'])}°", xalign=0,
                                css_classes=["hypede-weather-temp"]))
@@ -341,8 +339,7 @@ class Window(Adw.ApplicationWindow):
             grid.append(card)
         self.page.append(grid)
 
-        # По часам: ближайшие сутки с текущего часа.
-        self.page.append(Gtk.Label(label=_("Next 24 hours"), xalign=0, css_classes=["heading"]))
+        self.page.append(Gtk.Label(label=_("Next 24 hours"), xalign=0, css_classes=["heading", "hypede-weather-section"]))
         hourly = data["hourly"]
         start = next((i for i, t in enumerate(hourly["time"]) if t >= now["time"][:13]), 0)
         hours = Gtk.Box(spacing=6)
@@ -359,8 +356,7 @@ class Window(Adw.ApplicationWindow):
         self.page.append(Gtk.ScrolledWindow(child=hours, vscrollbar_policy=Gtk.PolicyType.NEVER,
                                             css_classes=["undershoot-left"]))
 
-        # Неделя.
-        self.page.append(Gtk.Label(label=_("7 days"), xalign=0, css_classes=["heading"]))
+        self.page.append(Gtk.Label(label=_("7 days"), xalign=0, css_classes=["heading", "hypede-weather-section"]))
         days = Gtk.ListBox(css_classes=["boxed-list"], selection_mode=Gtk.SelectionMode.NONE)
         low_all, high_all = min(daily["temperature_2m_min"]), max(daily["temperature_2m_max"])
         for i, date in enumerate(daily["time"]):
@@ -383,6 +379,27 @@ class Window(Adw.ApplicationWindow):
 
 
 CSS = """
+/* Chrome OS (Material 3): окно с оттенком акцента, светлые карточки,
+   «сейчас» — крупная тональная карточка. */
+window.hypede-weather {
+  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 14%, white);
+  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 3.5%, white);
+  --hypede-hero-bg: color-mix(in srgb, var(--accent-bg-color) 26%, white);
+  background-color: var(--hypede-window-bg);
+}
+window.hypede-weather.hypede-dark {
+  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 5%, #131416);
+  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 10%, #25262a);
+  --hypede-hero-bg: color-mix(in srgb, var(--accent-bg-color) 30%, #25262a);
+}
+window.hypede-weather headerbar { background: none; box-shadow: none; }
+window.hypede-weather .card, window.hypede-weather .boxed-list {
+  background-color: var(--hypede-card-bg); box-shadow: none; border-radius: 20px;
+}
+window.hypede-weather .boxed-list > row { background: none; }
+window.hypede-weather .hypede-weather-section { color: var(--accent-color); }
+.hypede-weather-hero { background-color: var(--hypede-hero-bg); border-radius: 28px; padding: 24px 32px; }
+.hypede-weather-icon { color: var(--accent-color); }
 .hypede-weather-temp { font-size: 64px; font-weight: 300; }
 .hypede-weather-fact { padding: 12px; }
 .hypede-weather-hour { padding: 10px 12px; min-width: 52px; }

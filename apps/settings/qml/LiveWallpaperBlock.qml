@@ -3,7 +3,7 @@ import QtQuick.Dialogs
 import QtQuick.Effects
 import HypeSettings
 
-// Живые обои: встроенные (шейдеры оболочки) или своё видео / GIF.
+// Живые обои
 Item {
     id: block
     readonly property var shell: GSettingsHub.schema("dev.hypede.shell")

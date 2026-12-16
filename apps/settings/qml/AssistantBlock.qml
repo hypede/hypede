@@ -1,12 +1,7 @@
 import QtQuick
 import HypeSettings
 
-// ИИ-помощник: включение, выбор провайдера и вход в учётную запись.
-//
-// Помощник открывает сайт провайдера во встроенном браузере (приложение
-// hypede-assistant), поэтому ключи API не нужны — вход в свою учётную запись
-// прямо на сайте. После выбора провайдера сразу открывается его страница
-// входа.
+// ИИ-помощник
 Item {
     id: block
     readonly property var settings: GSettingsHub.schema("dev.hypede.assistant")
@@ -15,7 +10,7 @@ Item {
     readonly property bool isOn: settings.revision >= 0 && settings.value("enabled") === true
     readonly property string provider: settings.revision >= 0 ? settings.value("provider") : "claude"
 
-    // Те же провайдеры, что в apps/assistant/hypede_assistant/providers.py.
+    // Те же провайдеры, что в apps/assistant/hypede_assistant/providers.py
     readonly property var providers: [
         { id: "claude", name: "Claude", maker: "Anthropic", color: "#d97757" },
         { id: "gemini", name: "Gemini", maker: "Google", color: "#4285f4" },
@@ -62,7 +57,7 @@ Item {
             }
         }
 
-        // Выбор провайдера: шесть карточек в две-три колонки.
+        // Выбор провайдера
         Item {
             visible: block.isOn
             width: parent.width
@@ -134,14 +129,11 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 const changed = card.modelData.id !== block.provider
-                                // Локальный ИИ ставит и запускает тур hypede-welcome
-                                // (страница «ИИ»): там видно ход загрузки модели.
                                 if (card.modelData.id === "local") {
                                     System.run(["hypede-welcome", "--page", "ai"])
                                     return
                                 }
                                 block.settings.setValue("provider", card.modelData.id)
-                                // Новый провайдер — сразу его страница входа.
                                 if (changed)
                                     block.signIn()
                             }

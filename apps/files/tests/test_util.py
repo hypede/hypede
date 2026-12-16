@@ -105,3 +105,18 @@ class ProgramTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WindowsProgramTest(unittest.TestCase):
+    def test_detects_windows_programs(self):
+        from hypede_files.util import is_windows_program
+        self.assertTrue(is_windows_program("Setup.EXE", ""))
+        self.assertTrue(is_windows_program("tool.msi", ""))
+        self.assertTrue(is_windows_program("run", "application/x-ms-dos-executable"))
+        self.assertFalse(is_windows_program("notes.txt", "text/plain"))
+
+    def test_wine_command(self):
+        from hypede_files.util import wine_command
+        self.assertEqual(wine_command("wine", "/a/b.exe"), ["wine", "/a/b.exe"])
+        self.assertEqual(wine_command("wine", "/a/b.MSI"), ["wine", "msiexec", "/i", "/a/b.MSI"])
+        self.assertEqual(wine_command("wine", "/a/run.bat"), ["wine", "cmd", "/c", "/a/run.bat"])

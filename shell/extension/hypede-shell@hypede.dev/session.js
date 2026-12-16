@@ -147,9 +147,7 @@ export class SessionKeeper {
         return out.sort((a, b) => a.seq - b.seq).map(({seq: _s, ...e}) => e);
     }
 
-    // Обычное сохранение — в фоне: запись с fsync на некоторых дисках и
-    // файловых системах занимает заметное время. Перед выходом из системы —
-    // сразу, чтобы успеть.
+    // Обычное сохранение — в фоне
     save(now = false) {
         if (!this._ready || this._frozen)
             return;

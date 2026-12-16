@@ -2,10 +2,7 @@ import QtQuick
 import QtQuick.Dialogs
 import HypeSettings
 
-// Конфигурация HypeDE. У сеанса HypeDE своя база настроек
-// (~/.config/dconf/hypede), отдельная от обычного GNOME. Здесь её можно
-// сохранить в файл, загрузить из файла, начать заново и ещё раз перенести
-// раскладки и прочее из GNOME.
+// Конфигурация HypeDE
 Item {
     id: block
     readonly property bool available: true
@@ -77,7 +74,7 @@ Item {
                 font.pixelSize: 13
             }
         }
-        // Подтверждение сброса — прямо в карточке.
+        // Подтверждение сброса — прямо в карточке
         Item {
             id: confirm
             visible: false

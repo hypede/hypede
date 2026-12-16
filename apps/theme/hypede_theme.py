@@ -1,38 +1,21 @@
-"""Темы HypeDE: применить, сохранить, импортировать и экспортировать.
-
-Тема — JSON-файл (расширение .json или .txt — всё равно). В нём только
-внешний вид: цвета, обои, полка, лаунчер, окна, экран блокировки, шрифты и
-значки. Чужая тема не может поменять ничего, кроме ключей из TABLE ниже, и
-значения проверяются по типам схемы.
-
-    hypede-theme list                 темы (JSON) — встроенные и свои
-    hypede-theme apply ID|ФАЙЛ        применить
-    hypede-theme save "Название"      сохранить текущий вид как свою тему
-    hypede-theme export ФАЙЛ [--name N] [--author A] [--no-embed]
-    hypede-theme import ФАЙЛ          добавить тему в свои (не применяя)
-    hypede-theme delete ID            удалить свою тему
-    hypede-theme current              текущий вид в формате темы
-    hypede-theme store                каталог тем с GitHub (JSON)
-    hypede-theme install РЕПОЗИТОРИЙ  установить тему из репозитория GitHub
-    hypede-theme check РЕПОЗИТОРИЙ    проверить репозиторий перед публикацией
-
-Обои, которых нет в системе, при экспорте встраиваются в файл (base64),
-поэтому тему можно просто переслать.
-"""
+"""Темы HypeDE."""
 
 import base64
+import contextlib
+import hashlib
 import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
-FORMAT = 1
+FORMAT = 2
 SHELL = "dev.hypede.shell"
 IFACE = "org.gnome.desktop.interface"
 BG = "org.gnome.desktop.background"
 
-# Группа в файле → [(имя в файле, схема, ключ), …]
+# Группа в файле → [ 
 TABLE = {
     "colors": [
         ("scheme", IFACE, "color-scheme"),
@@ -114,7 +97,7 @@ TABLE = {
     ],
 }
 
-# Ключи-адреса картинок и видео: их можно встроить в файл.
+# Ключи-адреса картинок и видео
 MEDIA_KEYS = {("wallpaper", "light"), ("wallpaper", "dark"), ("wallpaper", "live"),
               ("lockscreen", "wallpaper")}
 MEDIA_EXT = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif", ".mp4", ".webm", ".mkv", ".mov"}
@@ -125,12 +108,21 @@ MAX_EMBED = 64 * 1024 * 1024
 COLOR_KEYS = {"accent-custom", "shelf-color", "launcher-color", "lock-clock-color"}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
+# Пакет темы: звуки, значки и CSS оболочки
+SOUND_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}\.(oga|ogg|wav)$")
+ICON_NAME = re.compile(r"^(apps|places|mimetypes|status|devices|actions|categories|emblems)/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(svg|png)$")
+MAX_SOUND = 4 * 1024 * 1024
+MAX_PACK_FILES = 3000
+MAX_CSS = 256 * 1024
+
 
 def _data_home():
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 
 
 USER_DIR = _data_home() / "hypede/themes"
+# Ключи, которые задала последняя тема
+APPLIED = _data_home() / "hypede/theme-applied.json"
 
 
 def system_dirs():
@@ -168,7 +160,6 @@ def slug(name):
     return s or "theme"
 
 
-# ---------------------------------------------------------------------------
 # Чтение текущего вида
 
 def _to_json(variant):
@@ -196,7 +187,6 @@ def current(name="", author=""):
     return theme
 
 
-# ---------------------------------------------------------------------------
 # Проверка и применение
 
 class ThemeError(Exception):
@@ -235,10 +225,7 @@ def _variant_for(schema, key, value):
 
 
 def _safe_uri(value, strict=False):
-    """Обои — только локальные файлы, ресурсы GNOME и встроенные живые обои.
-
-    Чужой теме (магазин, импорт) можно брать файлы только из системных
-    каталогов и из папок тем, а не откуда угодно с диска."""
+    """Обои — только локальные файлы, ресурсы GNOME и встроенные живые обои."""
     if value == "" or value.startswith("resource:///") or re.fullmatch(r"hypede:[a-z-]+", value):
         return True
     if not value.startswith("file:///"):
@@ -257,7 +244,6 @@ def _safe_uri(value, strict=False):
         return True
     if strict:
         return False
-    # Своя тема: любой файл из домашней папки, кроме скрытых каталогов.
     home = Path.home().resolve()
     return real.is_relative_to(home) and not any(p.startswith(".") for p in real.relative_to(home).parts[:-1])
 
@@ -283,13 +269,7 @@ def parse(text, name):
     return data
 
 
-# ---------------------------------------------------------------------------
-# Проверка файлов из чужих тем. Тема — данные, но картинки и видео разбирают
-# системные библиотеки, и испорченный файл может бить по их уязвимостям.
-# Поэтому: сигнатура должна совпасть с расширением; картинки пересобираются
-# заново в отдельном процессе с лимитами памяти и времени (из файла остаются
-# только пиксели); SVG — без скриптов, внешних ссылок и сущностей; видео
-# проверяется разбором контейнера; если есть ClamAV — ещё и им.
+# Проверка файлов из чужих тем
 
 MAGIC = {
     ".png": [(0, b"\x89PNG\r\n\x1a\n")],
@@ -306,7 +286,7 @@ PIXBUF_FORMAT = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".gif": "gif", 
 MAX_PIXELS = 64_000_000
 MAX_SVG = 8 * 1024 * 1024
 
-# Отдельный процесс: падение или зависание декодера не трогает hypede-theme.
+# Отдельный процесс
 _REBUILD = r"""
 import resource, sys
 resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
@@ -338,7 +318,6 @@ else:
 def _limited(argv, timeout=30):
     import subprocess
     env = dict(os.environ)
-    # Декодеры (glycin, GStreamer) ищут свои модули в системных каталогах.
     env["XDG_DATA_DIRS"] = ":".join(filter(None, [env.get("XDG_DATA_DIRS"), "/usr/local/share", "/usr/share"]))
     try:
         return subprocess.run(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -428,6 +407,144 @@ def check_media(name, raw, max_side=0):
     return name, raw
 
 
+def check_sound(name, raw):
+    """Звук из темы: Ogg или WAV, не больше 4 МБ."""
+    if len(raw) > MAX_SOUND:
+        raise ThemeError(f"{name}: звук больше {MAX_SOUND >> 20} МБ")
+    ogg = raw[:4] == b"OggS"
+    wav = raw[:4] == b"RIFF" and raw[8:12] == b"WAVE"
+    if not (ogg if name.endswith((".oga", ".ogg")) else wav):
+        raise ThemeError(f"{name}: это не звук {Path(name).suffix}")
+    import shutil
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        src = Path(d) / ("in" + Path(name).suffix)
+        src.write_bytes(raw)
+        _clamscan(src)
+        discoverer = shutil.which("gst-discoverer-1.0")
+        if discoverer and _limited([discoverer, "-t", "10", src.as_uri()], timeout=20) != 0:
+            raise ThemeError(f"{name}: звук не прошёл проверку")
+    return raw
+
+
+def check_icon(name, raw):
+    if name.endswith(".svg"):
+        return _check_svg(raw)
+    return check_media(Path(name).name, raw, max_side=512)[1]
+
+
+def clean_css(text, files=None):
+    """CSS оболочки: без @import, картинки — только свои."""
+    if not isinstance(text, str) or len(text) > MAX_CSS:
+        raise ThemeError(f"CSS темы больше {MAX_CSS >> 10} КБ")
+    text = re.sub(r"@import[^;]*;?", "", text)
+
+    def url(m):
+        target = (files or {}).get(Path(m.group(1)[9:]).name) if m.group(1).startswith("embedded:") else None
+        return f'url("{target}")' if target else "none"
+    return re.sub(r"url\(\s*['\"]?([^'\")]*)['\"]?\s*\)", url, text)
+
+
+def _entries(theme, key, pattern):
+    """Файлы пакета key: {имя: base64} → [(имя, байты)]."""
+    files = theme.get(key) or {}
+    if not isinstance(files, dict):
+        raise ThemeError(f"поле {key} должно быть объектом")
+    if len(files) > MAX_PACK_FILES:
+        raise ThemeError(f"в {key} больше {MAX_PACK_FILES} файлов")
+    out = []
+    for name, blob in files.items():
+        name = str(name)
+        if not pattern.match(name) or ".." in name:
+            raise ThemeError(f"{key}: недопустимое имя {name}")
+        try:
+            out.append((name, base64.b64decode(blob, validate=True)))
+        except (ValueError, TypeError):
+            raise ThemeError(f"{name}: испорченный base64")
+    return out
+
+
+def _write_pack(theme, media_dir, check):
+    """Звуки, значки и CSS из темы → готовые темы звуков и значков в каталоге темы."""
+    name = str(theme.get("name") or media_dir.name)
+    pack = dict(theme.get("pack") or {}) if isinstance(theme.get("pack"), dict) else {}
+    sounds = _entries(theme, "sound-files", SOUND_NAME)
+    if sounds:
+        root = media_dir / "sound-theme"
+        (root / "stereo").mkdir(parents=True, exist_ok=True)
+        (root / "index.theme").write_text(
+            f"[Sound Theme]\nName={name}\nInherits=hypede\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n",
+            encoding="utf-8")
+        for file, raw in sounds:
+            (root / "stereo" / file).write_bytes(check_sound(file, raw) if check else raw)
+        pack["sounds"] = True
+    icons = _entries(theme, "icon-files", ICON_NAME)
+    if icons:
+        root = media_dir / "icon-theme"
+        dirs = sorted({f"scalable/{file.split('/')[0]}" for file, _ in icons})
+        base = str((theme.get("icons") or {}).get("theme") or "Adwaita")
+        if base.startswith("hypede-"):
+            base = "Adwaita"
+        sections = "".join(f"\n[{d}]\nSize=48\nMinSize=8\nMaxSize=512\nType=Scalable\n" for d in dirs)
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "index.theme").write_text(
+            f"[Icon Theme]\nName={name}\nInherits={base},hicolor\nDirectories={','.join(dirs)}\n{sections}",
+            encoding="utf-8")
+        for file, raw in icons:
+            target = root / "scalable" / file
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(check_icon(file, raw) if check else raw)
+        pack["icons"] = True
+        pack["icon-base"] = base
+    if "shell-css" in theme:
+        written = {p.name: p.resolve().as_uri() for p in media_dir.glob("*") if p.is_file()}
+        media_dir.mkdir(parents=True, exist_ok=True)
+        css = clean_css(theme["shell-css"], written)
+        for old in media_dir.glob("shell-*.css"):
+            old.unlink()
+        # Новое содержимое — новое имя, иначе оболочка не заметит замену
+        digest = hashlib.sha1(css.encode()).hexdigest()[:10]
+        (media_dir / f"shell-{digest}.css").write_text(css, encoding="utf-8")
+        pack["css"] = True
+    for key in ("sound-files", "icon-files", "shell-css"):
+        theme.pop(key, None)
+    if pack:
+        theme["pack"] = pack
+    return theme
+
+
+def unpack(theme, media_dir, check=True):
+    """Все файлы темы — в её каталог."""
+    return _write_pack(_extract_media(theme, media_dir, check), media_dir, check)
+
+
+def _link(link, target):
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if link.is_symlink() or link.is_file():
+        link.unlink()
+    elif link.is_dir():
+        return
+    link.symlink_to(target)
+
+
+def activate_pack(theme, media_dir):
+    """Подключить звуки, значки и CSS темы; без пакета — убрать CSS прошлой темы."""
+    pack = theme.get("pack") or {}
+    data = _data_home()
+    ident = "hypede-" + slug(media_dir.name)
+    if pack.get("sounds") and (media_dir / "sound-theme").is_dir():
+        _link(data / "sounds" / ident, media_dir / "sound-theme")
+        theme.setdefault("sounds", {})["theme"] = ident
+    if pack.get("icons") and (media_dir / "icon-theme").is_dir():
+        _link(data / "icons" / ident, media_dir / "icon-theme")
+        theme.setdefault("icons", {})["theme"] = ident
+    css = next(media_dir.glob("shell-*.css"), None) if pack.get("css") else None
+    settings, schema = _settings(SHELL)
+    if settings and schema.has_key("theme-stylesheet"):
+        settings.set_string("theme-stylesheet", str(css or ""))
+    return theme
+
+
 def _extract_media(theme, target_dir, check=True):
     """Встроенные файлы → в каталог темы; адреса embedded:ИМЯ → file://."""
     files = theme.get("files") or {}
@@ -462,10 +579,12 @@ def _extract_media(theme, target_dir, check=True):
     return theme
 
 
-def apply(theme):
+def apply(theme, media_dir=None):
     """Записать значения темы. Возвращает число применённых ключей."""
     count = 0
-    changed = []
+    applied = set()
+    if media_dir is not None:
+        activate_pack(theme, media_dir)
     for group, rows in TABLE.items():
         values = theme.get(group)
         if not isinstance(values, dict):
@@ -484,17 +603,22 @@ def apply(theme):
             if variant is None:
                 continue
             settings.set_value(key, variant)
-            changed.append(settings)
+            applied.add(f"{schema_id} {key}")
             count += 1
-    # Цвета и картинки, которых в теме нет, — по умолчанию: иначе от
-    # прошлой темы остался бы, например, розовый акцент.
-    for group, field in RESET_IF_MISSING:
-        if field in (theme.get(group) or {}):
-            continue
-        schema_id, key = next((s, k) for f, s, k in TABLE[group] if f == field)
+    # Что меняла прошлая тема, а эта не задаёт, — к умолчанию
+    leftovers = {f"{s} {k}" for g, f in RESET_IF_MISSING for f2, s, k in TABLE[g] if f2 == f}
+    try:
+        leftovers |= set(json.loads(APPLIED.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        pass
+    for entry in leftovers - applied:
+        schema_id, _, key = entry.partition(" ")
         settings, schema = _settings(schema_id)
         if settings and schema.has_key(key):
             settings.reset(key)
+    if media_dir is not None:
+        APPLIED.parent.mkdir(parents=True, exist_ok=True)
+        APPLIED.write_text(json.dumps(sorted(applied)), encoding="utf-8")
     settings, schema = _settings(SHELL)
     if settings and schema.has_key("theme-name"):
         settings.set_string("theme-name", str(theme.get("name", ""))[:200])
@@ -503,7 +627,25 @@ def apply(theme):
     return count
 
 
-# ---------------------------------------------------------------------------
+@contextlib.contextmanager
+def busy():
+    """Пока тема применяется, оболочка показывает экран загрузки."""
+    Gio, _ = _gio()
+    source = Gio.SettingsSchemaSource.get_default()
+    schema = source.lookup(SHELL, True) if source else None
+    flag = Gio.Settings.new(SHELL) if schema and schema.has_key("theme-busy") else None
+    if flag:
+        flag.set_boolean("theme-busy", True)
+        Gio.Settings.sync()
+        time.sleep(0.3)
+    try:
+        yield
+    finally:
+        if flag:
+            flag.set_boolean("theme-busy", False)
+            Gio.Settings.sync()
+
+
 # Список, сохранение, экспорт
 
 def _summary(path, builtin):
@@ -513,6 +655,7 @@ def _summary(path, builtin):
         return None
     colors = t.get("colors") or {}
     wall = t.get("wallpaper") or {}
+    pack = t.get("pack") if isinstance(t.get("pack"), dict) else {}
     return {
         "id": ("builtin:" if builtin else "user:") + path.stem,
         "name": str(t.get("name") or path.stem),
@@ -527,13 +670,15 @@ def _summary(path, builtin):
         "menus": colors.get("menus") or "",
         "wallpaper": wall.get("dark") if colors.get("scheme") == "prefer-dark" else wall.get("light", ""),
         "source": str(t.get("source") or ""),
+        "sounds": bool(t.get("sound-files") or pack.get("sounds")),
+        "icons": bool(t.get("icon-files") or pack.get("icons")),
+        "css": bool(t.get("shell-css") or pack.get("css")),
     }
 
 
 def themes():
     out, seen = [], set()
     for d in system_dirs():
-        # Тема по умолчанию — первой.
         for p in sorted(d.glob("*.json"), key=lambda p: (p.stem != "hypede", p.stem)):
             if p.stem not in seen:
                 seen.add(p.stem)
@@ -584,6 +729,32 @@ def _embed(theme):
         theme[group][field] = f"embedded:{name}"
     if files:
         theme["files"] = {n: base64.b64encode(p.read_bytes()).decode() for n, (p, _) in files.items()}
+    return _embed_pack(theme)
+
+
+def _b64(path):
+    return base64.b64encode(path.read_bytes()).decode()
+
+
+def _embed_pack(theme):
+    """Звуки, значки и CSS текущей темы — внутрь файла."""
+    data = _data_home()
+    settings, schema = _settings(SHELL)
+    css = settings.get_string("theme-stylesheet") if settings and schema.has_key("theme-stylesheet") else ""
+    if css and Path(css).is_file():
+        theme["shell-css"] = Path(css).read_text(encoding="utf-8")
+    sound = (theme.get("sounds") or {}).get("theme", "")
+    stereo = data / "sounds" / sound / "stereo"
+    if sound.startswith("hypede-") and stereo.is_dir():
+        theme["sound-files"] = {p.name: _b64(p) for p in sorted(stereo.iterdir()) if SOUND_NAME.match(p.name)}
+        theme["sounds"].pop("theme")
+    icon = (theme.get("icons") or {}).get("theme", "")
+    root = data / "icons" / icon
+    if icon.startswith("hypede-") and (root / "scalable").is_dir():
+        files = {str(p.relative_to(root / "scalable")): p for p in sorted((root / "scalable").glob("*/*"))}
+        theme["icon-files"] = {n: _b64(p) for n, p in files.items() if ICON_NAME.match(n)}
+        inherits = re.search(r"^Inherits=([^,\n]+)", (root / "index.theme").read_text(encoding="utf-8"), re.M)
+        theme["icons"]["theme"] = inherits.group(1) if inherits else "Adwaita"
     return theme
 
 
@@ -592,9 +763,8 @@ def save(name, author=""):
     base = slug(name)
     path = USER_DIR / f"{base}.json"
     theme = current(name, author)
-    # Свои картинки — копией рядом, чтобы тема не зависела от «Загрузок».
     media_dir = USER_DIR / base
-    theme = _extract_media(_embed(theme), media_dir, check=False)
+    theme = unpack(_embed(theme), media_dir, check=False)
     path.write_text(json.dumps(theme, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     settings, _ = _settings(SHELL)
     if settings:
@@ -627,7 +797,7 @@ def import_(path):
         target = USER_DIR / f"{base}-{n}.json"
         n += 1
     USER_DIR.mkdir(parents=True, exist_ok=True)
-    theme = _extract_media(theme, USER_DIR / target.stem)
+    theme = unpack(theme, USER_DIR / target.stem)
     theme["name"] = name
     theme["imported"] = True
     target.write_text(json.dumps(theme, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -638,18 +808,17 @@ def delete(ref):
     if not ref.startswith("user:"):
         raise ThemeError("встроенные темы удалить нельзя")
     path = resolve(ref)
+    import shutil
     media = USER_DIR / path.stem
     path.unlink()
-    if media.is_dir():
-        for f in media.iterdir():
-            f.unlink()
-        media.rmdir()
+    for kind in ("sounds", "icons"):
+        link = _data_home() / kind / ("hypede-" + slug(path.stem))
+        if link.is_symlink():
+            link.unlink()
+    shutil.rmtree(media, ignore_errors=True)
 
 
-# Магазин тем. Каталог — список репозиториев в store/themes.json репозитория
-# HypeDE; сами темы лежат в репозиториях авторов (theme.json и preview.png
-# в корне). Публикация — issue с адресом репозитория: GitHub Actions
-# проверяет тему и дописывает её в каталог.
+# Магазин тем
 STORE_INDEX = os.environ.get("HYPEDE_STORE_INDEX") or \
     "https://raw.githubusercontent.com/hypede/hypede/main/store/themes.json"
 STORE_ISSUE = "https://github.com/hypede/hypede/issues/new?template=theme.yml&title=Theme:+{repo}&repo={repo}"
@@ -705,6 +874,15 @@ def validate(theme):
             check_media(safe, raw)
         except (UnicodeDecodeError, SyntaxError) as e:
             raise ThemeError(f"{safe}: {e}")
+    for name, raw in _entries(theme, "sound-files", SOUND_NAME):
+        check_sound(name, raw)
+    for name, raw in _entries(theme, "icon-files", ICON_NAME):
+        try:
+            check_icon(name, raw)
+        except (UnicodeDecodeError, SyntaxError) as e:
+            raise ThemeError(f"{name}: {e}")
+    if "shell-css" in theme:
+        clean_css(theme["shell-css"])
 
 
 def fetch_theme(repo, path="theme.json", ref="HEAD"):
@@ -724,7 +902,6 @@ def _store_entry(entry):
     repo = parse_repo(str(entry.get("repo", "")))
     path = str(entry.get("path") or "theme.json")
     commit = str(entry.get("commit") or "")
-    # Тема в каталоге закреплена за коммитом: автор не может тихо подменить её.
     if not SHA.match(commit) and repo.lower() != OFFICIAL:
         raise ThemeError(f"{repo}: в каталоге нет коммита")
     ref = commit or "HEAD"
@@ -763,27 +940,133 @@ def _store_entry(entry):
     }
 
 
+# Каталог extensions.hypede.xyz
+SITE_API = (os.environ.get("HYPEDE_SITE_API") or "https://api.extensions.hypede.xyz").rstrip("/")
+SITE_PAGE = "https://extensions.hypede.xyz/catalog/#/item/theme/{slug}"
+SLUG = re.compile(r"^[a-z0-9-]{1,60}$")
+
+
+def _site_json(path):
+    return json.loads(fetch(SITE_API + path, 2 * 1024 * 1024).decode("utf-8"))
+
+
+def _site_entry(item):
+    slug = str(item.get("slug", ""))
+    version = item.get("version") or {}
+    sha = str(version.get("sha256") or "")
+    if not SLUG.match(slug) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+        return None
+    meta = version.get("meta") or {}
+    preview = ""
+    if str(item.get("preview", "")).startswith(SITE_API + "/media/"):
+        target = CACHE_DIR / f"site_{slug}.png"
+        try:
+            _, raw = check_media("preview.png", fetch(item["preview"], 4 * 1024 * 1024), max_side=1280)
+            target.write_bytes(raw)
+            preview = target.as_uri()
+        except ThemeError:
+            pass
+    author = item.get("author") or {}
+    accent = str(meta.get("accent") or "")
+    return {
+        "id": f"site:{slug}",
+        "repo": "",
+        "path": "",
+        "ref": f"site:{slug}@{sha}",
+        "verified": True,
+        "url": SITE_PAGE.format(slug=slug),
+        "name": str(item.get("name") or meta.get("name") or slug)[:80],
+        "author": str(author.get("displayName") or author.get("handle") or "")[:80],
+        "description": str(item.get("summary") or "")[:300],
+        "scheme": str(meta.get("scheme") or "default"),
+        "accent": accent if HEX.match(accent) else "",
+        "gnomeAccent": "blue",
+        "shelf": "",
+        "menus": "",
+        "wallpaper": "",
+        "preview": preview,
+    }
+
+
+def site_store():
+    """Темы с extensions.hypede.xyz (только одобренные)."""
+    from concurrent.futures import ThreadPoolExecutor
+    items = []
+    for page in (1, 2, 3):
+        batch = _site_json(f"/api/items?kind=theme&sort=popular&page={page}").get("items") or []
+        items += [i for i in batch if isinstance(i, dict)]
+        if len(batch) < 30:
+            break
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(8) as pool:
+        return [e for e in pool.map(_site_entry, items) if e]
+
+
+def _install_site(ref):
+    """site:имя[@sha256] — скачать тему с сайта и проверить контрольную сумму."""
+    import hashlib
+    slug, _, pinned = ref[len("site:"):].partition("@")
+    if not SLUG.match(slug) or (pinned and not re.fullmatch(r"[0-9a-f]{64}", pinned)):
+        raise ThemeError("неверная ссылка на тему")
+    item = _site_json(f"/api/items/theme/{slug}")
+    version = item.get("version") or {}
+    url, sha = str(version.get("download") or ""), str(version.get("sha256") or "")
+    if not url.startswith(SITE_API + "/"):
+        raise ThemeError("у темы нет файла для скачивания")
+    if pinned and pinned != sha:
+        raise ThemeError("тема обновилась — обновите магазин и попробуйте ещё раз")
+    raw = fetch(url, MAX_EMBED * 3 // 2)
+    if hashlib.sha256(raw).hexdigest() != sha:
+        raise ThemeError("файл темы повреждён (не совпала контрольная сумма)")
+    try:
+        theme = parse(raw.decode("utf-8"), f"{slug}.json")
+    except UnicodeDecodeError:
+        raise ThemeError("файл темы — не текст")
+    validate(theme)
+    theme["source"] = f"site:{slug}"
+    return theme
+
+
 def store():
+    """Магазин тем."""
     from concurrent.futures import ThreadPoolExecutor
     cache = CACHE_DIR / "store.json"
+    cached = []
+    if cache.is_file():
+        try:
+            cached = json.loads(cache.read_text(encoding="utf-8"))
+        except ValueError:
+            cached = []
+    github_error = None
     try:
         index = json.loads(fetch(STORE_INDEX, 1024 * 1024))
         entries = [e for e in index.get("themes", []) if isinstance(e, dict)][:200]
     except (ThemeError, ValueError, AttributeError) as e:
-        if cache.is_file():
-            return json.loads(cache.read_text(encoding="utf-8"))
-        raise ThemeError(f"каталог недоступен: {e}")
+        entries, github_error = None, e
 
     def one(entry):
         try:
             return _store_entry(entry)
         except ThemeError:
             return None
-    with ThreadPoolExecutor(8) as pool:
-        out = [t for t in pool.map(one, entries) if t]
+    if entries is not None:
+        with ThreadPoolExecutor(8) as pool:
+            out = [t for t in pool.map(one, entries) if t]
+    else:
+        out = [t for t in cached if t.get("repo")]
+    try:
+        site = site_store()
+    except (ThemeError, ValueError, AttributeError, TypeError):
+        site = None
+    if entries is None and site is None:
+        if cached:
+            return cached
+        raise ThemeError(f"каталог недоступен: {github_error}")
+    out += site if site is not None else [t for t in cached if not t.get("repo")]
     installed = {t["source"] for t in themes() if t.get("source")}
     for t in out:
-        t["installed"] = f"{t['repo']}:{t['path']}" in installed
+        source = f"{t['repo']}:{t['path']}" if t["repo"] else t["id"]
+        t["installed"] = source in installed
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
@@ -792,15 +1075,18 @@ def store():
 def install(ref):
     """owner/repo, ссылка на репозиторий или owner/repo:путь/к/теме.json[@коммит]."""
     import tempfile
-    repo, _, path = ref.partition(":") if not ref.startswith(("http:", "https:")) else (ref, "", "")
-    path, _, commit = path.partition("@")
-    if commit and not SHA.match(commit):
-        raise ThemeError("неверный коммит")
-    repo = parse_repo(repo)
-    path = path or "theme.json"
-    theme = fetch_theme(repo, path, commit or "HEAD")
-    validate(theme)
-    theme["source"] = f"{repo}:{path}"
+    if ref.startswith("site:"):
+        theme = _install_site(ref)
+    else:
+        repo, _, path = ref.partition(":") if not ref.startswith(("http:", "https:")) else (ref, "", "")
+        path, _, commit = path.partition("@")
+        if commit and not SHA.match(commit):
+            raise ThemeError("неверный коммит")
+        repo = parse_repo(repo)
+        path = path or "theme.json"
+        theme = fetch_theme(repo, path, commit or "HEAD")
+        validate(theme)
+        theme["source"] = f"{repo}:{path}"
     for t in themes():
         if t.get("source") == theme["source"] and t["id"].startswith("user:"):
             delete(t["id"])
@@ -815,6 +1101,23 @@ def check(ref):
     theme = fetch_theme(repo)
     validate(theme)
     return {"repo": repo, "name": str(theme.get("name")), "issue": STORE_ISSUE.format(repo=repo)}
+
+
+def _prepare(ref, direct=False):
+    """Тема и каталог её файлов перед применением."""
+    path = resolve(ref)
+    theme = load(path)
+    if direct:
+        for key in ("imported", "source", "files", "sound-files", "icon-files", "shell-css", "pack"):
+            theme.pop(key, None)
+        return theme, None
+    if ref.startswith("builtin:"):
+        media = USER_DIR / f"builtin-{path.stem}"
+        return unpack(theme, media, check=False), media
+    if not ref.startswith("user:"):
+        path = resolve(import_(path))
+        theme = load(path)
+    return unpack(theme, path.parent / path.stem, check=False), path.parent / path.stem
 
 
 def main(argv=None):
@@ -843,18 +1146,8 @@ def main(argv=None):
         elif args.cmd == "current":
             print(json.dumps(current(), ensure_ascii=False, indent=2))
         elif args.cmd == "apply":
-            path = resolve(args.theme)
-            theme = load(path)
-            if args.direct:
-                theme.pop("imported", None)
-                theme.pop("source", None)
-                theme.pop("files", None)
-            elif args.theme.startswith(("builtin:", "user:")):
-                theme = _extract_media(theme, path.parent / path.stem)
-            else:
-                # Файл со стороны: сначала в свои темы, потом применить.
-                theme = load(resolve(import_(path)))
-            print(apply(theme))
+            with busy():
+                print(apply(*_prepare(args.theme, args.direct)))
         elif args.cmd == "save":
             print(save(args.name, args.author))
         elif args.cmd == "export":
@@ -868,8 +1161,8 @@ def main(argv=None):
         elif args.cmd == "install":
             ref = install(args.repo)
             if args.apply:
-                path = resolve(ref)
-                apply(_extract_media(load(path), path.parent / path.stem))
+                with busy():
+                    apply(*_prepare(ref))
             print(ref)
         elif args.cmd == "check":
             print(json.dumps(check(args.repo), ensure_ascii=False))

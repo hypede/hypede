@@ -1,13 +1,20 @@
 [Icon Theme]
 Name=HypeDE
 Comment=Material Symbols for HypeDE, on top of Adwaita
-Inherits=Adwaita,breeze,hicolor
+Inherits=Adwaita,hicolor
 Hidden=false
-Directories=symbolic
+Directories=symbolic,apps
 
 [symbolic]
 Context=Actions
 Size=16
 MinSize=8
+MaxSize=512
+Type=Scalable
+
+[apps]
+Context=Applications
+Size=128
+MinSize=16
 MaxSize=512
 Type=Scalable

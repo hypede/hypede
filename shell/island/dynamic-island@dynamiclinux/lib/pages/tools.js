@@ -1,4 +1,4 @@
-// Инструменты: голос в текст, запись экрана, текст с экрана (OCR), пипетка, скриншот.
+// Инструменты
 
 import Clutter from 'gi://Clutter';
 
@@ -16,7 +16,6 @@ export class ToolsPage extends BasePage {
         const row1 = W.hbox({x_expand: true, y_expand: true, style_class: 'di-tools-row'});
         const row2 = W.hbox({x_expand: true, y_expand: true, style_class: 'di-tools-row'});
 
-        // ---------- Голос
         const voice = W.card(true, {cls: 'di-tool-card', expandY: true});
         const vHead = W.hbox({x_expand: true});
         W.add(vHead, W.label('🎙  Голос в текст', {cls: 'di-heading', expand: true}));
@@ -36,7 +35,6 @@ export class ToolsPage extends BasePage {
         this._voiceActs = vActs;
         W.add(voice, vHead, this._voiceBtn, this._voiceState, W.scroll(this._voiceText), vActs);
 
-        // ---------- Запись экрана
         const rec = W.card(true, {cls: 'di-tool-card', expandY: true});
         W.add(rec, W.label('⏺  Запись экрана', {cls: 'di-heading'}));
         this._recBtn = W.button({icon: 'media-record-symbolic', label: 'Записать весь экран', cls: 'di-big-btn', onClick: () => this._toggleRecording()});
@@ -57,7 +55,6 @@ export class ToolsPage extends BasePage {
         }});
         W.add(rec, this._recBtn, recRow, this._recInfo, this._recOpen);
 
-        // ---------- OCR
         const ocr = W.card(true, {cls: 'di-tool-card', expandY: true, expandX: true});
         const oHead = W.hbox({x_expand: true});
         W.add(oHead, W.label('🔤  Текст с экрана', {cls: 'di-heading', expand: true}));
@@ -82,7 +79,6 @@ export class ToolsPage extends BasePage {
             {cls: 'di-small', wrap: true, style: `color: ${t.warning};`});
         W.add(ocr, oHead, ocrBtns, this._ocrHint, W.scroll(this._ocrText), oActs);
 
-        // ---------- Пипетка
         const picker = W.card(true, {cls: 'di-tool-card', expandY: true});
         W.add(picker, W.label('🎨  Пипетка', {cls: 'di-heading'}));
         W.add(picker, W.button({icon: 'color-select-symbolic', label: 'Взять цвет с экрана', cls: 'di-big-btn', onClick: () => ctx.actions.pickColor()}));

@@ -1,16 +1,4 @@
-"""ИИ-помощник HypeDE — боковая панель с чатом выбранного провайдера.
-
-Это встроенный браузер, в котором открыт сайт провайдера (Claude, Gemini,
-Mistral, ChatGPT, Grok или DeepSeek). Входите в свою учётную запись прямо на
-сайте; вход запоминается. Помощник ничего не может сделать в системе: у него
-нет доступа ни к командам, ни к файлам — только те файлы и тот текст,
-которые вы сами передали кнопкой «Спросить…».
-
-    hypede-assistant                      открыть чат
-    hypede-assistant --prompt "вопрос"    вписать вопрос в поле ввода
-    hypede-assistant --file ~/a.pdf …     приложить файлы
-    hypede-assistant --login              открыть страницу входа
-"""
+"""ИИ-помощник HypeDE — боковая панель с чатом выбранного провайдера."""
 
 from __future__ import annotations
 
@@ -35,17 +23,14 @@ gi.require_version("JavaScriptCore", "6.0")
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, JavaScriptCore, WebKit  # noqa: E402
 
-from . import bridge, providers  # noqa: E402
+from . import bridge, localai, providers, tweaks  # noqa: E402
 
 APP_ID = "dev.hypede.Assistant"
 SCHEMA = "dev.hypede.assistant"
 MAX_ATTACHMENT = 15 * 1024 * 1024
 _ = gettext.gettext
 
-# Вписать вопрос и приложить файлы. Поле ввода у всех сайтов разное, поэтому
-# ищется самое широкое видимое поле (textarea или contenteditable); сайт
-# грузится не сразу, поэтому поиск повторяется несколько секунд. Вопрос не
-# отправляется — отправляете вы сами.
+# Вписать вопрос и приложить файлы
 _INJECT = r"""
 (async (text, files) => {
     const visible = e => e.offsetParent !== null && !e.disabled && !e.readOnly;
@@ -85,6 +70,64 @@ _INJECT = r"""
 """
 
 
+# Кнопка «Применить в HypeDE» под блоками {"hypede"
+_APPLY_SCRIPT = r"""
+(() => {
+    if (window.__hypedeTweaks || !window.webkit?.messageHandlers?.hypedeApply)
+        return;
+    window.__hypedeTweaks = true;
+    const label = %s;
+    const done = new WeakSet();
+    const parse = text => {
+        const start = text.indexOf('{'), end = text.lastIndexOf('}');
+        if (start < 0 || end <= start)
+            return null;
+        try {
+            const value = JSON.parse(text.slice(start, end + 1));
+            return value && typeof value === 'object' && value.hypede ? value.hypede : null;
+        } catch {
+            return null;
+        }
+    };
+    const scan = () => {
+        for (const block of document.querySelectorAll('pre, code')) {
+            if (done.has(block) || (block.tagName === 'CODE' && block.closest('pre')))
+                continue;
+            const text = block.textContent || '';
+            if (!text.includes('"hypede"'))
+                continue;
+            const proposal = parse(text);
+            if (!proposal)
+                continue;
+            done.add(block);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin:8px 0 4px;' +
+                'padding:8px 16px;border:none;border-radius:999px;background:#0b57d0;color:#fff;' +
+                'font:500 14px system-ui,sans-serif;cursor:pointer';
+            button.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                window.webkit.messageHandlers.hypedeApply.postMessage(JSON.stringify(proposal));
+            });
+            (block.closest('pre') || block).insertAdjacentElement('afterend', button);
+        }
+    };
+    let timer = 0;
+    new MutationObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(scan, 400);
+    }).observe(document.documentElement, {subtree: true, childList: true, characterData: true});
+    setTimeout(scan, 800);
+})();
+"""
+
+
+def _russian() -> bool:
+    return any(name.startswith("ru") for name in GLib.get_language_names()[:1])
+
+
 def _settings() -> Gio.Settings | None:
     source = Gio.SettingsSchemaSource.get_default()
     if source and source.lookup(SCHEMA, True):
@@ -114,7 +157,13 @@ class AssistantWindow(Adw.ApplicationWindow):
         new_chat.connect("clicked", lambda *_: self.load(self.provider.chat_url))
         header.pack_start(new_chat)
 
+        self.customize_button = Gtk.Button(icon_name="emblem-system-symbolic",
+                                           tooltip_text=_("Customize HypeDE"))
+        self.customize_button.connect("clicked", lambda *_: self._ask_what_to_change())
+        header.pack_start(self.customize_button)
+
         menu = Gio.Menu()
+        menu.append(_("Customize HypeDE…"), "win.customize")
         menu.append(_("Open in browser"), "win.browser")
         menu.append(_("Sign in again"), "win.login")
         menu.append(_("Sign out"), "win.logout")
@@ -122,14 +171,13 @@ class AssistantWindow(Adw.ApplicationWindow):
         header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=menu))
         view.add_top_bar(header)
 
-        # Приложенные файлы — на случай, если сайт не принял их сам: их можно
-        # перетащить в окно чата.
         self.files_bar = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3,
                                      margin_start=8, margin_end=8, margin_bottom=4, visible=False)
         view.add_top_bar(self.files_bar)
 
         for name, callback in (("browser", self._open_in_browser), ("login", self._login),
-                               ("logout", self._logout), ("settings", self._open_settings)):
+                               ("logout", self._logout), ("settings", self._open_settings),
+                               ("customize", self._ask_what_to_change)):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda *_a, cb=callback: cb())
             self.add_action(action)
@@ -150,9 +198,11 @@ class AssistantWindow(Adw.ApplicationWindow):
         if self.settings:
             self.settings.connect("changed::provider", lambda *_: self._switch_provider())
             self.settings.connect("changed::enabled", lambda *_: self._sync_enabled())
+            self.settings.connect("changed::allow-settings", lambda *_: self._sync_customize())
         self._switch_provider()
+        self._sync_customize()
 
-    # ----- браузер -----
+    # Браузер
 
     def _make_webview(self) -> WebKit.WebView:
         base = os.path.join(GLib.get_user_data_dir(), "hypede", "assistant", self.provider.id)
@@ -166,13 +216,19 @@ class AssistantWindow(Adw.ApplicationWindow):
         settings.set_enable_developer_extras(False)
         settings.set_javascript_can_open_windows_automatically(False)
         if self.provider.local:
-            # Свой чат с file:// ходит к llama-server на 127.0.0.1 и читает
-            # базу знаний рядом с собой; к файлам — только через мост.
+            self.get_application().use_local_ai()
             settings.set_allow_file_access_from_file_urls(True)
             settings.set_allow_universal_access_from_file_urls(True)
             content = web.get_user_content_manager()
             content.register_script_message_handler_with_reply("hypede", None)
             content.connect("script-message-with-reply-received::hypede", self._on_bridge)
+        else:
+            content = web.get_user_content_manager()
+            content.register_script_message_handler("hypedeApply", None)
+            content.connect("script-message-received::hypedeApply", self._on_apply_message)
+            content.add_script(WebKit.UserScript.new(
+                _APPLY_SCRIPT % json.dumps(_("Apply in HypeDE")), WebKit.UserContentInjectedFrames.TOP_FRAME,
+                WebKit.UserScriptInjectionTime.END, None, None))
         web.connect("decide-policy", self._on_decide_policy)
         web.connect("permission-request", self._on_permission_request)
         web.connect("load-changed", self._on_load_changed)
@@ -180,12 +236,136 @@ class AssistantWindow(Adw.ApplicationWindow):
         return web
 
     def _on_bridge(self, _manager, value, reply):
+        context = value.get_context()
+
+        def answer(result):
+            reply.return_value(JavaScriptCore.Value.new_string(context, json.dumps(result)))
+
         try:
-            result = bridge.handle(json.loads(value.to_string()))
+            command = json.loads(value.to_string())
         except (ValueError, TypeError):
-            result = {"kind": "error", "message": "bad request"}
-        reply.return_value(JavaScriptCore.Value.new_string(value.get_context(), json.dumps(result)))
+            answer({"kind": "error", "message": "bad request"})
+            return True
+        cmd = command.get("cmd") if isinstance(command, dict) else None
+        if cmd == "interpret":
+            proposal = tweaks.interpret(str(command.get("text", ""))) if self._allow_settings() else {}
+            changes, _errors = tweaks.validate(proposal)
+            answer({"set": {c.tweak.name: proposal[c.tweak.name] for c in changes},
+                    "describe": [c.describe(_russian()) for c in changes]})
+        elif cmd == "propose":
+            self.propose(command.get("set", {}), lambda applied: answer({"applied": applied}))
+        elif cmd == "engine":
+            answer({"error": localai.engine_problem()})
+        else:
+            answer(bridge.handle(command))
         return True
+
+    # Настройка HypeDE
+
+    def _allow_settings(self) -> bool:
+        return self.settings is None or not self.settings.props.settings_schema.has_key("allow-settings") or \
+            self.settings.get_boolean("allow-settings")
+
+    def _sync_customize(self) -> None:
+        allowed = self._allow_settings()
+        self.customize_button.set_visible(allowed)
+        action = self.lookup_action("customize")
+        if action:
+            action.set_enabled(allowed)
+
+    def _ask_what_to_change(self) -> None:
+        dialog = Adw.AlertDialog(heading=_("Customize HypeDE"),
+                                 body=_("Say what to change, for example: “dark style and the shelf on the left”, "
+                                        "“make it look like macOS”, “bigger text”. You confirm every change."))
+        entry = Gtk.Entry(placeholder_text=_("What should change?"), activates_default=True)
+        dialog.set_extra_child(entry)
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("ask", _("Continue"))
+        dialog.set_response_appearance("ask", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response("ask")
+        dialog.set_close_response("cancel")
+        dialog.connect("response", lambda _d, response: response == "ask" and self.customize(entry.get_text()))
+        dialog.present(self)
+        entry.grab_focus()
+
+    def customize(self, request: str) -> None:
+        """Просьба изменить HypeDE."""
+        if not self._allow_settings():
+            self.toasts.add_toast(Adw.Toast(title=_("Changing settings is turned off in Settings → AI assistant")))
+            return
+        request = request.strip()
+        proposal = tweaks.interpret(request) if request else {}
+        if proposal and tweaks.validate(proposal)[0]:
+            self.propose(proposal)
+            return
+        if self.provider.local:
+            if request:
+                self.ask(request, [])
+            self.toasts.add_toast(Adw.Toast(
+                title=_("The local model understands simple requests like “dark style” or “shelf on the left”")))
+            return
+        if self.settings and not self.settings.get_boolean("enabled"):
+            return
+        prompt = tweaks.preamble(_russian()) + request
+        if self.web.is_loading() or not self.web.get_uri():
+            self.pending = (prompt, [])
+            if not self.web.get_uri():
+                self.load(self.provider.chat_url)
+        else:
+            self._inject(prompt, [])
+
+    def _on_apply_message(self, _manager, value) -> None:
+        try:
+            host = GLib.Uri.parse(self.web.get_uri() or "", GLib.UriFlags.NONE).get_host() or ""
+        except GLib.Error:
+            host = ""
+        if not self.provider.owns(host):
+            return
+        if not self._allow_settings():
+            self.toasts.add_toast(Adw.Toast(title=_("Changing settings is turned off in Settings → AI assistant")))
+            return
+        try:
+            proposal = tweaks.proposal_from(value.to_string())
+        except (ValueError, TypeError):
+            self.toasts.add_toast(Adw.Toast(title=_("The assistant suggested something HypeDE does not understand")))
+            return
+        self.propose(proposal)
+
+    def propose(self, proposal, done=None) -> None:
+        """Показать предложенные изменения и применить, если вы согласны."""
+        ru = _russian()
+        try:
+            changes, errors = tweaks.validate(tweaks.proposal_from(proposal))
+        except (ValueError, TypeError) as error:
+            changes, errors = [], [str(error)]
+        if not changes:
+            message = errors[0] if errors else _("Nothing to change — it is already set this way")
+            self.toasts.add_toast(Adw.Toast(title=message, timeout=6))
+            if done:
+                done(False)
+            return
+        body = "\n".join("• " + change.describe(ru) for change in changes)
+        if errors:
+            body += "\n\n" + _("Skipped:") + "\n" + "\n".join("• " + error for error in errors)
+        dialog = Adw.AlertDialog(heading=_("Change HypeDE settings?"), body=body)
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("apply", _("Apply"))
+        dialog.set_response_appearance("apply", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response("apply")
+        dialog.set_close_response("cancel")
+
+        def respond(_dialog, response):
+            applied = response == "apply"
+            if applied:
+                undo = tweaks.apply(changes)
+                toast = Adw.Toast(title=_("HypeDE settings changed"), button_label=_("Undo"), timeout=8)
+                toast.connect("button-clicked", lambda *_: tweaks.revert(undo))
+                self.toasts.add_toast(toast)
+            if done:
+                done(applied)
+
+        dialog.connect("response", respond)
+        dialog.present(self)
 
     def _switch_provider(self) -> None:
         self.provider = providers.get(self.settings.get_string("provider") if self.settings else "")
@@ -226,7 +406,6 @@ class AssistantWindow(Adw.ApplicationWindow):
         clicked = action.get_navigation_type() == WebKit.NavigationType.LINK_CLICKED
         new_window = kind == WebKit.PolicyDecisionType.NEW_WINDOW_ACTION
         if host and not self.provider.owns(host) and (clicked or new_window):
-            # Чужие ссылки — в обычном браузере, а не в панели помощника.
             decision.ignore()
             Gio.AppInfo.launch_default_for_uri_async(uri, None, None, None, None)
             return True
@@ -237,7 +416,6 @@ class AssistantWindow(Adw.ApplicationWindow):
         return False
 
     def _on_permission_request(self, _web, request):
-        # Камера, микрофон, местоположение, уведомления — помощнику не нужны.
         request.deny()
         return True
 
@@ -247,13 +425,12 @@ class AssistantWindow(Adw.ApplicationWindow):
             self.pending = None
             self._inject(prompt, files)
 
-    # ----- вопрос и файлы -----
+    # Вопрос и файлы
 
     def ask(self, prompt: str, files: list[str]) -> None:
         self._show_attachments(files)
         if self.settings and not self.settings.get_boolean("enabled"):
             return
-        # Если сайт умеет принимать вопрос в адресе и файлов нет — так надёжнее.
         direct = self.provider.url_for_prompt(prompt) if not files else None
         if direct:
             self.load(direct)
@@ -315,7 +492,7 @@ class AssistantWindow(Adw.ApplicationWindow):
             self.files_bar.append(chip)
         self.files_bar.set_visible(bool(files))
 
-    # ----- меню -----
+    # Меню
 
     def _open_in_browser(self) -> None:
         uri = self.web.get_uri() or self.provider.chat_url
@@ -345,6 +522,21 @@ class Application(Adw.Application):
                              "File to attach (can be repeated)", "FILE")
         self.add_main_option("login", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
                              "Open the provider's sign-in page", None)
+        self.add_main_option("customize", 0, GLib.OptionFlags.NONE, GLib.OptionArg.STRING,
+                             "Ask the assistant to change HypeDE settings (you confirm)", "TEXT")
+
+    _local_ai = False
+
+    def use_local_ai(self) -> None:
+        """Сервер локального ИИ работает, пока открыт помощник."""
+        if not self._local_ai:
+            self._local_ai = True
+            localai.start_for_assistant()
+
+    def do_shutdown(self):
+        if self._local_ai:
+            localai.stop_for_assistant()
+        Adw.Application.do_shutdown(self)
 
     def do_command_line(self, command_line):
         options = command_line.get_options_dict().end().unpack()
@@ -354,6 +546,8 @@ class Application(Adw.Application):
         files = [os.path.join(command_line.get_cwd() or "", f) for f in files]
         if options.get("login"):
             window._login()
+        elif "customize" in options:
+            window.customize(options.get("customize", ""))
         elif options.get("prompt") or files:
             window.ask(options.get("prompt", ""), files)
         return 0

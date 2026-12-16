@@ -1,11 +1,4 @@
-"""Доступ локального помощника к файлам — только чтение.
-
-Чат (local/chat.html) просит через мост WebKit:
-    {"cmd": "read", "path": "~/Документы/план.txt"}  файл или список папки
-    {"cmd": "find", "name": "отчёт"}                  файлы с таким именем в ~
-Ответ — JSON. Читается только домашняя папка и /tmp; большие файлы
-обрезаются, двоичные не показываются.
-"""
+"""Доступ локального помощника к файлам."""
 
 from __future__ import annotations
 
@@ -27,7 +20,6 @@ def _allowed(path: str) -> bool:
 def _expand(path: str) -> str:
     path = os.path.expanduser(path.strip())
     if not os.path.exists(path):
-        # «~/Загрузки» у англоязычной системы — ~/Downloads и наоборот.
         aliases = {"Загрузки": "Downloads", "Документы": "Documents", "Изображения": "Pictures",
                    "Музыка": "Music", "Видео": "Videos", "Рабочий стол": "Desktop"}
         for ru, en in aliases.items():
@@ -71,7 +63,6 @@ def find(name: str) -> dict:
     found: list[str] = []
     deadline = time.monotonic() + FIND_SECONDS
     for root, dirs, files in os.walk(home):
-        # Скрытые папки и кеши не смотрим: там тысячи файлов.
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "__pycache__")]
         for item in dirs + files:
             if needle in item.lower():

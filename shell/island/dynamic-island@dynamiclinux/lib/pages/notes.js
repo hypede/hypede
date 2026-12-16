@@ -1,4 +1,4 @@
-// Заметки с автосохранением.
+// Заметки с автосохранением
 
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
@@ -13,7 +13,6 @@ export class NotesPage extends BasePage {
         const t = this.theme;
         this._note = null;
 
-        // ---------- список
         const left = W.vbox({style_class: 'di-col', width: 240});
         const lTop = W.hbox({style_class: 'di-toolbar', x_expand: true});
         this._search = W.entry({hint: 'Поиск…', primaryIcon: 'edit-find-symbolic', onChange: () => this._renderList()});
@@ -21,7 +20,6 @@ export class NotesPage extends BasePage {
         this._list = W.vbox({style_class: 'di-note-list', x_expand: true});
         W.add(left, lTop, W.scroll(this._list));
 
-        // ---------- редактор
         const right = W.vbox({style_class: 'di-col di-note-editor-col', x_expand: true});
         const rTop = W.hbox({style_class: 'di-toolbar', x_expand: true});
         this._meta = W.label('', {cls: 'di-small', expand: true, style: `color: ${t.faint};`});
@@ -71,7 +69,7 @@ export class NotesPage extends BasePage {
         this._editor.grab_key_focus();
     }
 
-    /** Создать заметку с текстом (из других вкладок). */
+    // Создать заметку с текстом
     addText(text) {
         this._note = this.services.notes.create(text);
         this._renderList();

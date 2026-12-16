@@ -30,7 +30,7 @@
 
     <key name="shelf-size" type="i">
       <range min="36" max="96"/>
-      <default>52</default>
+      <default>48</default>
       <summary>Толщина полки в пикселях</summary>
     </key>
 
@@ -69,6 +69,16 @@
       <default>''</default>
       <summary>Название последней применённой темы</summary>
     </key>
+    <key name="theme-stylesheet" type="s">
+      <default>''</default>
+      <summary>CSS оболочки из пакета темы</summary>
+      <description>Путь к файлу стилей, который пришёл с темой. Он подключается после стилей HypeDE.</description>
+    </key>
+    <key name="theme-busy" type="b">
+      <default>false</default>
+      <summary>Тема применяется</summary>
+      <description>Пока ключ включён, оболочка показывает экран загрузки.</description>
+    </key>
 
     <!-- Рабочий стол (apps/desktop, shell desktop.js) и живые обои. -->
     <key name="desktop-icons" type="b">
@@ -94,7 +104,7 @@
         <choice value="top"/>
         <choice value="shelf"/>
       </choices>
-      <default>'top'</default>
+      <default>'shelf'</default>
       <summary>Где динамический остров</summary>
       <description>top — капсула вверху по центру экрана, как на iPhone; shelf — на полке рядом с кнопкой лаунчера.</description>
     </key>
@@ -154,6 +164,75 @@
       <default>false</default>
       <summary>Авто-тайлинг на всех столах по умолчанию</summary>
     </key>
+    <key name="file-index" type="as">
+      <default>['&lt;Super&gt;f']</default>
+      <summary>Index — быстрый поиск файлов</summary>
+    </key>
+    <key name="wallpaper-adaptive" type="b">
+      <default>false</default>
+      <summary>Адаптивные обои: оттенок по времени суток и погоде</summary>
+    </key>
+    <key name="adaptive-dark-style" type="b">
+      <default>false</default>
+      <summary>Тёмная тема от заката до рассвета</summary>
+    </key>
+    <key name="snap-menu" type="b">
+      <default>true</default>
+      <summary>Меню раскладок у кнопки «во весь экран», как в Chrome OS</summary>
+      <description>Если задержать указатель на кнопке «во весь экран» в заголовке окна, появляется меню: окно можно поставить на половину, треть или четверть экрана.</description>
+    </key>
+    <key name="snap-menu-more" type="b">
+      <default>false</default>
+      <summary>Больше раскладок в меню</summary>
+      <description>Кроме половин и 2/3 + 1/3, как в Chrome OS, — три колонки, половина с четвертями и четверти.</description>
+    </key>
+    <key name="snap-menu-delay" type="i">
+      <range min="300" max="5000"/>
+      <default>500</default>
+      <summary>Через сколько миллисекунд появляется меню раскладок</summary>
+    </key>
+    <key name="focus-shelf" type="as">
+      <default>['&lt;Alt&gt;&lt;Shift&gt;l']</default>
+      <summary>Фокус на полку (как в Chrome OS)</summary>
+      <description>Скрытая полка выезжает; стрелки ходят по значкам, Enter открывает, Shift+F10 — меню, Esc — обратно к окну.</description>
+    </key>
+    <key name="focus-quick-settings" type="as">
+      <default>['&lt;Alt&gt;&lt;Shift&gt;s']</default>
+      <summary>Открыть быстрые настройки</summary>
+    </key>
+    <key name="focus-notifications" type="as">
+      <default>['&lt;Alt&gt;&lt;Shift&gt;n']</default>
+      <summary>Открыть уведомления и календарь</summary>
+    </key>
+    <key name="snap-left" type="as">
+      <default>['&lt;Alt&gt;bracketleft']</default>
+      <summary>Окно к левому краю (повторно — другая ширина)</summary>
+    </key>
+    <key name="snap-right" type="as">
+      <default>['&lt;Alt&gt;bracketright']</default>
+      <summary>Окно к правому краю (повторно — другая ширина)</summary>
+    </key>
+    <key name="toggle-maximize" type="as">
+      <default>['&lt;Alt&gt;equal']</default>
+      <summary>Развернуть окно или вернуть прежний размер</summary>
+    </key>
+    <key name="minimize-window" type="as">
+      <default>['&lt;Alt&gt;minus']</default>
+      <summary>Свернуть окно</summary>
+    </key>
+    <key name="shortcuts-overlay" type="as">
+      <default>['&lt;Control&gt;&lt;Alt&gt;slash', '&lt;Super&gt;slash']</default>
+      <summary>Шпаргалка с сочетаниями клавиш</summary>
+    </key>
+    <key name="task-manager" type="as">
+      <default>['&lt;Control&gt;&lt;Shift&gt;Escape']</default>
+      <summary>Диспетчер задач</summary>
+    </key>
+    <key name="cpu-alerts" type="b">
+      <default>true</default>
+      <summary>Предупреждать о программах, которые грузят процессор</summary>
+      <description>Если программа в фоне три минуты подряд занимает целое ядро процессора, приходит уведомление: открыть диспетчер задач или завершить её.</description>
+    </key>
     <key name="dropdown-terminal" type="as">
       <default>['F12']</default>
       <summary>Выпадающий терминал (как Yakuake и Guake)</summary>
@@ -161,6 +240,12 @@
     <key name="shake-to-find" type="b">
       <default>true</default>
       <summary>Встряхнуть мышь — курсор на миг становится большим</summary>
+      <description>Не срабатывает, когда курсор скрыт, окно в фокусе развёрнуто во весь экран или это игра, а также пока зажата кнопка мыши.</description>
+    </key>
+    <key name="shake-saved-cursor-size" type="i">
+      <default>0</default>
+      <summary>Размер курсора до встряхивания (служебный ключ)</summary>
+      <description>Пока курсор увеличен, здесь лежит его обычный размер — чтобы вернуть его, если оболочка перезапустится.</description>
     </key>
     <key name="update-check" type="b">
       <default>true</default>
@@ -206,7 +291,7 @@
         <choice value="line"/>
         <choice value="none"/>
       </choices>
-      <default>'dot'</default>
+      <default>'line'</default>
       <summary>Как отмечать запущенные приложения</summary>
     </key>
 
@@ -224,6 +309,11 @@
     <key name="shelf-tooltips" type="b">
       <default>true</default>
       <summary>Подсказки с названиями приложений</summary>
+    </key>
+    <key name="shelf-window-previews" type="b">
+      <default>true</default>
+      <summary>Эскизы окон над значками полки</summary>
+      <description>При наведении на значок запущенного приложения над ним появляются уменьшенные окна этого приложения: щелчок поднимает окно, крестик закрывает.</description>
     </key>
 
     <key name="show-date" type="b">
@@ -284,9 +374,9 @@
     </key>
 
     <key name="launcher-search-providers" type="as">
-      <default>['calculator', 'apps', 'settings', 'files', 'web']</default>
+      <default>['calculator', 'apps', 'install', 'settings', 'files', 'web']</default>
       <summary>Что искать в лаунчере</summary>
-      <description>Возможные значения: calculator, apps, settings, files, web.</description>
+      <description>Возможные значения: calculator, apps, install (программы, которые можно установить), settings, files, web.</description>
     </key>
 
     <key name="launcher-hidden-apps" type="as">
@@ -347,6 +437,50 @@
       <summary>Размывать фон под быстрыми настройками и календарём</summary>
     </key>
 
+    <key name="quick-settings-style" type="s">
+      <choices>
+        <choice value="tiles"/>
+        <choice value="round"/>
+      </choices>
+      <default>'tiles'</default>
+      <summary>Вид быстрых настроек</summary>
+      <description>Больше не используется: быстрые настройки всегда плитками, как в новых Chrome OS. Ключ оставлен, чтобы не ломать сохранённые настройки.</description>
+    </key>
+
+    <key name="calendar-events" type="b">
+      <default>false</default>
+      <summary>События календаря в меню даты</summary>
+      <description>Встречи из онлайн-аккаунтов (Google, Nextcloud…) в меню даты. Включение запускает сервер календаря и Evolution Data Server.</description>
+    </key>
+
+    <key name="snow" type="s">
+      <choices>
+        <choice value="december"/>
+        <choice value="always"/>
+        <choice value="never"/>
+      </choices>
+      <default>'never'</default>
+      <summary>Снег</summary>
+      <description>december — снег идёт весь декабрь, always — всегда, never — никогда. Хлопья ложатся на верх окон, курсор их сбивает, внизу они тают. В лёгком режиме снег идёт, только если выбрано always.</description>
+    </key>
+    <key name="snow-amount" type="i">
+      <range min="20" max="400"/>
+      <default>120</default>
+      <summary>Сколько снежинок</summary>
+    </key>
+
+    <key name="launcher-arrange" type="b">
+      <default>false</default>
+      <summary>Раскладывать приложения по папкам</summary>
+      <description>Лаунчер сам собирает приложения в папки по категориям: интернет, медиа, офис, графика, разработка, игры, система, утилиты.</description>
+    </key>
+
+    <key name="liquid-glass" type="b">
+      <default>false</default>
+      <summary>Жидкое стекло</summary>
+      <description>Полка, лаунчер, меню, уведомления и диалоги становятся прозрачным стеклом: размытие везде, преломление у краёв и блик по кромке, как в iOS 27.</description>
+    </key>
+
     <key name="web-search-url" type="s">
       <default>'https://www.google.com/search?q=%s'</default>
       <summary>Адрес поиска в интернете</summary>
@@ -369,13 +503,38 @@
       <summary>Лёгкий режим</summary>
       <description>Для слабых компьютеров: без размытия под полкой и лаунчером, без скругления окон шейдером, без волн на экране блокировки и приветствия.</description>
     </key>
+    <key name="battery-lite" type="s">
+      <choices>
+        <choice value="battery"/>
+        <choice value="saver"/>
+        <choice value="never"/>
+      </choices>
+      <default>'saver'</default>
+      <summary>Экономия эффектов на батарее</summary>
+      <description>saver — в режиме энергосбережения (его включает и автоэкономия при низком заряде); battery — ещё и при любой работе от батареи; never — никогда. Выключаются только размытие, живые обои и снег; скругления и анимации окон остаются. Сам ключ lite-mode не меняется.</description>
+    </key>
+    <key name="battery-saver-auto" type="b">
+      <default>true</default>
+      <summary>Автоэкономия при низком заряде</summary>
+      <description>Как в Chrome OS: при 20 % заряда включается профиль «Энергосбережение», яркость уменьшается на 20 %, появляется уведомление с кнопкой «Выключить». Подключили зарядку — всё возвращается.</description>
+    </key>
+    <key name="scale-initialized" type="b">
+      <default>false</default>
+      <summary>Масштаб встроенного экрана уже подобран</summary>
+      <description>При первом входе HypeDE ставит дробный масштаб встроенной панели ноутбука по плотности точек (около 125 % у 14″ FHD), как Chrome OS. Сбросьте ключ, чтобы подобрать заново.</description>
+    </key>
+    <key name="lock-sounds" type="b">
+      <default>false</default>
+      <summary>Звуки входа, блокировки и разблокировки</summary>
+      <description>Как в Chrome OS, по умолчанию выключены.</description>
+    </key>
     <key name="greeting" type="s">
       <choices>
         <choice value="always"/>
         <choice value="first"/>
         <choice value="never"/>
       </choices>
-      <default>'always'</default>
+      <default>'first'</default>
       <summary>Приветствие при входе</summary>
       <description>always — при каждом входе; first — только при первом; never — не показывать.</description>
     </key>
@@ -404,21 +563,21 @@
     </key>
 
     <key name="minimize-genie" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Сворачивание «джинном»</summary>
       <description>Окно сворачивается в значок на полке, перетекая в него.</description>
     </key>
 
     <key name="window-wobbly" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Желейные окна</summary>
       <description>При перетаскивании окно слегка изгибается и пружинит.</description>
     </key>
 
     <key name="touchpad-gestures" type="b">
       <default>true</default>
-      <summary>Жесты четырьмя пальцами</summary>
-      <description>Вверх — лаунчер, вниз — рабочий стол. Движение идёт за пальцами.</description>
+      <summary>Жесты тачпада как в Chrome OS</summary>
+      <description>Три пальца: вверх — обзор, вниз — рабочий стол, вбок — вкладки браузера или столы. Четыре пальца: вверх — лаунчер, вниз — рабочий стол, вбок — столы. Движение идёт за пальцами.</description>
     </key>
 
     <key name="animation-speed" type="d">
@@ -430,7 +589,7 @@
 
     <key name="corner-radius" type="i">
       <range min="0" max="32"/>
-      <default>20</default>
+      <default>16</default>
       <summary>Скругление углов лаунчера, меню и уведомлений</summary>
     </key>
 
@@ -444,15 +603,28 @@
       <summary>Где появляются всплывающие уведомления</summary>
     </key>
 
+    <!-- Терминал -->
+    <key name="terminal-typo-fix" type="s">
+      <choices>
+        <choice value="ask"/>
+        <choice value="auto"/>
+        <choice value="off"/>
+      </choices>
+      <default>'ask'</default>
+      <summary>Исправлять опечатки в командах</summary>
+      <description>ask — спросить, запустить ли похожую команду («tastgrtch» → «fastfetch»); auto — сразу запустить; off — не исправлять.</description>
+    </key>
+
     <!-- Экран блокировки -->
     <key name="lock-style" type="s">
       <choices>
+        <choice value="chromeos"/>
         <choice value="hypede"/>
         <choice value="gnome"/>
       </choices>
-      <default>'hypede'</default>
+      <default>'chromeos'</default>
       <summary>Экран блокировки</summary>
-      <description>hypede — свой экран блокировки с большими часами и анимациями; gnome — стандартный.</description>
+      <description>chromeos — как в Chrome OS: аватар, имя и поле пароля на размытых обоях, время на полке; hypede — большие часы, волны и карточки; gnome — стандартный.</description>
     </key>
 
     <key name="lock-clock-style" type="s">
@@ -573,6 +745,11 @@
       <default>'small'</default>
       <summary>Модель локального ИИ</summary>
       <description>small — Gemma 3 270M (290 МБ), large — Gemma 3 1B (800 МБ). Ставит hypede-ai install.</description>
+    </key>
+    <key name="allow-settings" type="b">
+      <default>true</default>
+      <summary>Помощник может менять настройки HypeDE</summary>
+      <description>Только настройки внешнего вида, полки, лаунчера, окон, часов, мыши и сенсорной панели, и только после подтверждения в окне со списком изменений.</description>
     </key>
     <key name="panel-width" type="i">
       <range min="320" max="900"/>

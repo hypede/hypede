@@ -15,7 +15,7 @@ TMP = Path(tempfile.mkdtemp(prefix="hypede-theme-test-"))
 schemas = TMP / "schemas"
 schemas.mkdir()
 shutil.copy(ROOT / "data/schemas/dev.hypede.shell.gschema.xml", schemas)
-# Схема интерфейса GNOME нужна не вся — хватит ключей, которые есть в TABLE.
+# Схема интерфейса GNOME нужна не вся
 (schemas / "iface.gschema.xml").write_text("""<schemalist>
   <schema id="org.gnome.desktop.interface" path="/org/gnome/desktop/interface/">
     <key name="color-scheme" type="s"><default>'default'</default></key>
@@ -67,7 +67,6 @@ class ThemeTest(unittest.TestCase):
         ht.apply(ht.load(ht.resolve("builtin:sakura")))
         self.assertEqual(shell().get_string("accent-custom"), "#d6337a")
         self.assertEqual(shell().get_string("theme-name"), "Sakura")
-        # У HypeDE нет своего акцента — розовый должен уйти.
         ht.apply(ht.load(ht.resolve("builtin:hypede")))
         self.assertEqual(shell().get_string("accent-custom"), "")
         self.assertEqual(shell().get_string("shelf-color"), "")
@@ -163,6 +162,56 @@ class ThemeTest(unittest.TestCase):
         self.assertTrue(ht._safe_uri((Path.home() / "Pictures/a.png").as_uri()))
         self.assertFalse(ht._safe_uri((Path.home() / ".ssh/a.png").as_uri()))
         self.assertFalse(ht._safe_uri("file:///etc/shadow", strict=True))
+
+    def test_pack_sounds_icons_css(self):
+        import io
+        import wave
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(8000)
+            w.writeframes(b"\x00\x00" * 800)
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16"/></svg>'
+        b64 = lambda raw: base64.b64encode(raw).decode()
+        theme = {"hypede-theme": 2, "name": "Pack",
+                 "sound-files": {"bell.wav": b64(buf.getvalue())},
+                 "icon-files": {"apps/firefox.svg": b64(svg)},
+                 "shell-css": '@import url("x.css"); #panel { background-image: url("file:///etc/x.png"); color: red; }'}
+        f = TMP / "pack.json"
+        f.write_text(json.dumps(theme))
+        ht.validate(theme)
+        ref = ht.import_(f)
+        stored = ht.load(ht.resolve(ref))
+        self.assertNotIn("sound-files", stored)
+        self.assertEqual(stored["pack"]["icon-base"], "Adwaita")
+        ht.apply(*ht._prepare(ref))
+        sounds = ht._data_home() / "sounds/hypede-pack"
+        self.assertTrue((sounds / "stereo/bell.wav").is_file())
+        self.assertIn("Inherits=hypede", (sounds / "index.theme").read_text())
+        self.assertTrue((ht._data_home() / "icons/hypede-pack/scalable/apps/firefox.svg").is_file())
+        css = Path(shell().get_string("theme-stylesheet"))
+        self.assertEqual(css.read_text().strip(), "#panel { background-image: none; color: red; }")
+        out = TMP / "pack-out.json"
+        ht.export(out)
+        self.assertIn("color: red", json.loads(out.read_text())["shell-css"])
+        ht.apply(*ht._prepare("builtin:hypede"))
+        self.assertEqual(shell().get_string("theme-stylesheet"), "")
+        ht.delete(ref)
+        self.assertFalse(sounds.exists())
+        for name, files in [("../x.wav", "sound-files"), ("apps/../x.svg", "icon-files"), ("x.exe", "sound-files")]:
+            with self.assertRaises(ht.ThemeError, msg=name):
+                ht.validate({"hypede-theme": 2, files: {name: b64(b"RIFF")}})
+
+    def test_next_theme_undoes_previous_one(self):
+        shell().set_string("shelf-alignment", "start")
+        ht.apply(*ht._prepare("builtin:bigscreen"))
+        self.assertEqual(shell().get_string("shelf-position"), "top")
+        self.assertEqual(shell().get_string("launcher-style"), "fullscreen")
+        self.assertTrue(shell().get_string("theme-stylesheet"))
+        ht.apply(*ht._prepare("builtin:sakura"))
+        self.assertEqual(shell().get_string("shelf-position"), "bottom")
+        self.assertEqual(shell().get_string("theme-stylesheet"), "")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,18 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <circle cx="32" cy="32" r="32" fill="#ffffff"/>
-  <rect x="14" y="19" width="19" height="10" rx="3" fill="#1152b8"/>
-  <rect x="14" y="23" width="36" height="22" rx="4" fill="#1a73e8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+<radialGradient id="shadow" cx="64" cy="66" r="60" gradientUnits="userSpaceOnUse">
+<stop offset="0.88" stop-color="#000" stop-opacity="0.25"/>
+<stop offset="0.94" stop-color="#000" stop-opacity="0.08"/>
+<stop offset="1" stop-color="#000" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="shade" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#fff" stop-opacity="0.10"/>
+<stop offset="1" stop-color="#000" stop-opacity="0.06"/>
+</linearGradient>
+<linearGradient id="f" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4c8df6"/><stop offset="1" stop-color="#1a73e8"/></linearGradient>
+</defs>
+<circle cx="64" cy="66" r="60" fill="url(#shadow)"/>
+<circle cx="64" cy="64" r="56" fill="#ffffff"/>
+<circle cx="64" cy="64" r="56" fill="url(#shade)"/>
+<path d="M36 38h16.5a6 6 0 0 1 4.6 2.2L61 45h31a6 6 0 0 1 6 6v31H30V44a6 6 0 0 1 6-6Z" fill="#1557b0"/><rect x="30" y="52" width="68" height="38" rx="7" fill="url(#f)"/>
 </svg>

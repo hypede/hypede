@@ -1,10 +1,4 @@
-"""Провайдеры ИИ-помощника: где у них чат и где вход.
-
-Помощник открывает обычный сайт провайдера во встроенном браузере, поэтому
-входить нужно в собственную учётную запись — ключи API не нужны. Такой же
-список (id и названия) есть в «Настройках» (Catalog.qml) и в оболочке
-(assistant.js).
-"""
+"""Провайдеры ИИ-помощника."""
 
 from __future__ import annotations
 
@@ -12,7 +6,7 @@ import os
 from dataclasses import dataclass
 from urllib.parse import quote
 
-# Чат локального ИИ лежит рядом с программой: <каталог>/local/chat.html.
+# Чат локального ИИ лежит рядом с программой
 LOCAL_CHAT = "file://" + os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                       "local", "chat.html")
 
@@ -23,11 +17,11 @@ class Provider:
     name: str
     chat_url: str
     login_url: str
-    # Сайты самого провайдера: ссылки на другие сайты открываются в браузере.
+    # Сайты самого провайдера
     domains: tuple[str, ...]
-    # Адрес чата с уже вписанным вопросом, если сайт это умеет.
+    # Адрес чата с уже вписанным вопросом
     prompt_url: str | None = None
-    # Модель на этом компьютере (hypede-ai): входа нет, есть доступ к файлам.
+    # Модель на этом компьютере
     local: bool = False
 
     def url_for_prompt(self, prompt: str) -> str | None:
@@ -39,7 +33,7 @@ class Provider:
         return any(host == d or host.endswith("." + d) for d in self.domains)
 
 
-# Вход через Google, Apple и Microsoft — общий для нескольких провайдеров.
+# Вход через Google, Apple и Microsoft
 _SSO = ("accounts.google.com", "google.com", "gstatic.com", "googleusercontent.com",
         "appleid.apple.com", "apple.com", "login.microsoftonline.com", "live.com",
         "microsoft.com")

@@ -2,30 +2,7 @@ pragma Singleton
 
 import QtQuick
 
-// Каталог «Настроек»: разделы левого меню, их карточки и строки.
-//
-// Строка описывается объектом; поле type выбирает вид:
-//   toggle     — переключатель GSettings    {schema, key, invert}
-//   strvToggle — есть ли элемент в списке   {schema, key, item, invert}
-//   slider     — ползунок GSettings         {schema, key, from, to, step, unit, integer}
-//   combo      — выбор из списка            {schema, key, options: [{value, label}]}
-//   font       — шрифт «Семейство Размер»   {schema, key}
-//   themeList  — тема из установленных      {schema, key, source: iconThemes|cursorThemes|gtkThemes}
-//   kcm        — модуль настроек KDE        {kcm, icon, package}
-//   run        — запуск программы           {argv, program}
-//   note       — поясняющий текст
-//   power, wifi, ntp, locale, language, timezone, clearHistory, searchEngine
-//              — строки с особой логикой (см. RowDelegate.qml)
-//   wallpaper, theme, accent, inputSources, about, displays, storage,
-//   appList, autostart, configActions — целые блоки
-// Необязательные поля: subtitle, icon, keywords (для поиска),
-//   visibleWhen: {schema, key, value} — показывать только при значении ключа.
-//
-// Модули KDE выбраны те, что работают вне Plasma: они говорят со
-// стандартными службами (NetworkManager, BlueZ, PipeWire, CUPS,
-// AccountsService, mimeapps.list, XDG autostart, Flatpak). То, что в KDE
-// завязано на KWin или PowerDevil (экраны, мышь, питание, раскладки),
-// сделано здесь на GSettings и D-Bus GNOME — ими управляет GNOME.
+// Каталог «Настроек»
 QtObject {
     readonly property string iface: "org.gnome.desktop.interface"
     readonly property string wm: "org.gnome.desktop.wm.preferences"
@@ -42,7 +19,7 @@ QtObject {
 
     readonly property var pages: [
         {
-            id: "network", title: qsTr("Network"), icon: "network-wireless-symbolic",
+            id: "network", title: qsTr("Network"), subtitle: qsTr("Wi‑Fi, VPN, proxy"), icon: "network-wireless-symbolic",
             keywords: "network internet wifi wi-fi ethernet vpn сеть интернет",
             sections: [
                 { rows: [
@@ -63,7 +40,7 @@ QtObject {
             ]
         },
         {
-            id: "bluetooth", title: qsTr("Bluetooth"), icon: "bluetooth-active-symbolic",
+            id: "bluetooth", title: qsTr("Bluetooth"), subtitle: qsTr("Devices nearby"), icon: "bluetooth-active-symbolic",
             keywords: "bluetooth headphones mouse keyboard наушники блютуз",
             sections: [
                 { rows: [
@@ -73,7 +50,7 @@ QtObject {
             ]
         },
         {
-            id: "devices", title: qsTr("Device"), icon: "hypede-device-symbolic",
+            id: "devices", title: qsTr("Device"), subtitle: qsTr("Displays, keyboard, mouse"), icon: "hypede-device-symbolic",
             keywords: "device mouse touchpad keyboard display sound printer power storage устройство",
             sections: [
                 { title: qsTr("Displays"), rows: [
@@ -119,8 +96,8 @@ QtObject {
                       title: qsTr("Touchpad speed") },
                     { type: "toggle", schema: touchpad, key: "disable-while-typing",
                       title: qsTr("Disable touchpad while typing") },
-                    { type: "toggle", schema: shell, key: "touchpad-gestures", title: qsTr("Four-finger gestures"),
-                      subtitle: qsTr("Up — launcher, down — desktop. Three fingers: up — overview, sideways — desks"),
+                    { type: "toggle", schema: shell, key: "touchpad-gestures", title: qsTr("Touchpad gestures like ChromeOS"),
+                      subtitle: qsTr("Three fingers: up — overview, down — desktop, sideways — browser tabs or desks. Four fingers: up — launcher, sideways — desks"),
                       keywords: "gestures swipe fingers жесты пальцы свайп" },
                     { type: "combo", schema: touchpad, key: "click-method", title: qsTr("Secondary click"),
                       keywords: "right click правый щелчок",
@@ -185,15 +162,25 @@ QtObject {
             ]
         },
         {
-            id: "personalization", title: qsTr("Personalization"), icon: "applications-graphics-symbolic",
-            keywords: "wallpaper theme dark light accent fonts icons cursor обои тема шрифты значки курсор",
+            id: "personalization", title: qsTr("Personalization"), subtitle: qsTr("Picture, themes, wallpaper"), icon: "applications-graphics-symbolic",
+            keywords: "avatar photo wallpaper theme dark light accent fonts icons cursor аватар фото обои тема шрифты значки курсор",
             sections: [
+                { title: qsTr("Picture and name"), rows: [ { type: "avatar", title: qsTr("Picture and name"),
+                      keywords: "avatar photo picture user name account аватар фото картинка пользователь имя учётная запись" } ] },
                 { title: qsTr("Themes"), rows: [ { type: "themes", title: qsTr("Themes"),
                       keywords: "theme themes export import json тема темы экспорт импорт" } ] },
                 { title: qsTr("Theme store"), rows: [ { type: "store", title: qsTr("Theme store"),
                       keywords: "store github download publish магазин скачать опубликовать гитхаб" } ] },
                 { title: qsTr("Wallpaper"), rows: [ { type: "wallpaper", title: qsTr("Wallpaper"),
                                                       keywords: "wallpaper background обои фон" } ] },
+                { title: qsTr("Adaptive wallpaper"), rows: [
+                    { type: "toggle", schema: shell, key: "wallpaper-adaptive", title: qsTr("Adaptive wallpaper"),
+                      subtitle: qsTr("The wallpaper follows the time of day and the weather: warm at sunrise and sunset, deep blue at night, misty in rain"),
+                      icon: "weather-few-clouds-symbolic", keywords: "adaptive wallpaper time day night weather адаптивные обои время суток погода" },
+                    { type: "toggle", schema: shell, key: "adaptive-dark-style", title: qsTr("Dark style from sunset to sunrise"),
+                      subtitle: qsTr("Uses the city from Weather, or your time zone"),
+                      keywords: "dark sunset sunrise auto тёмная закат рассвет автоматически" },
+                ] },
                 { title: qsTr("Live wallpaper"), rows: [
                     { type: "liveWallpaper", title: qsTr("Live wallpaper"),
                       keywords: "live animated video gif wallpaper живые анимированные обои видео" },
@@ -228,7 +215,7 @@ QtObject {
                       subtitle: qsTr("Colours, font, corners and animation speed follow your theme"),
                       visibleWhen: { schema: island, key: "island-enabled", value: true } },
                     { type: "run", argv: ["gnome-extensions", "prefs", "dynamic-island@dynamiclinux"], program: "gnome-extensions",
-                      title: qsTr("Island settings"), subtitle: qsTr("Tabs, capsule contents, AI, voice input, pet"),
+                      title: qsTr("Island settings"), subtitle: qsTr("Tabs, capsule contents, AI, voice input"),
                       visibleWhen: { schema: island, key: "island-enabled", value: true } },
                 ] },
                 { title: qsTr("Widgets"), rows: [ { type: "widgets", title: qsTr("Widgets"),
@@ -270,10 +257,10 @@ QtObject {
                 { title: qsTr("Windows"), rows: [
                     { type: "combo", schema: wm, key: "button-layout", title: qsTr("Window buttons"),
                       icon: "window-restore-symbolic", keywords: "titlebar buttons minimize maximize кнопки окна заголовок",
-                      options: [ { value: "appmenu:minimize,maximize,close", label: qsTr("Minimize, maximize, close") },
-                                 { value: "appmenu:minimize,close", label: qsTr("Minimize and close") },
-                                 { value: "appmenu:close", label: qsTr("Close only") },
-                                 { value: "close,minimize,maximize:appmenu", label: qsTr("On the left") } ] },
+                      options: [ { value: ":minimize,maximize,close", label: qsTr("Minimize, maximize, close") },
+                                 { value: ":minimize,close", label: qsTr("Minimize and close") },
+                                 { value: ":close", label: qsTr("Close only") },
+                                 { value: "close,minimize,maximize:", label: qsTr("On the left") } ] },
                     { type: "combo", schema: wm, key: "action-double-click-titlebar",
                       title: qsTr("Double-click on title bar"),
                       options: [ { value: "toggle-maximize", label: qsTr("Maximize") },
@@ -289,6 +276,12 @@ QtObject {
                     { type: "toggle", schema: shell, key: "auto-tile", title: qsTr("Auto-tiling"),
                       subtitle: qsTr("Windows share the screen by themselves, like in COSMIC and Hyprland. Super+T turns it on or off for one desk"),
                       keywords: "tiling tile auto hyprland cosmic niri плитка тайлинг" },
+                    { type: "toggle", schema: shell, key: "snap-menu", title: qsTr("Window layout menu"),
+                      subtitle: qsTr("Hold the pointer on the maximize button to put the window on half or two thirds of the screen, float it or make it full screen, like in Chrome OS"),
+                      keywords: "snap layout menu maximize half split раскладка меню половина разделить" },
+                    { type: "toggle", schema: shell, key: "snap-menu-more", title: qsTr("More layouts"),
+                      subtitle: qsTr("Three columns and quarters in the window layout menu"),
+                      keywords: "snap layout columns quarters раскладка колонки четверти" },
                     { type: "combo", schema: wm, key: "mouse-button-modifier", title: qsTr("Move windows with key"),
                       subtitle: qsTr("Hold the key and drag a window from anywhere"),
                       keywords: "super alt drag move window модификатор перетаскивание",
@@ -305,9 +298,41 @@ QtObject {
                       title: qsTr("Legacy app theme (GTK 3)"), keywords: "gtk3 theme adw-gtk3" },
                 ] },
                 { title: qsTr("Animations and effects"), rows: [
+                    { type: "combo", schema: shell, key: "snow", title: qsTr("Snow"),
+                      subtitle: qsTr("Flakes settle on windows; the pointer knocks them down"),
+                      keywords: "snow winter december christmas снег зима декабрь новый год",
+                      options: [ { value: "december", label: qsTr("In December") },
+                                 { value: "always", label: qsTr("Always") },
+                                 { value: "never", label: qsTr("Never") } ] },
+                    { type: "slider", schema: shell, key: "snow-amount", from: 20, to: 400, step: 10,
+                      unit: "count", integer: true, title: qsTr("Snowflakes") },
+                    { type: "toggle", schema: shell, key: "liquid-glass", title: qsTr("Liquid Glass"),
+                      subtitle: qsTr("Blur everywhere, with light bending at the edges like iOS 27"),
+                      keywords: "liquid glass blur transparency стекло размытие прозрачность ios",
+                      visibleWhen: { schema: shell, key: "lite-mode", value: false } },
                     { type: "toggle", schema: shell, key: "lite-mode", title: qsTr("Lite mode"),
                       subtitle: qsTr("For slower computers: no blur, rounded-corner effect, lock screen waves or greeting"),
                       keywords: "performance lite fast slow производительность лёгкий быстрый слабый" },
+                    { type: "toggle", schema: shell, key: "cpu-alerts", title: qsTr("Warn about busy programs"),
+                      subtitle: qsTr("A notification when a background program keeps the processor busy for minutes"),
+                      icon: "utilities-system-monitor-symbolic",
+                      keywords: "cpu processor load task manager процессор нагрузка диспетчер задач уведомление" },
+                    { type: "run", program: "hypede-tasks", argv: ["hypede-tasks"], title: qsTr("Task Manager"),
+                      subtitle: qsTr("What programs are using the processor and memory · Ctrl+Shift+Esc"),
+                      icon: "utilities-system-monitor-symbolic",
+                      keywords: "task manager processes kill end диспетчер задач процессы завершить" },
+                    { type: "toggle", schema: shell, key: "battery-saver-auto", title: qsTr("Battery Saver at 20 %"),
+                      subtitle: qsTr("Power saver mode and dimmer screen when the battery runs low, as in ChromeOS"),
+                      icon: "battery-level-20-symbolic",
+                      keywords: "battery saver low power laptop батарея экономия низкий заряд ноутбук" },
+                    { type: "combo", schema: shell, key: "battery-lite", title: qsTr("Save battery"),
+                      subtitle: qsTr("Blur and live wallpapers turn off; window corners and animations stay"),
+                      icon: "battery-level-50-symbolic",
+                      keywords: "battery power saver laptop lite батарея заряд экономия ноутбук энергосбережение",
+                      visibleWhen: { schema: shell, key: "lite-mode", value: false },
+                      options: [ { value: "battery", label: qsTr("On battery") },
+                                 { value: "saver", label: qsTr("In power saver mode") },
+                                 { value: "never", label: qsTr("Never") } ] },
                     { type: "toggle", schema: iface, key: "enable-animations", title: qsTr("Animations"),
                       icon: "applications-multimedia-symbolic", keywords: "animations анимации" },
                     { type: "slider", schema: shell, key: "animation-speed", from: 0.5, to: 2, step: 0.1,
@@ -318,6 +343,9 @@ QtObject {
                       options: [ { value: "always", label: qsTr("Every time") },
                                  { value: "first", label: qsTr("First sign-in only") },
                                  { value: "never", label: qsTr("Off") } ] },
+                    { type: "toggle", schema: shell, key: "lock-sounds", title: qsTr("Sign-in and lock sounds"),
+                      subtitle: qsTr("Off by default, as in ChromeOS"),
+                      keywords: "sound login lock unlock звук вход блокировка" },
                     { type: "toggle", schema: shell, key: "window-corners", title: qsTr("Rounded window corners"),
                       subtitle: qsTr("For apps that draw square corners without a shadow"),
                       keywords: "rounded corners shadow скругление углы тень окна" },
@@ -341,7 +369,7 @@ QtObject {
             ]
         },
         {
-            id: "shelf", title: qsTr("Shelf and launcher"), icon: "hypede-shelf-symbolic",
+            id: "shelf", title: qsTr("Shelf and launcher"), subtitle: qsTr("Shelf, launcher, search"), icon: "hypede-shelf-symbolic",
             keywords: "shelf panel taskbar dock launcher полка панель задач док лаунчер",
             sections: [
                 { title: qsTr("Shelf"), rows: [
@@ -389,6 +417,9 @@ QtObject {
                                  { value: "none", label: qsTr("None") } ] },
                     { type: "toggle", schema: shell, key: "shelf-hover-zoom", title: qsTr("Magnify icon under pointer") },
                     { type: "toggle", schema: shell, key: "shelf-tooltips", title: qsTr("App names on hover") },
+                    { type: "toggle", schema: shell, key: "shelf-window-previews", title: qsTr("Window previews on hover"),
+                      subtitle: qsTr("Thumbnails of an app's windows above its icon: click to switch, × to close"),
+                      keywords: "window previews thumbnails hover эскизы миниатюры окна наведение" },
                     { type: "toggle", schema: shell, key: "minimize-to-shelf", title: qsTr("Minimize windows into the shelf") },
                 ] },
                 { title: qsTr("Status tray"), rows: [
@@ -418,6 +449,9 @@ QtObject {
                     { type: "slider", schema: shell, key: "launcher-icon-size", from: 32, to: 96, step: 4,
                       unit: "px", integer: true, title: qsTr("Icon size") },
                     { type: "toggle", schema: shell, key: "launcher-show-labels", title: qsTr("App names under icons") },
+                    { type: "toggle", schema: shell, key: "launcher-arrange", title: qsTr("Arrange apps into folders"),
+                      subtitle: qsTr("Internet, media, office, graphics, development, games, system"),
+                      keywords: "folders categories arrange папки категории" },
                     { type: "combo", schema: shell, key: "launcher-sort", title: qsTr("Order"),
                       options: [ { value: "alphabetical", label: qsTr("Alphabetical") },
                                  { value: "usage", label: qsTr("Most used first") } ] },
@@ -431,6 +465,9 @@ QtObject {
                       title: qsTr("Calculator"), icon: "accessories-calculator-symbolic" },
                     { type: "strvToggle", schema: shell, key: "launcher-search-providers", item: "apps",
                       title: qsTr("Apps") },
+                    { type: "strvToggle", schema: shell, key: "launcher-search-providers", item: "install",
+                      title: qsTr("Apps to install"),
+                      subtitle: qsTr("From the Arch repositories and Flathub; installing opens a terminal") },
                     { type: "strvToggle", schema: shell, key: "launcher-search-providers", item: "settings",
                       title: qsTr("Settings") },
                     { type: "strvToggle", schema: shell, key: "launcher-search-providers", item: "files",
@@ -459,13 +496,14 @@ QtObject {
             ]
         },
         {
-            id: "lockscreen", title: qsTr("Lock screen"), icon: "system-lock-screen-symbolic",
+            id: "lockscreen", title: qsTr("Lock screen"), subtitle: qsTr("Clock, wallpaper, unlock"), icon: "system-lock-screen-symbolic",
             keywords: "lock screen clock password блокировка экран часы пароль",
             sections: [
                 { title: qsTr("Look"), rows: [
                     { type: "combo", schema: shell, key: "lock-style", title: qsTr("Lock screen"),
                       icon: "system-lock-screen-symbolic",
-                      options: [ { value: "hypede", label: qsTr("HypeDE") }, { value: "gnome", label: qsTr("GNOME") } ] },
+                      options: [ { value: "chromeos", label: qsTr("Chrome OS") }, { value: "hypede", label: qsTr("HypeDE") },
+                                 { value: "gnome", label: qsTr("GNOME") } ] },
                     { type: "combo", schema: shell, key: "lock-clock-style", title: qsTr("Clock"),
                       visibleWhen: { schema: shell, key: "lock-style", value: "hypede" },
                       options: [ { value: "digital", label: qsTr("Digital") }, { value: "stacked", label: qsTr("Stacked") },
@@ -476,13 +514,13 @@ QtObject {
                       visibleWhen: { schema: shell, key: "lock-style", value: "hypede" } },
                     { type: "slider", schema: shell, key: "lock-blur", from: 0, to: 100, step: 5,
                       unit: "%", integer: true, title: qsTr("Wallpaper blur"),
-                      visibleWhen: { schema: shell, key: "lock-style", value: "hypede" } },
+                      visibleWhen: { schema: shell, key: "lock-style", notValue: "gnome" } },
                     { type: "slider", schema: shell, key: "lock-dim", from: 0, to: 90, step: 5,
                       unit: "%", integer: true, title: qsTr("Wallpaper dimming"),
-                      visibleWhen: { schema: shell, key: "lock-style", value: "hypede" } },
+                      visibleWhen: { schema: shell, key: "lock-style", notValue: "gnome" } },
                     { type: "picture", schema: shell, key: "lock-wallpaper", title: qsTr("Lock screen wallpaper"),
                       keywords: "lock wallpaper обои блокировки",
-                      visibleWhen: { schema: shell, key: "lock-style", value: "hypede" } },
+                      visibleWhen: { schema: shell, key: "lock-style", notValue: "gnome" } },
                     { type: "color", schema: shell, key: "lock-clock-color", title: qsTr("Clock color"),
                       presets: ["#e8f0ff", "#ffd6ea", "#ffd2bd", "#fff3b0", "#c8f7e1", "#e4d4ff", "#8ab4f8"],
                       visibleWhen: { schema: shell, key: "lock-style", value: "hypede" } },
@@ -513,7 +551,7 @@ QtObject {
             ]
         },
         {
-            id: "privacy", title: qsTr("Security and privacy"), icon: "security-high-symbolic",
+            id: "privacy", title: qsTr("Security and privacy"), subtitle: qsTr("History, permissions"), icon: "security-high-symbolic",
             keywords: "privacy security firewall history безопасность приватность история",
             sections: [
                 { title: qsTr("History"), rows: [
@@ -542,7 +580,7 @@ QtObject {
             ]
         },
         {
-            id: "apps", title: qsTr("Apps"), icon: "view-app-grid-symbolic",
+            id: "apps", title: qsTr("Apps"), subtitle: qsTr("Default apps, startup"), icon: "view-app-grid-symbolic",
             keywords: "apps default autostart notifications приложения",
             sections: [
                 { rows: [
@@ -562,6 +600,14 @@ QtObject {
                       subtitle: qsTr("Flatpak sandbox permissions"), icon: "security-low-symbolic",
                       keywords: "flatpak permissions разрешения" },
                 ] },
+                { title: qsTr("Terminal"), rows: [
+                    { type: "combo", schema: shell, key: "terminal-typo-fix", title: qsTr("Fix typos in commands"),
+                      subtitle: qsTr("Typed “tastgrtch”? The terminal offers “fastfetch”, and suggests installing a missing program. Works in fish and bash"),
+                      icon: "utilities-terminal-symbolic",
+                      keywords: "terminal typo autocorrect command not found fish bash терминал опечатка исправление команда",
+                      options: [ { value: "ask", label: qsTr("Ask first") }, { value: "auto", label: qsTr("Fix at once") },
+                                 { value: "off", label: qsTr("Off") } ] },
+                ] },
                 { title: qsTr("Notifications"), rows: [
                     { type: "toggle", schema: "org.gnome.desktop.notifications", key: "show-banners", invert: true,
                       title: qsTr("Do not disturb"), icon: "notifications-disabled-symbolic",
@@ -572,15 +618,22 @@ QtObject {
             ]
         },
         {
-            id: "assistant", title: qsTr("AI assistant"), icon: "hypede-assistant-symbolic",
+            id: "assistant", title: qsTr("AI assistant"), subtitle: qsTr("Provider, chat"), icon: "hypede-assistant-symbolic",
             keywords: "ai assistant chat claude gemini mistral chatgpt grok deepseek ии помощник ассистент нейросеть чат",
             sections: [
                 { rows: [ { type: "assistant", title: qsTr("AI assistant"),
                             keywords: "ai assistant provider sign in ии помощник провайдер вход" } ] },
+                { title: qsTr("Customizing HypeDE"), rows: [
+                    { type: "toggle", schema: "dev.hypede.assistant", key: "allow-settings",
+                      title: qsTr("Let the assistant change HypeDE settings"),
+                      subtitle: qsTr("Appearance, shelf, launcher, windows, clock, mouse. You confirm every change and can undo it; the assistant cannot run commands"),
+                      icon: "emblem-system-symbolic",
+                      keywords: "ai customize settings change настроить ии помощник изменить настройки" },
+                ] },
             ]
         },
         {
-            id: "accessibility", title: qsTr("Accessibility"), icon: "preferences-desktop-accessibility-symbolic",
+            id: "accessibility", title: qsTr("Accessibility"), subtitle: qsTr("Text, cursor, keyboard"), icon: "preferences-desktop-accessibility-symbolic",
             keywords: "accessibility zoom contrast screen reader специальные возможности",
             sections: [
                 { title: qsTr("Text and display"), rows: [
@@ -612,7 +665,7 @@ QtObject {
             ]
         },
         {
-            id: "system", title: qsTr("System preferences"), icon: "preferences-system-symbolic",
+            id: "system", title: qsTr("System preferences"), subtitle: qsTr("Date, language, power, storage"), icon: "preferences-system-symbolic",
             keywords: "system date time language users services startup config система дата время язык службы автозапуск",
             sections: [
                 { title: qsTr("Date and time"), rows: [
@@ -657,6 +710,9 @@ QtObject {
                     { type: "strvToggle", schema: session, key: "optional-services", item: "software-updates",
                       title: qsTr("Update notifications"), subtitle: qsTr("GNOME Software in the background"),
                       icon: "software-update-available-symbolic", keywords: "updates обновления" },
+                    { type: "toggle", schema: shell, key: "calendar-events", title: qsTr("Calendar events"),
+                      subtitle: qsTr("Meetings from online accounts in the date menu. Starts Evolution Data Server"),
+                      icon: "x-office-calendar-symbolic", keywords: "calendar events evolution календарь события" },
                     { type: "strvToggle", schema: session, key: "optional-services", item: "calendar-alarms",
                       title: qsTr("Calendar reminders"), icon: "x-office-calendar-symbolic" },
                     { type: "strvToggle", schema: session, key: "optional-services", item: "remote-desktop",
@@ -694,7 +750,7 @@ QtObject {
             ]
         },
         {
-            id: "about", title: qsTr("About HypeDE"), icon: "help-about-symbolic",
+            id: "about", title: qsTr("About HypeDE"), subtitle: qsTr("Updates, help"), icon: "help-about-symbolic",
             keywords: "about version system info о системе версия",
             sections: [
                 { rows: [ { type: "about", title: qsTr("About HypeDE") } ] },
@@ -726,7 +782,7 @@ QtObject {
         return pages[0]
     }
 
-    // Плоский индекс всех строк — для поиска в заголовке окна.
+    // Плоский индекс всех строк
     function search(text) {
         const words = text.toLocaleLowerCase().split(/\s+/).filter(w => w.length > 0)
         if (words.length === 0)

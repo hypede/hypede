@@ -1,9 +1,7 @@
 import QtQuick
 import HypeSettings
 
-// Мониторы: схема нескольких мониторов (DisplayArrangement), а для каждого
-// включённого — разрешение, частота обновления, масштаб и поворот. После применения GNOME Shell спрашивает, сохранить ли настройки,
-// и сам откатывает их через 20 секунд без ответа.
+// Мониторы
 Item {
     id: block
     property bool showDivider: true
@@ -80,8 +78,7 @@ Item {
                 readonly property var mode: block.currentMode(modelData)
                 readonly property string resolution: mode ? mode.width + "×" + mode.height : ""
                 width: column.width
-                // Выключенному монитору настраивать нечего, а в «дублировании»
-                // у всех одни настройки — показываем первый монитор.
+                // Выключенному монитору настраивать нечего
                 visible: modelData.enabled
                          && !(Displays.mirrored && Displays.monitors.findIndex(m => m.enabled) < index)
 

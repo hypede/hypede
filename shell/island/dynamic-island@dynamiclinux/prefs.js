@@ -1,4 +1,4 @@
-// Окно настроек Dynamic Island (GTK4 + libadwaita).
+// Окно настроек Dynamic Island
 
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
@@ -10,12 +10,10 @@ import Pango from 'gi://Pango';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {PRESETS} from './lib/pure/presets.js';
-import {PETS} from './lib/pure/pets.js';
 import {TAB_INFO} from './lib/pure/tabs.js';
 
 const WIDGETS = [
     ['media', 'Музыка (обложка и эквалайзер)'],
-    ['pet', 'Питомец'],
     ['clock', 'Часы'],
     ['date', 'Дата'],
     ['weather', 'Погода'],
@@ -45,7 +43,6 @@ const ACTIVITY_SOURCES = [
     ['downloads', 'Загрузки'],
     ['notifications', 'Уведомления'],
     ['timer', 'Таймер'],
-    ['pet', 'Питомец'],
     ['recording', 'Запись экрана'],
     ['voice', 'Голос'],
     ['system', 'Громкость и батарея'],
@@ -62,7 +59,7 @@ const AI_MODELS = [
     'google/gemma-2-27b-it',
 ];
 
-// ---------------------------------------------------------------- помощники
+// помощники
 
 function switchRow(settings, key, title, subtitle = '') {
     const row = new Adw.SwitchRow({title, subtitle});
@@ -172,7 +169,7 @@ function hasProgram(name) {
     return GLib.find_program_in_path(name) !== null;
 }
 
-// ---------------------------------------------------------------- окно
+// окно
 
 export default class DynamicIslandPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -184,11 +181,10 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         window.add(this._appearance(s));
         window.add(this._modules(s));
         window.add(this._integrations(s));
-        window.add(this._pet(s));
         window.add(this._about(s));
     }
 
-    // ================================================================ Общие
+    // Общие
 
     _general(s) {
         const p = page('Общие', 'preferences-system-symbolic');
@@ -248,7 +244,7 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         return p;
     }
 
-    // ================================================================ Внешний вид
+    // Внешний вид
 
     _appearance(s) {
         const p = page('Вид', 'preferences-desktop-appearance-symbolic');
@@ -322,7 +318,7 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         return p;
     }
 
-    // ================================================================ Модули
+    // Модули
 
     _modules(s) {
         const p = page('Модули', 'view-grid-symbolic');
@@ -408,7 +404,7 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         return p;
     }
 
-    // ================================================================ Интеграции
+    // Интеграции
 
     _integrations(s) {
         const p = page('ИИ и сервисы', 'applications-science-symbolic');
@@ -466,25 +462,7 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         return p;
     }
 
-    // ================================================================ Питомец
-
-    _pet(s) {
-        const p = page('Питомец', 'emoji-nature-symbolic');
-        const g = group('Питомец', 'Живёт в острове: гуляет, просит есть, радуется, когда его гладят');
-        g.add(switchRow(s, 'pet-enabled', 'Включить питомца'));
-        g.add(comboRow(s, 'pet-type', 'Вид', Object.entries(PETS).map(([id, pet]) => [id, `${pet.emoji}  ${pet.name}`])));
-        g.add(entryRow(s, 'pet-name', 'Имя'));
-        g.add(spinRow(s, 'pet-speed', 'Скорость', 1, 10));
-        const reset = new Adw.ActionRow({title: 'Начать заново', subtitle: 'Сбросить уровень и показатели'});
-        const btn = new Gtk.Button({label: 'Сбросить', valign: Gtk.Align.CENTER, css_classes: ['destructive-action']});
-        btn.connect('clicked', () => s.set_string('pet-state', ''));
-        reset.add_suffix(btn);
-        g.add(reset);
-        p.add(g);
-        return p;
-    }
-
-    // ================================================================ О программе
+    // О программе
 
     _about(s) {
         const p = page('О программе', 'help-about-symbolic');
@@ -509,12 +487,11 @@ export default class DynamicIslandPrefs extends ExtensionPreferences {
         p.add(deps);
 
         const danger = group('Сброс');
-        const resetRow = new Adw.ActionRow({title: 'Сбросить все настройки', subtitle: 'Заметки, история и питомец не удаляются'});
+        const resetRow = new Adw.ActionRow({title: 'Сбросить все настройки', subtitle: 'Заметки и история не удаляются'});
         const btn = new Gtk.Button({label: 'Сбросить', valign: Gtk.Align.CENTER, css_classes: ['destructive-action']});
         btn.connect('clicked', () => {
             for (const key of s.settings_schema.list_keys()) {
-                if (key !== 'pet-state')
-                    s.reset(key);
+                s.reset(key);
             }
         });
         resetRow.add_suffix(btn);

@@ -1,19 +1,4 @@
-// Анимации окон в духе Chrome OS.
-//
-// GNOME «выстреливает» новое окно из точки и схлопывает закрытое. В Chrome OS
-// окно появляется мягче: чуть уменьшенным и прозрачным, а затем плавно
-// вырастает до своего размера; закрытое так же плавно тает. Сворачивание
-// уводит окно в значок приложения на полке (это делает сам GNOME по
-// геометрии значка, которую сообщает полка).
-//
-// Логика GNOME — учёт окон, ожидание закрытия обзора, сигналы завершения —
-// остаётся родной. Меняются только параметры анимации: для этого на время
-// одного вызова подменяется метод ease() у конкретного окна.
-//
-// GNOME подключает свои обработчики к сигналам менеджера окон через bind(),
-// поэтому подмена методов Main.wm сама по себе не сработала бы. Родные
-// обработчики временно заглушаются, а вместо них подключаются свои, которые
-// вызывают методы Main.wm уже с подменой.
+// Анимации окон в духе Chrome OS
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -21,27 +6,26 @@ import GObject from 'gi://GObject';
 import Graphene from 'gi://Graphene';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
-import Shell from 'gi://Shell';
 import St from 'gi://St';
 
+import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {explicitLite} from './battery.js';
+import {stopSpring} from './spring.js';
 import {isDesktopWindow} from './util.js';
 
-const OPEN_TIME = 260;
+const OPEN_TIME = 200;
 const CLOSE_TIME = 200;
-const MINIMIZE_TIME = 320;
+const MINIMIZE_TIME = 200;
+const DROP_SCALE = 0.95;
+const MENU_TIME = 150;
 const GENIE_TIME = 460;
-const LAUNCH_TIME = 420;
-const LAUNCH_WAIT = 8 * 1000 * 1000; // мкс: сколько ждать окно после запуска
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = t => t * t * (3 - 2 * t);
 
-// Окно один раз рисуется в текстуру, а полосы показывают её куски: так
-// получаются «джинн» и желе. Каждая полоса двигается и сжимается сама по
-// себе. Раньше полосы были клонами окна, и каждая перерисовывала окно целиком
-// (десятки раз за кадр) — это тормозило и оставляло артефакты.
+// Окно один раз рисуется в текстуру, а полосы показывают её куски
 class Strips {
     constructor(actor, n, vertical = true) {
         this.actor = actor;
@@ -68,7 +52,7 @@ class Strips {
         actor.opacity = 0;
     }
 
-    // Снять окно заново (для желе: содержимое окна может меняться).
+    // Снять окно заново
     refresh() {
         let texture;
         try {
@@ -89,12 +73,7 @@ class Strips {
         return true;
     }
 
-    // Положение полосы: вдоль оси — начало a и длина al; поперёк оси края
-    // полосы в её начале l0…r0, в конце — l1…r1. Полоса — трапеция, и края
-    // соседних полос смыкаются в одну линию. Прямоугольные полосы давали
-    // «лесенку»: каждая сдвигалась целиком, и текст окна съезжал кусками.
-    // Прямоугольник в трапецию переводит перспективная матрица (как у
-    // квадрата в четырёхугольник у Хекберта).
+    // Положение полосы
     placeQuad(strip, a, al, l0, r0, l1, r1) {
         const span = this.vertical ? this.w : this.h;
         const t = a - strip.at, s = strip.s;
@@ -102,7 +81,6 @@ class Strips {
         const h = w0 / w1 - 1;
         const b = l1 - l0 + h * l1;
         const e = al + h * (t + al);
-        // Graphene: векторы-строки, x' = x·m00 + y·m10 + m30, w' = … + m33.
         const m = this.vertical
             ? [w0 / span, 0, 0, 0, b / s, e / s, 0, h / s, 0, 0, 1, 0, l0, t, 0, 1]
             : [e / s, b / s, 0, h / s, 0, w0 / span, 0, 0, 0, 0, 1, 0, t, l0, 0, 1];
@@ -117,9 +95,7 @@ class Strips {
     }
 }
 
-// Подменить параметры ближайшего вызова actor.ease(). adjust(params)
-// возвращает новые параметры; если ease() так и не вызвали, подмена
-// снимается после завершения исходного метода.
+// Подменить параметры ближайшего вызова actor.ease
 function tweakNextEase(actor, adjust, call) {
     const ownEase = Object.prototype.hasOwnProperty.call(actor, 'ease');
     if (ownEase)
@@ -155,43 +131,28 @@ export class WindowAnimations {
         this._injections = new InjectionManager();
         const self = this;
 
-        // Запуск приложения: запоминаем значок, по которому щёлкнули (на полке
-        // или в лаунчере), — новое окно вырастет из него, как в HyperOS и One UI.
-        this._launches = new Map();
-        for (const method of ['activate', 'open_new_window', 'activate_full', 'launch']) {
-            this._injections.overrideMethod(Shell.App.prototype, method, original => function (...args) {
-                self._noteLaunch(this);
-                return original.apply(this, args);
-            });
-        }
-
+        this._opening = new Set();
         this._injections.overrideMethod(Main.wm, '_mapWindow',
             original => function (shellwm, actor) {
                 if (!self._enabled || !isNormal(actor))
                     return original.call(this, shellwm, actor);
-                const launch = self._takeLaunch(actor);
-                if (launch)
-                    return tweakNextEase(actor, params => self._launchParams(actor, launch, params), () => original.call(this, shellwm, actor));
+                const wm = this;
+                const mapping = () => wm._mapping?.has(actor) ?? true;
                 return tweakNextEase(actor, params => {
-                    // Старт: 86 % размера, прозрачное, чуть ниже; масштаб доходит до 100 % с лёгким перелётом, как пружина.
+                    if (!mapping())
+                        return params;
+                    self._opening.add(actor);
                     actor.set_pivot_point(0.5, 0.5);
-                    actor.scale_x = 0.86;
-                    actor.scale_y = 0.86;
-                    actor.translation_y = 16;
-                    const {scale_x: _x, scale_y: _y, ...rest} = params;
-                    actor.ease({
+                    actor.scale_x = DROP_SCALE;
+                    actor.scale_y = DROP_SCALE;
+                    return {
+                        ...params,
                         scale_x: 1,
                         scale_y: 1,
-                        duration: OPEN_TIME + 60,
-                        mode: Clutter.AnimationMode.EASE_OUT_BACK,
-                    });
-                    return {
-                        ...rest,
-                        translation_y: 0,
-                        duration: OPEN_TIME + 60,
+                        duration: OPEN_TIME,
                         mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
                         onStopped: (...a) => {
-                            actor.translation_y = 0;
+                            self._opening.delete(actor);
                             params.onStopped?.(...a);
                         },
                     };
@@ -200,14 +161,16 @@ export class WindowAnimations {
 
         this._injections.overrideMethod(Main.wm, '_destroyWindow',
             original => function (shellwm, actor) {
+                self._opening.delete(actor);
                 if (!self._enabled || !isNormal(actor))
                     return original.call(this, shellwm, actor);
                 return tweakNextEase(actor, params => {
+                    stopSpring(actor);
                     actor.set_pivot_point(0.5, 0.5);
                     return {
                         ...params,
-                        scale_x: 0.94,
-                        scale_y: 0.94,
+                        scale_x: DROP_SCALE,
+                        scale_y: DROP_SCALE,
                         duration: CLOSE_TIME,
                         mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
                     };
@@ -225,11 +188,24 @@ export class WindowAnimations {
                         ...params,
                         duration: MINIMIZE_TIME,
                         mode: method === '_minimizeWindow'
-                            ? Clutter.AnimationMode.EASE_IN_CUBIC
+                            ? Clutter.AnimationMode.EASE_IN_OUT_CUBIC
                             : Clutter.AnimationMode.EASE_OUT_CUBIC,
                     }), () => original.call(this, shellwm, actor));
                 });
         }
+
+        this._injections.overrideMethod(BoxPointer.BoxPointer.prototype, 'open',
+            original => function (animate, onComplete) {
+                original.call(this, animate, onComplete);
+                if (!self._enabled || !(animate & BoxPointer.PopupAnimation.SLIDE))
+                    return;
+                const [px, py] = {[St.Side.TOP]: [0.5, 0], [St.Side.BOTTOM]: [0.5, 1], [St.Side.LEFT]: [0, 0.5], [St.Side.RIGHT]: [1, 0.5]}[this._arrowSide] ?? [0.5, 0.5];
+                this.bin.set_pivot_point(px, py);
+                stopSpring(this.bin);
+                this.bin.set_scale(DROP_SCALE, DROP_SCALE);
+                this.bin.ease({scale_x: 1, scale_y: 1, duration: MENU_TIME,
+                    mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+            });
 
         const shellwm = global.window_manager;
         this._blocked = [];
@@ -243,83 +219,32 @@ export class WindowAnimations {
             shellwm.connectObject(signal, (wm, actor) => Main.wm[method](wm, actor), this);
         }
 
+        shellwm.connectObject('kill-window-effects', (_wm, actor) => {
+            if (!this._opening.delete(actor))
+                return;
+            stopSpring(actor);
+            actor.remove_all_transitions();
+            actor.set_pivot_point(0, 0);
+            actor.set_scale(1, 1);
+            actor.translation_x = 0;
+            actor.translation_y = 0;
+            actor.opacity = 255;
+        }, this);
+
         global.display.connectObject(
             'grab-op-begin', (d, win, op) => this._grabBegin(win, op),
             'grab-op-end', () => this._grabEnd(),
             this);
     }
 
-    // Значок под указателем в момент запуска: кнопка полки или плитка лаунчера.
-    _noteLaunch(app) {
-        if (!this._enabled || this._settings.get_boolean('lite-mode'))
-            return;
-        const [px, py] = global.get_pointer();
-        let actor = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, px, py);
-        for (let i = 0; actor && i < 8; i++, actor = actor.get_parent()) {
-            const cls = actor.style_class ?? '';
-            if (/hypede-(shelf-item|launcher-app|launcher-result)/.test(cls) || actor.app === app)
-                break;
-        }
-        if (!actor)
-            return;
-        const [x, y] = actor.get_transformed_position();
-        const [w, h] = actor.get_transformed_size();
-        if (!(w > 0 && h > 0))
-            return;
-        this._launches.set(app.get_id(), {x, y, w, h, time: GLib.get_monotonic_time()});
-    }
-
-    _takeLaunch(actor) {
-        const app = Shell.WindowTracker.get_default().get_window_app(actor.meta_window);
-        const id = app?.get_id();
-        const launch = id && this._launches.get(id);
-        if (!launch)
-            return null;
-        this._launches.delete(id);
-        return GLib.get_monotonic_time() - launch.time < LAUNCH_WAIT ? launch : null;
-    }
-
-    // Окно стартует размером со значок на его месте и разворачивается в своё.
-    _launchParams(actor, launch, params) {
-        const rect = actor.meta_window.get_buffer_rect();
-        const w = actor.width || rect.width, h = actor.height || rect.height;
-        const scale = Math.max(launch.w / w, launch.h / h, 0.04);
-        actor.set_pivot_point(0, 0);
-        actor.scale_x = scale;
-        actor.scale_y = scale;
-        actor.translation_x = launch.x + launch.w / 2 - w * scale / 2 - rect.x;
-        actor.translation_y = launch.y + launch.h / 2 - h * scale / 2 - rect.y;
-        actor.opacity = 0;
-        // Окно сразу становится видимым и растёт из значка; завершение
-        // анимации (onStopped GNOME) — по окончании роста, самой длинной части.
-        // ease() сам учитывает скорость анимаций.
-        const {scale_x: _x, scale_y: _y, onStopped, ...rest} = params;
-        actor.ease({
-            scale_x: 1,
-            scale_y: 1,
-            translation_x: 0,
-            translation_y: 0,
-            duration: LAUNCH_TIME,
-            mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-            onStopped,
-        });
-        return {
-            ...rest,
-            opacity: 255,
-            duration: Math.round(LAUNCH_TIME / 3),
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        };
-    }
-
     _genie(wm, shellwm, actor, minimize) {
         const win = actor.meta_window;
-        if (!this._enabled || !this._settings.get_boolean('minimize-genie') || this._settings.get_boolean('lite-mode') ||
+        if (!this._enabled || !this._settings.get_boolean('minimize-genie') || explicitLite(this._settings) ||
             !wm._shouldAnimate() || win.get_window_type() !== Meta.WindowType.NORMAL || win.is_monitor_sized())
             return false;
         const [ok, geom] = win.get_icon_geometry();
         if (!ok || geom.width <= 0 || geom.height <= 0)
             return false;
-        // Окно, которое GNOME велел не анимировать, остаётся без анимации.
         if (wm._skippedActors.delete(actor))
             return false;
         const set = minimize ? wm._minimizing : wm._unminimizing;
@@ -328,7 +253,6 @@ export class WindowAnimations {
         actor.set_scale(1, 1);
         actor.set_pivot_point(0, 0);
         if (!minimize) {
-            // Свёрнутое окно GNOME мог оставить там, куда оно улетало.
             const r = win.get_buffer_rect();
             actor.set_position(r.x, r.y);
         }
@@ -346,24 +270,15 @@ export class WindowAnimations {
         }
         const [len, span, t0, tl, c0, cl] = vertical ? [h, w, ty, th, tx, tw] : [w, h, tx, tw, ty, th];
         const forward = t0 + tl / 2 > len / 2;
-        // Скорость анимаций из «Настроек» (и замедление для отладки) — как у ease().
         const duration = Math.round(GENIE_TIME * St.Settings.get().slow_down_factor);
         const timeline = new Clutter.Timeline({actor: strips.group, duration});
-        // Ссылка обязательна: иначе сборщик мусора заберёт таймлайн вместе
-        // с обработчиками, и окно так и останется полосами.
         const run = {timeline, strips};
         this._genies.add(run);
-        // Сначала к значку тянется ближний край, потом всё окно; поперёк оси
-        // окно сужается до ширины значка, в самом конце гаснет.
         const step = () => {
-            // Плавный разгон и торможение: линейное время выглядело рывком
-            // в начале и в конце.
             const t = smooth(timeline.get_progress());
             const p = minimize ? t : 1 - t;
             const rp = a => clamp(p * 2 - (forward ? 1 - a / len : a / len), 0, 1);
             const pos = a => a + (t0 + (a / len) * tl - a) * rp(a) ** 2;
-            // Поперёк оси: середина окна едет к середине значка, ширина
-            // сужается до ширины значка.
             const width = a => span + (cl - span) * smooth(clamp(rp(a) * 1.6, 0, 1));
             const middle = a => span / 2 + (c0 + cl / 2 - span / 2) * smooth(clamp(rp(a) * 1.6, 0, 1));
             for (const strip of strips.strips) {
@@ -391,7 +306,7 @@ export class WindowAnimations {
     _grabBegin(win, op) {
         this._grabEnd();
         if (!win || !this._enabled || !this._settings.get_boolean('window-wobbly') ||
-            this._settings.get_boolean('lite-mode') || !St.Settings.get().enable_animations ||
+            explicitLite(this._settings) || !St.Settings.get().enable_animations ||
             (op !== Meta.GrabOp.MOVING && op !== Meta.GrabOp.MOVING_UNCONSTRAINED) ||
             win.get_window_type() !== Meta.WindowType.NORMAL)
             return;
@@ -422,7 +337,25 @@ export class WindowAnimations {
             w.vy += (-220 * w.oy - 12 * w.vy) * dt;
             w.ox += w.vx * dt;
             w.oy += w.vy * dt;
-            // Содержимое окна обновляем через кадр: его почти не видно в движении.
+            if (Math.abs(w.ox) + Math.abs(w.oy) < 0.3 && Math.abs(w.vx) + Math.abs(w.vy) < 3) {
+                if (!w.held) {
+                    this._dropWobbly(w);
+                    return;
+                }
+                if (!w.resting) {
+                    w.resting = true;
+                    strips.group.hide();
+                    actor.opacity = 255;
+                }
+                return;
+            }
+            if (w.resting) {
+                w.resting = false;
+                strips.refresh();
+                strips.group.show();
+                actor.opacity = 0;
+                w.frame = 0;
+            }
             if (++w.frame % 2 === 0)
                 strips.refresh();
             strips.group.set_position(actor.x, actor.y);
@@ -433,8 +366,6 @@ export class WindowAnimations {
                 strips.placeQuad(strip, strip.at + w.oy * top, strip.s + w.oy * (bottom - top) + 0.75,
                     x0, x0 + strips.w, x1, x1 + strips.w);
             }
-            if (!w.held && Math.abs(w.ox) + Math.abs(w.oy) < 0.3 && Math.abs(w.vx) + Math.abs(w.vy) < 3)
-                this._dropWobbly(w);
         });
         actor.connectObject('destroy', () => this._dropWobbly(w), 'notify::size', () => this._dropWobbly(w), this);
         w.timeline.start();

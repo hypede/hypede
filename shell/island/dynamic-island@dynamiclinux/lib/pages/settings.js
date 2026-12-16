@@ -1,4 +1,4 @@
-// Быстрые настройки острова прямо внутри него. Полные — в окне параметров расширения.
+// Быстрые настройки острова прямо внутри него
 
 import Clutter from 'gi://Clutter';
 
@@ -23,7 +23,6 @@ export class SettingsPage extends BasePage {
         const s = this.settings;
         const t = this.theme;
 
-        // ---------- колонка 1: оформление
         const col1 = W.vbox({style_class: 'di-col', x_expand: true});
         col1.add_child(W.label('Тема', {cls: 'di-section-title'}));
         const presetBtns = Object.entries(PRESETS).map(([id, p]) => {
@@ -61,7 +60,6 @@ export class SettingsPage extends BasePage {
         col1.add_child(this._stepper('Ширина острова', 'compact-width', 20, 120, 1200, v => `${v}px`));
         col1.add_child(this._stepper('Размер раскрытого', 'expanded-width', 40, 560, 1800, v => `${v}px`));
 
-        // ---------- колонка 2: поведение
         const col2 = W.vbox({style_class: 'di-col', x_expand: true});
         col2.add_child(W.label('Поведение', {cls: 'di-section-title'}));
         const rows = [
@@ -71,7 +69,6 @@ export class SettingsPage extends BasePage {
             ['replace-panel', 'Заменять верхнюю панель'],
             ['reserve-space', 'Резервировать место сверху'],
             ['music-visualizer', 'Эквалайзер музыки'],
-            ['pet-enabled', 'Питомец'],
             ['clipboard-enabled', 'История буфера'],
             ['shelf-auto-add', 'Файлы из буфера → на полку'],
             ['shadow', 'Тень'],

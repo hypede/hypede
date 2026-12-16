@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import HypeSettings
 
-// Строка с полем ввода; значение сохраняется по Enter и при уходе из поля.
+// Строка с полем ввода
 SettingRow {
     id: row
     property var settings

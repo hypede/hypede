@@ -1,6 +1,5 @@
 #!/bin/sh
-# ExecCondition для программ автозапуска: код 1 — не запускать.
-# Аргумент — имя юнита без суффикса, например app-baloo_file@autostart.
+# ExecCondition для программ автозапуска
 case ":$XDG_CURRENT_DESKTOP:" in
     *:HypeDE:*) ;;
     *) exit 0 ;;
@@ -12,9 +11,7 @@ esac
 name=${1#app-}
 name=${name%@autostart}
 id=$(systemd-escape --unescape -- "$name" 2>/dev/null) || id=$name
-# Окно ввода пароля (агент PolicyKit) встроено в оболочку. Второй агент —
-# от XFCE, MATE, KDE, LXQt и т. п. — не может зарегистрироваться и при входе
-# показывает ошибку «An authentication agent already exists».
+# Окно ввода пароля встроено в оболочку
 lower=$(printf '%s' "$id" | tr '[:upper:]' '[:lower:]')
 case $lower in
     *polkit*|*policykit*|soteria) exit 1 ;;

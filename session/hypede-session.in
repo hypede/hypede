@@ -1,31 +1,17 @@
 #!/bin/sh
-# Запуск сеанса HypeDE. Экран входа вызывает этот скрипт, а он — gnome-session.
-#
-# Что здесь происходит:
-#
-# * DCONF_PROFILE=hypede — у HypeDE своя база настроек (~/.config/dconf/hypede).
-#   Обои, тема, шрифты, полка, расширения… не смешиваются с обычным GNOME.
-#   При первом входе в неё переносятся раскладки клавиатуры, настройки мыши,
-#   тачпада, специальных возможностей и сочетания клавиш.
-#
-# * Каталог @SHELLDATADIR@ добавляется в XDG_DATA_DIRS: там лежат режим
-#   оболочки hypede и её компоненты. Обычный GNOME их не видит.
-#
-# * Необязательные службы GNOME (индексатор файлов, центр обновлений…)
-#   подключаются по списку dev.hypede.session optional-services.
-#
-# Переменные окружения уходят в systemd вместе со всем окружением сеанса;
-# при выходе служба hypede-session.service убирает их обратно.
+# Запуск сеанса HypeDE
 
 export DCONF_PROFILE=hypede
 export HYPEDE_SESSION=1
 export XDG_DATA_DIRS="@SHELLDATADIR@:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-# Цвета программ KDE в тон теме HypeDE (их пишет оболочка, apptheme.js);
-# сеанс Plasma этого каталога не видит.
-export XDG_CONFIG_DIRS="${XDG_CONFIG_HOME:-$HOME/.config}/hypede/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+# С 1 декабря по 10 января логотип HypeDE — новогодний (значки поверх обычных)
+case $(date +%m%d) in
+    12*|010[1-9]|0110) XDG_DATA_DIRS="@DATADIR@/hypede/seasonal/newyear:$XDG_DATA_DIRS" ;;
+esac
+# Цвета программ KDE в тон теме HypeDE и настройки чужих программ для HypeDE
+export XDG_CONFIG_DIRS="${XDG_CONFIG_HOME:-$HOME/.config}/hypede/xdg:@XDGDIR@:${XDG_CONFIG_DIRS:-/etc/xdg}"
 
-# Приложения Qt без декораций Adwaita рисуют заголовок в стиле Windows 95.
-# Если пакет qadwaitadecorations стоит — заголовок как у GTK-приложений.
+# Приложения Qt без декораций Adwaita рисуют заголовок в стиле Windows 95
 for dir in /usr/lib/qt6/plugins /usr/lib64/qt6/plugins; do
     if [ -e "$dir/wayland-decoration-client/libqadwaitadecorations.so" ]; then
         export QT_WAYLAND_DECORATION=adwaita
@@ -35,7 +21,7 @@ done
 
 config_home=${XDG_CONFIG_HOME:-$HOME/.config}
 
-# ---------- Первый вход: перенос настроек из обычного GNOME ----------
+# Первый вход
 
 import_from_gnome() {
     for dir in \
@@ -56,7 +42,6 @@ import_from_gnome() {
     do
         env -u DCONF_PROFILE dconf dump "$dir" 2>/dev/null | dconf load "$dir" 2>/dev/null
     done
-    # Крупный шрифт и курсор — тоже специальные возможности.
     for key in text-scaling-factor cursor-size cursor-theme clock-format; do
         value=$(env -u DCONF_PROFILE dconf read "/org/gnome/desktop/interface/$key" 2>/dev/null)
         [ -n "$value" ] && dconf write "/org/gnome/desktop/interface/$key" "$value" 2>/dev/null
@@ -69,7 +54,7 @@ if command -v dconf >/dev/null 2>&1 &&
     import_from_gnome
 fi
 
-# ---------- Необязательные службы GNOME ----------
+# Необязательные службы GNOME
 
 unit_for() {
     case $1 in
@@ -85,11 +70,17 @@ unit_for() {
     esac
 }
 
+# Записать файл
+write_changed() {
+    [ "$(cat "$1" 2>/dev/null)" = "$2" ] && return 1
+    mkdir -p "$(dirname "$1")"
+    printf '%s\n' "$2" > "$1"
+}
+
 if [ -n "$XDG_RUNTIME_DIR" ]; then
+    reload=
     services=$(gsettings get dev.hypede.session optional-services 2>/dev/null |
         sed -e "s/^@as //" -e "s/[][',]/ /g")
-    dropin_dir="$XDG_RUNTIME_DIR/systemd/user/gnome-session@hypede.target.d"
-    dropin="$dropin_dir/optional-services.conf"
     content="# Создано hypede-session по настройке dev.hypede.session optional-services
 [Unit]"
     for service in $services; do
@@ -97,27 +88,41 @@ if [ -n "$XDG_RUNTIME_DIR" ]; then
         [ -n "$unit" ] && content="$content
 Wants=$unit"
     done
-    if [ "$(cat "$dropin" 2>/dev/null)" != "$content" ]; then
-        mkdir -p "$dropin_dir"
-        printf '%s\n' "$content" > "$dropin"
-        systemctl --user daemon-reload 2>/dev/null
+    write_changed "$XDG_RUNTIME_DIR/systemd/user/gnome-session@hypede.target.d/optional-services.conf" \
+        "$content" && reload=1
+
+    write_changed "$XDG_RUNTIME_DIR/systemd/user/org.gnome.Shell@wayland.service.d/hypede.conf" \
+        "# Создано hypede-session, только для сеанса HypeDE
+[Service]
+Environment=MALLOC_ARENA_MAX=2" && reload=1
+    [ -n "$reload" ] && systemctl --user daemon-reload 2>/dev/null
+
+    if [ -e "@FM1SERVICE@" ]; then
+        mkdir -p "$XDG_RUNTIME_DIR/dbus-1/services"
+        ln -sf "@FM1SERVICE@" "$XDG_RUNTIME_DIR/dbus-1/services/org.freedesktop.FileManager1.service"
+        dbus-send --session --type=method_call --dest=org.freedesktop.DBus / \
+            org.freedesktop.DBus.ReloadConfig 2>/dev/null
     fi
+
+    indexer="localsearch-3.service localsearch-writeback-3.service tracker-miner-fs-3.service tracker-writeback-3.service"
+    case " $services " in
+        *" file-indexer "*)
+            systemctl --user unmask --runtime $indexer 2>/dev/null ;;
+        *)
+            systemctl --user mask --runtime $indexer 2>/dev/null
+            systemctl --user stop $indexer 2>/dev/null ;;
+    esac
 fi
 
-# ---------- Службы, запущенные до входа ----------
-#
-# systemd пользователя переживает выход из сеанса на несколько секунд, а
-# порталы запускаются по первому запросу. Если они остались от обычного
-# GNOME, то читают его базу настроек: приложения GTK получают от них кнопки
-# заголовка («только закрыть»), тему и шрифты GNOME, а не HypeDE. Передаём
-# им окружение HypeDE и останавливаем: при первом запросе они запустятся
-# заново, уже с настройками HypeDE.
+# Службы, запущенные до входа
 
 if command -v dconf >/dev/null 2>&1 && [ -z "$(dconf read /org/gnome/desktop/wm/preferences/button-layout 2>/dev/null)" ]; then
-    dconf write /org/gnome/desktop/wm/preferences/button-layout "'appmenu:minimize,maximize,close'" 2>/dev/null
+    dconf write /org/gnome/desktop/wm/preferences/button-layout "':minimize,maximize,close'" 2>/dev/null
 fi
 
 hypede_env="DCONF_PROFILE HYPEDE_SESSION XDG_DATA_DIRS XDG_CONFIG_DIRS XDG_CURRENT_DESKTOP"
+# Прежние версии HypeDE отдавали всему сеансу настройки malloc
+systemctl --user unset-environment MALLOC_ARENA_MAX MALLOC_MMAP_THRESHOLD_ 2>/dev/null
 systemctl --user import-environment $hypede_env 2>/dev/null
 dbus-update-activation-environment $hypede_env 2>/dev/null
 systemctl --user stop xdg-desktop-portal.service \

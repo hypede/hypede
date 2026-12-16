@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Linux School
+Name[ru]=Школа Linux
+Name[uk]=Школа Linux
+Name[de]=Linux-Schule
+Comment=Short lessons about the terminal: commands, files, installing programs
+Comment[ru]=Короткие уроки по терминалу: команды, файлы, установка программ
+Comment[uk]=Короткі уроки про термінал: команди, файли, встановлення програм
+Comment[de]=Kurze Lektionen zum Terminal: Befehle, Dateien, Programme installieren
+Icon=dev.hypede.School
+Exec=hypede-school
+Terminal=false
+Categories=Education;
+Keywords=linux;terminal;learn;tutorial;commands;school;course;
+Keywords[ru]=линукс;терминал;обучение;уроки;команды;школа;курс;
+Keywords[uk]=лінукс;термінал;навчання;уроки;команди;школа;курс;
+Keywords[de]=Linux;Terminal;Lernen;Lektionen;Befehle;Schule;Kurs;
+StartupNotify=true

@@ -1,29 +1,18 @@
-// Отслеживание текущих загрузок браузеров по временным файлам в папке «Загрузки».
+// Отслеживание текущих загрузок браузеров по временным файлам в папке «Загрузки»
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {Emitter, Timers, expandHome} from '../utils.js';
 
-// Firefox: .part, Chrome/Chromium/Edge/Brave/Yandex: .crdownload, Epiphany: .download,
-// Opera: .opdownload, wget/curl через расширения: .partial
+// Firefox
 const TEMP_SUFFIXES = ['.part', '.crdownload', '.download', '.opdownload', '.partial', '.!qB', '.aria2'];
-
-/**
- * @typedef {object} Download
- * @property {string} tempName
- * @property {string} name
- * @property {number} size
- * @property {number} speed
- * @property {number} started
- */
 
 export class DownloadsService extends Emitter {
     constructor(settings) {
         super();
         this._settings = settings;
         this._timers = new Timers();
-        /** @type {Map<string, Download>} */
         this.active = new Map();
         this.recent = [];
         this._setupMonitor();
@@ -105,7 +94,6 @@ export class DownloadsService extends Emitter {
             en.close(null);
         } catch {}
 
-        // Завершённые загрузки
         for (const [name, d] of [...this.active]) {
             if (seen.has(name))
                 continue;
@@ -125,7 +113,6 @@ export class DownloadsService extends Emitter {
             }
         }
 
-        // Пока есть активные загрузки — опрашиваем размер каждую секунду
         if (this.active.size && !this._pollId) {
             this._pollId = this._timers.interval(1000, () => {
                 this._scan();
@@ -139,7 +126,7 @@ export class DownloadsService extends Emitter {
         this.emit('changed');
     }
 
-    /** Суммарная скорость. */
+    // Суммарная скорость
     get totalSpeed() {
         let s = 0;
         for (const d of this.active.values())

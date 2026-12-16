@@ -1,4 +1,4 @@
-// Запись экрана через встроенный сервис GNOME Shell (org.gnome.Shell.Screencast).
+// Запись экрана через встроенный сервис GNOME Shell
 
 import GLib from 'gi://GLib';
 
@@ -59,7 +59,7 @@ export class RecorderService extends Emitter {
         return GLib.build_filenamev(['Screencasts', name]);
     }
 
-    /** Быстрая запись всего экрана без открытия интерфейса скриншотов. */
+    // Быстрая запись всего экрана без открытия интерфейса скриншотов
     async recordScreen() {
         const ui = this._ui;
         if (!ui)
@@ -68,7 +68,6 @@ export class RecorderService extends Emitter {
             return;
         const proxy = ui._screencastProxy;
         if (!proxy || typeof proxy.ScreencastAsync !== 'function' || typeof ui._setScreencastInProgress !== 'function') {
-            // Запасной вариант — стандартный интерфейс GNOME
             await this.openRecorderUI();
             return;
         }
@@ -87,12 +86,12 @@ export class RecorderService extends Emitter {
         }
     }
 
-    /** Стандартный интерфейс GNOME для записи области/окна. */
+    // Стандартный интерфейс GNOME для записи области/окна
     async openRecorderUI() {
         await this._ui.open(UI_MODE_SCREENCAST);
     }
 
-    /** Интерфейс скриншота GNOME. */
+    // Интерфейс скриншота GNOME
     async openScreenshotUI() {
         await this._ui.open();
     }

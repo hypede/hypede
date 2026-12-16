@@ -1,8 +1,7 @@
 import QtQuick
 import HypeSettings
 
-// Страница с модулем KDE. Сам модуль — это виджет Qt, который KcmHost
-// кладёт поверх QML ровно в прямоугольник «окна» внутри карточки.
+// Страница с модулем KDE
 Item {
     id: view
     property string kcm
@@ -40,7 +39,7 @@ Item {
         spacing: 12
         topPadding: 8
 
-        // Заголовок: «‹ Звук»  …  [По умолчанию] [Сбросить] [Применить]
+        // Заголовок
         Item {
             id: header
             width: parent.width

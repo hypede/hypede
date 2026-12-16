@@ -1,14 +1,10 @@
-"""Файловые операции в фоне: копирование, перемещение, корзина, удаление.
-
-Каждая операция работает в своём потоке через синхронные вызовы Gio (они
-отпускают GIL и понимают любые адреса GVfs — trash://, sftp://, smb://…),
-а о ходе дел сообщает в главный поток через GLib.idle_add. Ничего не
-затирается: при совпадении имён новое получает суффикс « (2)», как в COSMIC.
-"""
+"""Файловые операции в фоне."""
 
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 import threading
 import time
 
@@ -32,6 +28,23 @@ def _unique_child(directory: Gio.File, name: str) -> Gio.File:
         return directory.get_child(os.path.basename(path)).query_exists(None)
 
     return directory.get_child(unique_name("", name, exists=exists))
+
+
+# Архивы, которые умеет распаковать bsdtar
+ARCHIVE_SUFFIXES = (".tar.gz", ".tar.xz", ".tar.zst", ".tar.bz2", ".tar.lz", ".tar", ".tgz", ".tbz2", ".txz",
+                    ".zip", ".7z", ".rar", ".cab", ".iso", ".cpio", ".xar", ".jar", ".apk", ".deb", ".rpm")
+
+
+def is_archive(name: str) -> bool:
+    return name.lower().endswith(ARCHIVE_SUFFIXES)
+
+
+def archive_stem(name: str) -> str:
+    lower = name.lower()
+    for suffix in ARCHIVE_SUFFIXES:
+        if lower.endswith(suffix):
+            return name[:-len(suffix)] or name
+    return name
 
 
 def _is_dir(file: Gio.File) -> bool:
@@ -71,7 +84,6 @@ class Operation(GObject.Object):
         self.destination = destination
         self.cancellable = Gio.Cancellable()
         self.error: str | None = None
-        # Пары (откуда, куда) для отмены действия.
         self.results: list[tuple[Gio.File, Gio.File | None]] = []
         self._bytes_total = 0
         self._bytes_done = 0
@@ -83,10 +95,11 @@ class Operation(GObject.Object):
             "trash": ngettext("Moving %d item to the trash", "Moving %d items to the trash", count),
             "delete": ngettext("Deleting %d item", "Deleting %d items", count),
             "restore": ngettext("Restoring %d item", "Restoring %d items", count),
+            "extract": ngettext("Extracting %d archive", "Extracting %d archives", count),
         }
         self.title = titles[kind] % count
 
-    # --- запуск ---
+    # Запуск
 
     def start(self) -> None:
         threading.Thread(target=self._run, name=f"hypede-files-{self.kind}", daemon=True).start()
@@ -126,7 +139,50 @@ class Operation(GObject.Object):
 
         GLib.idle_add(finish)
 
-    # --- копирование и перемещение ---
+    # Распаковка архивов
+
+    def _run_extract(self) -> None:
+        for index, source in enumerate(self.sources):
+            if self.cancellable.is_cancelled():
+                return
+            name = _name(source)
+            target = _unique_child(self.destination, archive_stem(name))
+            target.make_directory(self.cancellable)
+            self._bytes_total, self._bytes_done = len(self.sources), index
+            self._report(name, force=True)
+            if shutil.which("bsdtar"):
+                proc = subprocess.Popen(["bsdtar", "-xf", source.get_path(), "-C", target.get_path()],
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                while proc.poll() is None:
+                    if self.cancellable.is_cancelled():
+                        proc.kill()
+                        _delete_tree(target, None)
+                        return
+                    time.sleep(0.1)
+                if proc.returncode:
+                    _delete_tree(target, None)
+                    lines = [line.removeprefix("bsdtar: ") for line in proc.stderr.read().splitlines()
+                             if line.strip() and "Error exit delayed" not in line]
+                    message = _("Could not extract “%s”") % name
+                    raise RuntimeError(f"{message}: {lines[0]}" if lines else message)
+            else:
+                shutil.unpack_archive(source.get_path(), target.get_path())
+            self.results.append((source, self._flatten(target)))
+
+    def _flatten(self, target: Gio.File) -> Gio.File:
+        """Архив с одной папкой внутри — без лишней вложенности."""
+        path = target.get_path()
+        entries = os.listdir(path)
+        if len(entries) != 1 or not os.path.isdir(os.path.join(path, entries[0])):
+            return target
+        temporary = path + ".hypede-extract"
+        os.rename(path, temporary)
+        final = _unique_child(self.destination, entries[0])
+        os.rename(os.path.join(temporary, entries[0]), final.get_path())
+        os.rmdir(temporary)
+        return final
+
+    # Копирование и перемещение
 
     def _progress_callback(self, base: int):
         def callback(current: int, _total: int, *_data) -> None:
@@ -169,7 +225,7 @@ class Operation(GObject.Object):
         for source in self.sources:
             parent = source.get_parent()
             if parent and parent.equal(self.destination):
-                continue  # уже на месте
+                continue
             if self.destination.has_prefix(source) or self.destination.equal(source):
                 raise GLib.Error(_("Cannot move a folder into itself"))
             target = _unique_child(self.destination, source.get_basename())
@@ -178,14 +234,13 @@ class Operation(GObject.Object):
                 source.move(target, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS | Gio.FileCopyFlags.ALL_METADATA,
                             self.cancellable, self._progress_callback(self._bytes_done))
             except GLib.Error as error:
-                # Каталог на другой файловой системе Gio целиком не переносит.
                 if not error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.WOULD_RECURSE):
                     raise
                 self._copy_tree(source, target)
                 _delete_tree(source, self.cancellable)
             self.results.append((source, target))
 
-    # --- корзина и удаление ---
+    # Корзина и удаление
 
     def _run_trash(self) -> None:
         self._bytes_total = len(self.sources)
@@ -230,8 +285,7 @@ def _delete_tree(file: Gio.File, cancellable: Gio.Cancellable) -> None:
 
 
 def find_in_trash(original_paths: set[str], since: float) -> list[Gio.File]:
-    """Файлы в корзине, выброшенные из original_paths не раньше since —
-    для отмены «Переместить в корзину»."""
+    """Файлы в корзине, выброшенные из original_paths не раньше since."""
     found = []
     trash = Gio.File.new_for_uri("trash:///")
     try:
@@ -276,7 +330,6 @@ class OperationsManager(GObject.Object):
     def _on_finished(self, operation: Operation) -> None:
         self.emit("operation-finished", operation)
 
-        # Завершённые операции исчезают из списка через несколько секунд.
         def remove():
             found, position = self.store.find(operation)
             if found:

@@ -1,7 +1,4 @@
-"""Цветовые схемы «Терминала»: 16 цветов, текст и фон.
-
-«HypeDE» следует светлой и тёмной теме системы, остальные — свои.
-"""
+"""Цветовые схемы «Терминала»."""
 
 from __future__ import annotations
 
@@ -16,7 +13,6 @@ def N_(text: str) -> str:
     return text
 
 
-# fg, bg, 16 цветов (8 обычных и 8 ярких).
 SCHEMES = {
     "hypede": {
         "name": N_("HypeDE (follows the system)"),

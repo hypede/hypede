@@ -1,4 +1,4 @@
-// Инструменты форматирования текста (чистые функции без зависимостей от GNOME).
+// Инструменты форматирования текста
 
 const EN = "`qwertyuiop[]asdfghjkl;'zxcvbnm,./~QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>?@#$^&";
 const RU = 'ёйцукенгшщзхъфывапролджэячсмитьбю.ЁЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮ,"№;:?';
@@ -10,21 +10,13 @@ for (let i = 0; i < EN.length; i++) {
     RU_TO_EN.set(RU[i], EN[i]);
 }
 
-/**
- * Исправляет текст, набранный не в той раскладке (ghbdtn → привет и наоборот).
- *
- * @param {string} text
- * @returns {string}
- */
+// Исправляет текст, набранный не в той раскладке
 export function fixLayout(text) {
     const ru = /[а-яё]/i.test(text);
     const en = /[a-z]/i.test(text);
     const convert = (s, map) => [...s].map(c => map.get(c) ?? c).join('');
-    // Текст целиком в одной раскладке — переводим весь
     if (!(ru && en))
         return convert(text, ru ? RU_TO_EN : EN_TO_RU);
-    // Смешанный текст: чаще всего забыли переключиться с английской —
-    // переводим только «латинские» слова, кириллицу не трогаем
     return text.replace(/\S+/g, w => (/[а-яё]/i.test(w) || !/[a-z]/i.test(w) ? w : convert(w, EN_TO_RU)));
 }
 
@@ -35,12 +27,7 @@ const TRANSLIT = {
     э: 'e', ю: 'yu', я: 'ya',
 };
 
-/**
- * Транслитерация кириллицы в латиницу.
- *
- * @param {string} text
- * @returns {string}
- */
+// Транслитерация кириллицы в латиницу
 export function transliterate(text) {
     return [...text].map(c => {
         const lower = c.toLowerCase();
@@ -77,7 +64,7 @@ function camelCase(text) {
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
-// Собственная реализация base64 (в GJS нет btoa/atob).
+// Собственная реализация base64
 function toBase64(text) {
     const b = new TextEncoder().encode(text);
     let out = '';
@@ -121,7 +108,7 @@ function unescapeHtml(text) {
         .replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 }
 
-/** Типографика: кавычки-ёлочки, тире, неразрывные пробелы после коротких слов. */
+// Типографика
 function typograph(text) {
     return text
         .replace(/(^|[\s(\[{])"(\S)/g, '$1«$2')
@@ -133,7 +120,7 @@ function typograph(text) {
         .replace(/ {2,}/g, ' ');
 }
 
-/** Список доступных преобразований: [id, подпись, функция]. */
+// Список доступных преобразований
 export const TRANSFORMS = [
     ['upper', 'ВЕРХНИЙ', t => t.toUpperCase()],
     ['lower', 'нижний', t => t.toLowerCase()],
@@ -166,13 +153,7 @@ export const TRANSFORMS = [
     ['md-strip', 'Убрать Markdown', t => t.replace(/[*_`~#>]+/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')],
 ];
 
-/**
- * Применяет преобразование по id.
- *
- * @param {string} id
- * @param {string} text
- * @returns {string}
- */
+// Применяет преобразование по id
 export function applyTransform(id, text) {
     const t = TRANSFORMS.find(x => x[0] === id);
     if (!t)
@@ -180,12 +161,7 @@ export function applyTransform(id, text) {
     return t[2](text);
 }
 
-/**
- * Статистика текста.
- *
- * @param {string} text
- * @returns {{chars: number, noSpaces: number, words: number, lines: number, readMin: number}}
- */
+// Статистика текста
 export function textStats(text) {
     const chars = [...text].length;
     const noSpaces = [...text.replace(/\s/g, '')].length;
@@ -198,17 +174,10 @@ function escapeMarkup(text) {
     return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/**
- * Упрощённый Markdown → Pango-разметка для ответов ИИ:
- * блоки кода, `код`, **жирный**, *курсив*, заголовки, списки.
- *
- * @param {string} md
- * @returns {string}
- */
+// Упрощённый Markdown → Pango-разметка для ответов ИИ
 export function markdownToPango(md) {
     const parts = [];
     let rest = String(md ?? '');
-    // Блоки кода ```lang\n...```
     const re = /```[\w+-]*\n?([\s\S]*?)```/g;
     let last = 0;
     let m;

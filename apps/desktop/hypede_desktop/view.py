@@ -1,12 +1,4 @@
-"""Сетка значков рабочего стола в духе KDE.
-
-Значки стоят по сетке столбцами сверху вниз, начиная от левого верхнего
-угла. Их можно перетаскивать: по рабочему столу — чтобы переставить, в окно
-приложения — чтобы открыть или скопировать файл там. Файлы из других
-приложений можно бросить на рабочий стол или на папку. Щелчок выделяет,
-двойной щелчок открывает, рамкой выделяется несколько значков. Места значков
-запоминаются в ~/.config/hypede/desktop-icons.json.
-"""
+"""Сетка значков рабочего стола в духе KDE."""
 
 from __future__ import annotations
 
@@ -84,7 +76,6 @@ class Icon(Gtk.Box):
         drag.connect("drag-end", self._on_drag_end)
         self.add_controller(drag)
 
-        # На папку и корзину можно бросать файлы.
         if item.is_dir:
             drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
             drop.connect("enter", lambda *_: (self.add_css_class("drop-target"), Gdk.DragAction.MOVE)[1])
@@ -93,8 +84,6 @@ class Icon(Gtk.Box):
             self.add_controller(drop)
 
     def update_icon(self) -> None:
-        # Цветной значок, а не символьный: GTK иначе возьмёт «…-symbolic»
-        # из темы HypeDE раньше цветного из Adwaita.
         theme = Gtk.IconTheme.get_for_display(self.get_display())
         paintable = theme.lookup_by_gicon(self.item.icon(), self._size, self.get_scale_factor(),
                                           Gtk.TextDirection.NONE, Gtk.IconLookupFlags.FORCE_REGULAR)
@@ -254,8 +243,6 @@ class DesktopView(Gtk.Widget):
     def do_size_allocate(self, width, height, baseline):
         for child in (self.fixed, self.band_area):
             child.allocate(width, height, baseline, None)
-        # Меню — тоже дети этого виджета; GTK ждёт, что родитель сам
-        # пересчитает их размер и место.
         child = self.get_first_child()
         while child:
             if isinstance(child, Gtk.Popover):
@@ -265,7 +252,6 @@ class DesktopView(Gtk.Widget):
             self._size = (width, height)
             GLib.idle_add(self.layout_icons)
 
-    # ------------------------------------------------------------------
     # Сетка
 
     @property
@@ -340,7 +326,6 @@ class DesktopView(Gtk.Widget):
         taken: dict[tuple[int, int], Icon] = {}
         placed: dict[Icon, tuple[int, int]] = {}
         icons = sorted(self.icons.values(), key=lambda i: i.item.sort_key())
-        # Сначала — значки с запомненным местом (или только что брошенные).
         for icon in icons:
             pos = self._pending_place.pop(icon.item.key, None) or self.positions.get(icon.item.key)
             if pos and 0 <= pos[0] < cols and 0 <= pos[1] < rows and tuple(pos) not in taken:
@@ -369,7 +354,6 @@ class DesktopView(Gtk.Widget):
     def icon_cells(self) -> dict[Icon, tuple[int, int]]:
         return dict(self._cells)
 
-    # ------------------------------------------------------------------
     # Выделение
 
     def selection(self) -> list[Icon]:
@@ -446,7 +430,6 @@ class DesktopView(Gtk.Widget):
         cr.set_line_width(1)
         cr.stroke()
 
-    # ------------------------------------------------------------------
     # Перетаскивание
 
     def clear_internal_drag(self) -> bool:
@@ -469,7 +452,6 @@ class DesktopView(Gtk.Widget):
 
     def _on_drop(self, target, value, x, y) -> bool:
         if self.internal_drag:
-            # Перестановка своих значков: вся выделенная группа сдвигается.
             leader, grab = self.internal_drag
             cells = self.icon_cells()
             start = cells.get(leader, (0, 0))
@@ -505,7 +487,6 @@ class DesktopView(Gtk.Widget):
     def run_operation(self, kind: str, files: list[Gio.File], destination: Gio.File | None = None) -> None:
         self.app.operations.run(Operation(kind, files, destination))
 
-    # ------------------------------------------------------------------
     # Действия
 
     def _setup_actions(self) -> None:
@@ -764,7 +745,6 @@ class DesktopView(Gtk.Widget):
         entry.connect("activate", apply)
         popover.connect("closed", lambda p: GLib.idle_add(p.unparent))
         popover.popup()
-        # Выделить имя без расширения, как в файловых менеджерах.
         text = entry.get_text()
         stem = text.rfind(".") if not icon.item.is_dir and "." in text[1:] else len(text)
         entry.grab_focus()

@@ -7,10 +7,11 @@ audio-volume-…, battery-level-…), поэтому их подхватываю
 (полка, быстрые настройки, лаунчер), и «Настройки», и приложения GTK.
 Всё, чего нет в теме, берётся из Adwaita (Inherits в index.theme).
 
-Значки: пакет @material-symbols/svg-400 (Apache 2.0). Скачать и
+Значки: пакет @material-symbols/svg-600 (Apache 2.0). Толщина 600, а не
+400: на полке при 16 px тонкие линии выглядят бледно. Скачать и
 распаковать, затем:
 
-    curl -sSLo ms.tgz https://registry.npmjs.org/@material-symbols/svg-400/-/svg-400-0.47.5.tgz
+    curl -sSLo ms.tgz https://registry.npmjs.org/@material-symbols/svg-600/-/svg-600-0.50.0.tgz
     tar xzf ms.tgz
     python3 tools/gen-icons.py package/rounded
 
@@ -26,10 +27,8 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data/icons/HypeDE"
 
-# Имя freedesktop (без -symbolic) → имя Material Symbols.
-# «-fill» — закрашенный вариант, как у Chrome OS в трее.
+# Имя freedesktop → имя Material Symbols
 ICONS = {
-    # Сеть
     "network-wireless": "wifi",
     "network-wireless-connected": "wifi",
     "network-wireless-signal-excellent": "signal_wifi_4_bar",
@@ -62,13 +61,11 @@ ICONS = {
     "network-cellular-disabled": "signal_cellular_off",
     "airplane-mode": "flight",
     "airplane-mode-disabled": "airplanemode_inactive",
-    # Bluetooth
     "bluetooth": "bluetooth",
     "bluetooth-active": "bluetooth",
     "bluetooth-disabled": "bluetooth_disabled",
     "bluetooth-hardware-disabled": "bluetooth_disabled",
     "bluetooth-acquiring": "bluetooth_searching",
-    # Звук
     "audio-volume-high": "volume_up",
     "audio-volume-overamplified": "volume_up",
     "audio-volume-medium": "volume_down",
@@ -83,7 +80,6 @@ ICONS = {
     "microphone-sensitivity-low": "mic",
     "microphone-sensitivity-muted": "mic_off",
     "microphone-disabled": "mic_off",
-    # Экран
     "display-brightness": "light_mode",
     "keyboard-brightness": "backlight_high",
     "night-light": "nightlight",
@@ -93,7 +89,6 @@ ICONS = {
     "video-joined-displays": "display_settings",
     "screen-shared": "screen_share",
     "preferences-desktop-display": "monitor",
-    # Питание
     "battery": "battery_full-fill",
     "battery-full": "battery_full-fill",
     "battery-full-charged": "battery_charging_full-fill",
@@ -120,7 +115,6 @@ ICONS = {
     "power-profile-performance": "speed",
     "power-profile-balanced": "balance",
     "power-profile-power-saver": "energy_savings_leaf",
-    # Система и настройки
     "emblem-system": "settings",
     "preferences-system": "settings",
     "org.gnome.Settings": "settings",
@@ -167,21 +161,18 @@ ICONS = {
     "emblem-favorite": "favorite",
     "view-pin": "keep",
     "view-unpin": "keep_off",
-    # Устройства
     "input-keyboard": "keyboard",
     "input-mouse": "mouse",
     "input-touchpad": "touchpad_mouse",
     "media-eject": "eject",
     "screenshot-recorded": "screenshot_region",
     "media-record": "radio_button_checked",
-    # Файлы и папки
     "go-home": "home",
     "document-open-recent": "history",
     "document-save": "save",
     "document-open": "folder_open",
     "document-properties": "description",
     "document-import": "upload",
-    # Действия
     "edit-find": "search",
     "system-search": "search",
     "edit-clear": "cancel",
@@ -226,8 +217,6 @@ ICONS = {
     "media-skip-backward": "skip_previous",
     "adw-external-link": "open_in_new",
     "external-link": "open_in_new",
-    # Свои значки HypeDE. Устройства — под своими именами, чтобы не
-    # подменять цветные значки мест и дисков в приложениях.
     "hypede-shelf": "dock_to_bottom",
     "hypede-device": "computer",
     "hypede-printer": "print",
@@ -237,20 +226,50 @@ ICONS = {
     "hypede-laptop": "laptop_chromebook",
     "hypede-widgets": "widgets",
     "hypede-edge": "view_carousel",
+    "hypede-filetype-pdf": "picture_as_pdf",
+    "hypede-filetype-document": "description",
+    "hypede-filetype-spreadsheet": "table",
+    "hypede-filetype-presentation": "slideshow",
+    "hypede-filetype-image": "image",
+    "hypede-filetype-drawing": "draw",
+    "hypede-filetype-video": "movie",
+    "hypede-filetype-audio": "music_note",
+    "hypede-filetype-archive": "folder_zip",
+    "hypede-filetype-code": "code",
+    "hypede-filetype-web": "language",
+    "hypede-filetype-data": "data_object",
+    "hypede-filetype-script": "terminal",
+    "hypede-filetype-text": "article",
+    "hypede-filetype-font": "font_download",
+    "hypede-filetype-disk": "album",
+    "hypede-filetype-package": "deployed_code",
+    "hypede-filetype-android": "android",
+    "hypede-filetype-ebook": "book_2",
+    "hypede-filetype-key": "key",
+    "hypede-filetype-calendar": "calendar_month",
+    "hypede-filetype-contact": "contacts",
+    "hypede-filetype-model": "view_in_ar",
+    "hypede-filetype-database": "database",
+    "hypede-filetype-email": "mail",
+    "hypede-filetype-subtitles": "subtitles",
+    "hypede-filetype-unknown": "draft",
 }
 
-# Значки, которых нет в Material Symbols, — нарисованы здесь.
+# Значки, которых нет в Material Symbols
 CUSTOM = {
-    # Искра ИИ-помощника: четырёхлучевая звезда и маленькая рядом.
     "hypede-assistant": (
         '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 -960 960 960">'
         '<path d="M440-840q20 180 110 270t270 110q-180 20-270 110T440-80q-20-180-110-270T60-460'
         'q180-20 270-110t110-270Z"/>'
         '<path d="M780-900q8 62 38 92t92 38q-62 8-92 38t-38 92q-8-62-38-92t-92-38q62-8 92-38t38-92Z"/>'
         '</svg>\n'),
+    "hypede-work": (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+        '<path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.75a5.25 5.25 0 1 1 0 10.5 5.25 5.25 0 0 1 0-10.5Zm0 '
+        '2.5a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5Z"/></svg>\n'),
 }
 
-# Уровни заряда: battery-level-N-symbolic и battery-level-N-charging-symbolic.
+# Уровни заряда
 LEVELS = {0: "battery_alert", 10: "battery_1_bar", 20: "battery_1_bar", 30: "battery_2_bar",
           40: "battery_3_bar", 50: "battery_3_bar", 60: "battery_4_bar", 70: "battery_5_bar",
           80: "battery_5_bar", 90: "battery_6_bar", 100: "battery_full"}
@@ -263,20 +282,31 @@ for level, name in LEVELS.items():
 for level, name in CHARGING.items():
     ICONS[f"battery-level-{level}-charging"] = f"{name}-fill"
 
-# Места, устройства и типы файлов сюда не входят: GTK 4 ищет значок сначала
-# по всей теме HypeDE, и символьная папка заменила бы цветную в «Файлах».
+# Места, устройства и типы файлов сюда не входят
+
+# Значки трея и быстрых настроек — залитые, как в Chrome OS
+FILLED = ("network-", "audio-", "microphone-", "bluetooth", "notifications", "airplane-mode",
+          "night-light", "dark-mode", "display-brightness", "keyboard-brightness",
+          "location-services", "screen-shared", "power-profile", "system-lock-screen", "media-")
 
 INDEX = """[Icon Theme]
 Name=HypeDE
 Comment=Material Symbols for HypeDE, on top of Adwaita
-Inherits=Adwaita,breeze,hicolor
+Inherits=Adwaita,hicolor
 Hidden=false
-Directories=symbolic
+Directories=symbolic,apps
 
 [symbolic]
 Context=Actions
 Size=16
 MinSize=8
+MaxSize=512
+Type=Scalable
+
+[apps]
+Context=Applications
+Size=128
+MinSize=16
 MaxSize=512
 Type=Scalable
 """
@@ -292,13 +322,13 @@ def main() -> int:
         print("нет в Material Symbols:", ", ".join(sorted(missing)))
         return 1
 
-    if OUT.exists():
-        shutil.rmtree(OUT)
+    shutil.rmtree(OUT / "symbolic", ignore_errors=True)
     (OUT / "symbolic").mkdir(parents=True)
     for name, material in sorted(ICONS.items()):
+        filled = source / f"{material}-fill.svg"
+        if name.startswith(FILLED) and not material.endswith("-fill") and filled.exists():
+            material += "-fill"
         svg = (source / f"{material}.svg").read_text()
-        # 16×16 — естественный размер символьного значка; путь без цвета
-        # GTK и GNOME Shell перекрашивают в цвет текста.
         svg = re.sub(r'width="\d+" height="\d+"', 'width="16" height="16"', svg, count=1)
         (OUT / "symbolic" / f"{name}-symbolic.svg").write_text(svg)
     for name, svg in CUSTOM.items():

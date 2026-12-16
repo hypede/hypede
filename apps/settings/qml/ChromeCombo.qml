@@ -2,8 +2,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Effects
 
-// Выпадающий список Chrome OS: тональная кнопка со стрелкой и всплывающее
-// меню с тенью. options: [{value, label}]
+// Выпадающий список Chrome OS
 Item {
     id: combo
     property var options: []

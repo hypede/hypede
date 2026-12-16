@@ -13,10 +13,41 @@ clock-show-date=false
 accent-color='blue'
 # Значки в стиле Chrome OS (Material Symbols), остальное — из Adwaita.
 icon-theme='HypeDE'
+# Как в Chrome OS: процент заряда рядом со значком батареи.
+show-battery-percentage=true
 
 [org.gnome.desktop.wm.preferences:HypeDE]
-button-layout='appmenu:minimize,maximize,close'
+button-layout=':minimize,maximize,close'
 titlebar-font='Roboto Medium 11'
+
+# Как в ChromeOS: Alt+Tab — окна, а не приложения; столы — Search+[ / ],
+# Shift+Search+цифра (в HypeDE Search — это Super). Прежние сочетания GNOME
+# остаются вторыми.
+[org.gnome.desktop.wm.keybindings:HypeDE]
+switch-windows=['<Alt>Tab']
+switch-windows-backward=['<Shift><Alt>Tab']
+switch-applications=['<Super>Tab']
+switch-applications-backward=['<Shift><Super>Tab']
+switch-to-workspace-left=['<Super>bracketleft', '<Super>Page_Up', '<Super><Alt>Left', '<Control><Alt>Left']
+switch-to-workspace-right=['<Super>bracketright', '<Super>Page_Down', '<Super><Alt>Right', '<Control><Alt>Right']
+move-to-workspace-left=['<Shift><Super>bracketleft', '<Super><Shift>Page_Up', '<Super><Shift><Alt>Left', '<Control><Shift><Alt>Left']
+move-to-workspace-right=['<Shift><Super>bracketright', '<Super><Shift>Page_Down', '<Super><Shift><Alt>Right', '<Control><Shift><Alt>Right']
+switch-to-workspace-1=['<Shift><Super>1', '<Super>Home']
+switch-to-workspace-2=['<Shift><Super>2']
+switch-to-workspace-3=['<Shift><Super>3']
+switch-to-workspace-4=['<Shift><Super>4']
+switch-to-workspace-5=['<Shift><Super>5']
+switch-to-workspace-6=['<Shift><Super>6']
+switch-to-workspace-7=['<Shift><Super>7']
+switch-to-workspace-8=['<Shift><Super>8']
+
+# Тачпад как на Chromebook: нажатие касанием, естественная прокрутка,
+# правый щелчок двумя пальцами и без случайных касаний во время набора.
+[org.gnome.desktop.peripherals.touchpad:HypeDE]
+tap-to-click=true
+natural-scroll=true
+disable-while-typing=true
+click-method='fingers'
 
 [org.gnome.desktop.background:HypeDE]
 picture-uri='file:///usr/share/hypede/wallpapers/horizon-light.svg'
@@ -34,27 +65,40 @@ picture-uri='file:///usr/share/hypede/wallpapers/horizon-dark.svg'
 center-new-windows=true
 edge-tiling=true
 dynamic-workspaces=true
+# Дробный масштаб (125 %, 150 %) и чёткие программы X11 при нём. Без этого
+# Mutter предлагает только 100 % и 200 %, и на 13–14″ FHD всё мелкое.
+# В GNOME 51 этого ключа нет (дробный масштаб включён всегда) —
+# glib-compile-schemas просто пропускает строку.
+experimental-features=['scale-monitor-framebuffer', 'xwayland-native-scaling']
 
 [org.gnome.shell:HypeDE]
 # Приветственный тур GNOME в HypeDE не показываем.
 welcome-dialog-last-shown-version='999'
+# Полка, остров и другие компоненты HypeDE — расширения GNOME Shell. GNOME
+# не загружает расширения, в metadata.json которых нет его версии: после
+# выхода нового GNOME HypeDE остался бы без полки и острова, пока не выйдет
+# обновление. Сторонние расширения в сеансе HypeDE и так выключены.
+disable-extension-version-validation=true
 favorite-apps=['org.chromium.Chromium.desktop', 'chromium.desktop', 'google-chrome.desktop', 'firefox.desktop', 'dev.hypede.Files.desktop', 'dev.hypede.Terminal.desktop', 'org.gnome.TextEditor.desktop', 'dev.hypede.Settings.desktop']
 
 [org.gnome.shell.keybindings:HypeDE]
 toggle-message-tray=['<Super>m']
 toggle-application-view=[]
 
-# Динамический остров (DynamicLinux) в духе Chrome OS: живёт на полке, а не
-# вместо верхней панели; открывается щелчком; уведомления остаются у HypeDE;
+# Динамический остров (DynamicLinux) в духе Chrome OS: если включён, живёт на полке,
+# а не вместо верхней панели; открывается щелчком; уведомления остаются у HypeDE;
 # лаунчер и калькулятор — свои, поэтому этих вкладок у острова нет.
 [org.gnome.shell.extensions.dynamic-island]
+# В Chrome OS такой капсулы нет, а на полке она занимает лучшее место и
+# пустует. Включается в «Настройках» (Dynamic Island).
+island-enabled=false
 replace-panel=false
 reserve-space=false
 hover-expand=false
 island-notifications=false
-compact-width=200
-compact-layout='{"media":"left","pet":"left","clock":"hidden","weather":"right","cpu":"hidden","fps":"hidden","ram":"hidden","temp":"hidden","net":"hidden","battery":"hidden","date":"hidden","keyboard":"hidden"}'
-enabled-tabs=['home', 'clipboard', 'shelf', 'ai', 'tools', 'text', 'notes', 'system', 'weather', 'timer', 'pet', 'settings']
+compact-width=120
+compact-layout='{"media":"left","clock":"hidden","weather":"right","cpu":"hidden","fps":"hidden","ram":"hidden","temp":"hidden","net":"hidden","battery":"hidden","date":"hidden","keyboard":"hidden"}'
+enabled-tabs=['home', 'shelf', 'ai', 'tools', 'text', 'notes', 'system', 'weather', 'timer', 'settings']
 
 # Без ежегодного напоминания «GNOME нуждается в вашей помощи».
 [org.gnome.settings-daemon.plugins.housekeeping:HypeDE]

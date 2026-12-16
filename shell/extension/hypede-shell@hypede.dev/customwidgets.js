@@ -1,24 +1,4 @@
-// Свои виджеты рабочего стола.
-//
-// Каждый виджет — папка в ~/.local/share/hypede/widgets/ с файлом
-// widget.json:
-//
-//   {
-//     "name": "Курс биткоина",          — название (в меню и заголовке)
-//     "icon": "starred-symbolic",       — значок: имя или файл рядом
-//     "command": ["sh", "-c", "…"],     — что показать: вывод команды,
-//     "file": "todo.txt",               —   или содержимое файла,
-//     "text": "Привет!",                —   или просто текст
-//     "interval": 60,                   — как часто обновлять, секунд (≥ 5)
-//     "style": "big",                   — big: первая строка крупно,
-//                                          list: строки списком, text: как есть
-//     "click": ["xdg-open", "https://…"] — что открыть по щелчку
-//   }
-//
-// Команда запускается от имени пользователя без оболочки (массив
-// аргументов), её вывод читается в фоне и обрезается до 12 строк. Пока
-// виджет скрыт, он не обновляется. Папка отслеживается: правка файла
-// сразу видна на рабочем столе.
+// Свои виджеты рабочего стола
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -30,7 +10,7 @@ Gio._promisify(Gio.File.prototype, 'load_contents_async');
 
 export const WIDGETS_DIR = GLib.build_filenamev([GLib.get_user_data_dir(), 'hypede', 'widgets']);
 const MAX_LINES = 12;
-const TIMEOUT = 10; // секунд на команду
+const TIMEOUT = 10;
 
 const EXAMPLE = {
     name: 'Uptime',
@@ -48,7 +28,7 @@ function readJson(path) {
     }
 }
 
-// Все описания виджетов: id (имя папки) → описание.
+// Все описания виджетов
 export function listCustomWidgets() {
     const out = new Map();
     let dir;
@@ -70,7 +50,7 @@ export function listCustomWidgets() {
     return out;
 }
 
-// Создать пример (если папка пуста) и открыть папку.
+// Создать пример и открыть папку
 export function openWidgetsFolder() {
     GLib.mkdir_with_parents(WIDGETS_DIR, 0o755);
     const example = GLib.build_filenamev([WIDGETS_DIR, 'example']);
@@ -109,7 +89,7 @@ async function runCommand(argv, cwd) {
     }
 }
 
-// Строитель для widgets.js: заполняет виджет w по описанию def.
+// Строитель для widgets.js
 export function buildCustomWidget(w, id, def) {
     const dir = GLib.build_filenamev([WIDGETS_DIR, id]);
     const style = ['big', 'list', 'text'].includes(def.style) ? def.style : 'text';

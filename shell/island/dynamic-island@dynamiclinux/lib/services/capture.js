@@ -1,4 +1,4 @@
-// Захват экрана: выбор области (для OCR), пипетка цвета, распознавание текста (tesseract).
+// Захват экрана
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -12,8 +12,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Emitter, Timers, cacheDir, fillTemplate, hasProgram, runShell} from '../utils.js';
 import {rgbToHex} from '../pure/format.js';
 
-// GNOME 50 убрал Meta.Cursor и global.display.set_cursor(): курсор задаётся
-// через Clutter.Actor.set_cursor_type(). В GNOME 45–49 остаётся старый способ.
+// GNOME 50 убрал Meta.Cursor и global.display.set_cursor
 function setCursor(name) {
     try {
         if (typeof global.stage.set_cursor_type === 'function') {
@@ -26,10 +25,7 @@ function setCursor(name) {
     }
 }
 
-/**
- * Полноэкранный слой для выбора области или точки.
- * mode: 'area' | 'point'
- */
+// Полноэкранный слой для выбора области или точки
 class SelectionOverlay {
     constructor(mode, {onMotion} = {}) {
         this._mode = mode;
@@ -76,8 +72,6 @@ class SelectionOverlay {
 
     _onEvent(event) {
         const type = event.type();
-        // События входа/выхода указателя обязаны идти дальше: иначе Clutter 50
-        // пишет в лог «runtime check failed (retval == CLUTTER_EVENT_PROPAGATE)»
         if (type === Clutter.EventType.ENTER || type === Clutter.EventType.LEAVE)
             return Clutter.EVENT_PROPAGATE;
         const [x, y] = event.get_coords();
@@ -164,7 +158,7 @@ export class CaptureService extends Emitter {
         return hasProgram('tesseract') || !this._settings.get_string('ocr-command').startsWith('tesseract');
     }
 
-    /** Выбор области на экране. */
+    // Выбор области на экране
     async selectArea() {
         this._overlay?.cancel();
         this._overlay = new SelectionOverlay('area');
@@ -173,9 +167,8 @@ export class CaptureService extends Emitter {
         return g;
     }
 
-    /** Снимок области в PNG. */
+    // Снимок области в PNG
     async captureArea(g) {
-        // Ждём, пока исчезнет затемнение
         await this._timers.sleep(120);
         const path = GLib.build_filenamev([cacheDir('tmp'), `area-${Date.now()}.png`]);
         const file = Gio.File.new_for_path(path);
@@ -195,7 +188,7 @@ export class CaptureService extends Emitter {
         return path;
     }
 
-    /** Распознаёт текст на изображении. */
+    // Распознаёт текст на изображении
     async ocrFile(path) {
         const template = this._settings.get_string('ocr-command');
         if (template.startsWith('tesseract') && !hasProgram('tesseract'))
@@ -207,7 +200,7 @@ export class CaptureService extends Emitter {
         return res.stdout.replace(/\f/g, '').replace(/\n{3,}/g, '\n\n').trim();
     }
 
-    /** Выделить область → распознать текст. */
+    // Выделить область → распознать текст
     async ocrArea() {
         if (this.busy)
             return null;
@@ -235,7 +228,7 @@ export class CaptureService extends Emitter {
         }
     }
 
-    /** Пипетка: возвращает {hex, r, g, b}. */
+    // Пипетка
     async pickColor(onPreview) {
         const shooter = new Shell.Screenshot();
         const pick = (x, y) => new Promise((resolve, reject) => {

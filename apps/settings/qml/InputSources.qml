@@ -1,8 +1,7 @@
 import QtQuick
 import HypeSettings
 
-// Раскладки клавиатуры (org.gnome.desktop.input-sources): список,
-// удаление, добавление и сочетание для переключения.
+// Раскладки клавиатуры
 Item {
     id: block
     property bool showDivider: true

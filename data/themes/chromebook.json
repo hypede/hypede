@@ -14,6 +14,7 @@
     "fit": "zoom"
   },
   "lockscreen": {
+    "style": "chromeos",
     "clock": "digital",
     "waves": true
   },

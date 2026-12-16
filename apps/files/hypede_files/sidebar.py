@@ -1,16 +1,13 @@
-"""Боковая панель: места, закладки GTK и устройства.
-
-Закладки берутся из ~/.config/gtk-3.0/bookmarks — это общий файл, его
-читают и пишут Nautilus, диалоги открытия файлов GTK и сама «Файлы» HypeDE,
-поэтому закладка, добавленная где угодно, видна везде.
-"""
+"""Боковая панель."""
 
 from __future__ import annotations
 
 import os
+import subprocess
 
 from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Pango
 
+from .folder_view import file_drop_target, add_spring_loading, can_drop_into, drop_files_from, drop_is_copy
 from .util import _
 
 BOOKMARKS_PATH = os.path.join(GLib.get_user_config_dir(), "gtk-3.0", "bookmarks")
@@ -90,6 +87,7 @@ class Sidebar(Gtk.Box):
     __gtype_name__ = "HypeFilesSidebar"
     __gsignals__ = {
         "open-location": (GObject.SignalFlags.RUN_LAST, None, (Gio.File, bool)),
+        "drop-files": (GObject.SignalFlags.RUN_LAST, None, (object, Gio.File, bool)),
     }
 
     def __init__(self):
@@ -122,7 +120,7 @@ class Sidebar(Gtk.Box):
         self._current_uri: str | None = None
         self.rebuild()
 
-    # ---------- построение ----------
+    # Построение
 
     def rebuild(self) -> None:
         self.listbox.remove_all()
@@ -169,6 +167,25 @@ class Sidebar(Gtk.Box):
 
     def _add(self, row: SidebarRow) -> None:
         self.listbox.append(row)
+        location = row.location
+        if location is None or location.get_uri_scheme() == "recent":
+            return
+        drop = file_drop_target()
+        drop.connect("drop", self._on_drop, row)
+        row.add_controller(drop)
+        if location.get_uri_scheme() != "trash":
+            add_spring_loading(row, lambda: row.location, lambda folder: self.emit("open-location", folder, False))
+
+    def _on_drop(self, target: Gtk.DropTarget, value, _x, _y, row: SidebarRow) -> bool:
+        files = drop_files_from(value)
+        destination = row.location
+        if destination.get_uri_scheme() == "trash":
+            if not files or any(f.get_uri_scheme() == "trash" for f in files):
+                return False
+        elif not can_drop_into(files, destination):
+            return False
+        self.emit("drop-files", files, destination, drop_is_copy(target, files, destination))
+        return True
 
     def _header_func(self, row: SidebarRow, before: SidebarRow | None) -> None:
         if before is not None and before.section == row.section:
@@ -193,7 +210,7 @@ class Sidebar(Gtk.Box):
         if getattr(self, "trash_row", None):
             self.trash_row.image.set_from_icon_name("user-trash-full-symbolic" if full else "user-trash-symbolic")
 
-    # ---------- выбор ----------
+    # Выбор
 
     def highlight(self, uri: str | None) -> None:
         self._current_uri = uri
@@ -220,13 +237,37 @@ class Sidebar(Gtk.Box):
                 try:
                     volume.mount_finish(result)
                 except GLib.Error as error:
-                    self.get_root().show_toast(error.message)
+                    if not self._mount_readonly(volume, new_tab):
+                        self.get_root().show_toast(error.message)
                     return
                 mount = volume.get_mount()
                 if mount is not None:
                     self.emit("open-location", mount.get_default_location(), new_tab)
 
             row.volume.mount(Gio.MountMountFlags.NONE, operation, None, mounted)
+
+    def _mount_readonly(self, volume: Gio.Volume, new_tab: bool) -> bool:
+        """NTFS, который Windows не закрыла до конца , не монтируется для записи."""
+        device = volume.get_identifier(Gio.VOLUME_IDENTIFIER_KIND_UNIX_DEVICE)
+        if not device:
+            return False
+        try:
+            fstype = subprocess.run(["lsblk", "-no", "FSTYPE", device], capture_output=True, text=True,
+                                    timeout=5).stdout.strip()
+            if fstype not in ("ntfs", "ntfs3"):
+                return False
+            out = subprocess.run(["udisksctl", "mount", "-b", device, "-o", "ro"], capture_output=True,
+                                 text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        if out.returncode != 0:
+            return False
+        path = out.stdout.strip().rsplit(" at ", 1)[-1].rstrip(".")
+        self.get_root().show_toast(_("Windows did not shut down completely, so the disk is open read-only. "
+                                     "Turn off Fast Startup in Windows to write to it."))
+        if os.path.isdir(path):
+            self.emit("open-location", Gio.File.new_for_path(path), new_tab)
+        return True
 
     def _on_click(self, gesture: Gtk.GestureClick, _n, x, y) -> None:
         button = gesture.get_current_button()

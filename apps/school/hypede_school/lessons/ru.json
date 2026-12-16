@@ -1,0 +1,151 @@
+[
+  {
+    "id": "terminal",
+    "title": "Первое знакомство с терминалом",
+    "summary": "Что такое терминал и как в нём печатать команды",
+    "icon": "utilities-terminal-symbolic",
+    "steps": [
+      {"type": "text", "title": "Зачем нужен терминал", "body": "Терминал — это окно, в котором компьютеру можно писать команды словами. Почти всё можно сделать и мышкой, но в терминале многое быстрее: обновить систему, поставить программу, найти файл.\n\nНе бойтесь его: обычные команды ничего не ломают, а в HypeOS терминал ещё и поправит опечатку."},
+      {"type": "text", "title": "Приглашение", "body": "Когда терминал ждёт команду, он показывает строку-приглашение, например:\n\nanna@anna-pc ~ $\n\nЗдесь anna — ваше имя пользователя, anna-pc — имя компьютера, а ~ (тильда) — домашняя папка, где вы сейчас находитесь. Команду печатают после приглашения и нажимают Enter."},
+      {"type": "command", "command": "fastfetch", "explain": "Покажет сведения о системе и логотип. Хорошая первая команда: она ничего не меняет."},
+      {"type": "task", "prompt": "Напишите команду, которая покажет сведения о системе.", "answers": ["fastfetch"], "hint": "Она начинается на «fast…»."},
+      {"type": "text", "title": "Три полезные клавиши", "body": "Tab — дописывает имя команды или файла. Напишите «fas» и нажмите Tab.\n\n↑ (стрелка вверх) — возвращает прошлые команды, не надо печатать заново.\n\nCtrl+C — останавливает команду, которая работает слишком долго."},
+      {"type": "command", "command": "clear", "explain": "Очищает экран терминала. Можно и сочетанием Ctrl+L."},
+      {"type": "quiz", "question": "Команда работает слишком долго, и вы хотите её прервать. Что нажать?", "options": ["Ctrl+C", "Ctrl+V", "Esc"], "answer": 0, "explain": "Ctrl+C прерывает команду. А копировать и вставлять в терминале — Ctrl+Shift+C и Ctrl+Shift+V."}
+    ]
+  },
+  {
+    "id": "folders",
+    "title": "Папки и навигация",
+    "summary": "pwd, ls и cd: где я и как перейти в другую папку",
+    "icon": "folder-symbolic",
+    "steps": [
+      {"type": "text", "title": "Вы всегда «где-то»", "body": "Терминал всегда находится в какой-то папке — как открытое окно «Файлов». Сразу после запуска это ваша домашняя папка (~), например /home/anna."},
+      {"type": "command", "command": "pwd", "explain": "print working directory — покажет полный путь к текущей папке."},
+      {"type": "task", "prompt": "Узнайте, в какой папке вы сейчас находитесь.", "answers": ["pwd"], "hint": "Три буквы: print working directory."},
+      {"type": "command", "command": "ls", "explain": "list — покажет файлы и папки в текущей папке."},
+      {"type": "command", "command": "ls -la", "explain": "Подробный список: размеры, даты, права и скрытые файлы (их имена начинаются с точки). Буквы после минуса — это ключи, они меняют поведение команды."},
+      {"type": "task", "prompt": "Покажите, что лежит в текущей папке.", "answers": ["ls", "ls -l", "ls -la", "ls -al", "ls -a", "ls -lh"], "hint": "list → две буквы."},
+      {"type": "command", "command": "cd Загрузки", "explain": "change directory — перейти в папку. Имя можно не дописывать: «cd Заг» и Tab."},
+      {"type": "text", "title": "Особые имена", "body": "cd .. — на уровень выше (в родительскую папку).\ncd ~ или просто cd — домой.\ncd / — в корень системы.\ncd - — туда, где были до этого."},
+      {"type": "task", "prompt": "Поднимитесь на одну папку выше.", "answers": ["cd ..", "cd ../"], "hint": "Две точки означают папку выше."},
+      {"type": "quiz", "question": "Вы где-то глубоко в папках. Как быстрее всего вернуться домой?", "options": ["cd", "cd /", "ls ~"], "answer": 0, "explain": "cd без аргументов ведёт в домашнюю папку. cd / — это корень всей системы, а ls ничего не меняет, только показывает."}
+    ]
+  },
+  {
+    "id": "files",
+    "title": "Файлы: создать, скопировать, удалить",
+    "summary": "mkdir, touch, cp, mv и rm",
+    "icon": "document-new-symbolic",
+    "steps": [
+      {"type": "command", "command": "mkdir проекты", "explain": "make directory — создать папку «проекты». Имя с пробелом берите в кавычки: mkdir \"мои фото\"."},
+      {"type": "task", "prompt": "Создайте папку с именем projects.", "answers": ["mkdir projects"], "hint": "make directory → mkdir имя."},
+      {"type": "command", "command": "touch заметка.txt", "explain": "Создаёт пустой файл (а у существующего обновляет время изменения)."},
+      {"type": "command", "command": "cp заметка.txt копия.txt", "explain": "copy — скопировать: сначала что, потом куда. Папку целиком копируют с ключом -r: cp -r фото фото-копия."},
+      {"type": "task", "prompt": "Скопируйте файл notes.txt в файл backup.txt.", "answers": ["cp notes.txt backup.txt"], "hint": "cp откуда куда."},
+      {"type": "command", "command": "mv копия.txt старое.txt", "explain": "move — переместить. Если папка та же, это просто переименование."},
+      {"type": "command", "command": "rm старое.txt", "explain": "remove — удалить файл. Внимание: файл не попадает в Корзину, он удаляется сразу. Папку с содержимым удаляют так: rm -r папка."},
+      {"type": "quiz", "question": "Вы удалили файл командой rm. Где его искать?", "options": ["В Корзине", "Нигде: он удалён насовсем", "В папке /tmp"], "answer": 1, "explain": "rm удаляет сразу и навсегда. Если сомневаетесь, удаляйте мышкой в «Файлах» — тогда файл попадёт в Корзину."},
+      {"type": "text", "title": "Осторожно с rm", "body": "Никогда не запускайте команды вида «sudo rm -rf /…», даже если их советуют в интернете: они стирают систему. Если не понимаете команду — спросите ИИ-помощника HypeDE или в нашем Telegram."}
+    ]
+  },
+  {
+    "id": "text",
+    "title": "Смотреть и править текстовые файлы",
+    "summary": "cat, less, head, tail и редактор nano",
+    "icon": "accessories-text-editor-symbolic",
+    "steps": [
+      {"type": "command", "command": "cat заметка.txt", "explain": "Выведет весь файл на экран. Удобно для коротких файлов."},
+      {"type": "task", "prompt": "Покажите содержимое файла notes.txt.", "answers": ["cat notes.txt", "less notes.txt", "bat notes.txt"], "hint": "Команда из трёх букв, как «кошка» по-английски."},
+      {"type": "command", "command": "less /etc/os-release", "explain": "Длинный файл удобно листать в less: стрелки и пробел — листать, / — искать, q — выйти."},
+      {"type": "command", "command": "tail -n 20 журнал.log", "explain": "Последние 20 строк файла. head — первые строки. tail -f показывает новые строки по мере появления."},
+      {"type": "command", "command": "nano заметка.txt", "explain": "Простой редактор прямо в терминале. Внизу подсказки: ^ — это Ctrl. Ctrl+O — сохранить, Ctrl+X — выйти."},
+      {"type": "quiz", "question": "Как выйти из nano?", "options": ["Ctrl+X", "q", ":wq"], "answer": 0, "explain": "В nano — Ctrl+X. q выходит из less, а :wq — из редактора vim."}
+    ]
+  },
+  {
+    "id": "install",
+    "title": "Как установить программу",
+    "summary": "pacman, Flatpak и лаунчер HypeDE",
+    "icon": "system-software-install-symbolic",
+    "steps": [
+      {"type": "text", "title": "Откуда берутся программы", "body": "В Linux программы обычно не скачивают с сайтов. Их ставят из репозиториев — проверенных хранилищ. В HypeOS (она основана на Arch Linux) это делает менеджер пакетов pacman.\n\nПроще всего — набрать название программы в лаунчере HypeDE: он найдёт её в репозиториях и во Flathub и поставит сам."},
+      {"type": "command", "command": "sudo pacman -Syu", "explain": "Обновить всю систему. S — sync (синхронизировать), y — скачать свежие списки пакетов, u — обновить всё. Делайте это раз в неделю-две."},
+      {"type": "command", "command": "sudo pacman -S htop", "explain": "Установить программу htop. sudo нужен, потому что установка меняет систему."},
+      {"type": "task", "prompt": "Установите программу btop.", "answers": ["sudo pacman -S btop", "sudo pacman -S --needed btop", "sudo pacman -Syu btop"], "hint": "sudo pacman -S и имя программы."},
+      {"type": "command", "command": "pacman -Ss плеер", "explain": "Поиск в репозиториях по названию и описанию (для поиска sudo не нужен)."},
+      {"type": "command", "command": "sudo pacman -Rns htop", "explain": "Удалить программу вместе с ненужными больше зависимостями и её системными настройками."},
+      {"type": "quiz", "question": "Можно ли писать sudo pacman -Sy программа?", "options": ["Да, так быстрее", "Нет: это частичное обновление, оно может сломать систему", "Только для игр"], "answer": 1, "explain": "-Sy без u обновляет списки пакетов, но не сами пакеты: новая программа может не подойти к старым библиотекам. Пишите -S программа, а обновляйтесь целиком через -Syu."},
+      {"type": "text", "title": "Flatpak и AUR", "body": "Flatpak — программы в «песочнице» с сайта Flathub: flatpak install flathub org.telegram.desktop. Подходит для приложений, которых нет в репозиториях.\n\nAUR — пакеты, которые собирают сами пользователи. Их ставят помощником, например yay. Они не проверяются, поэтому ставьте только то, чему доверяете."}
+    ]
+  },
+  {
+    "id": "sudo",
+    "title": "sudo и права доступа",
+    "summary": "Почему иногда спрашивают пароль и что такое rwx",
+    "icon": "dialog-password-symbolic",
+    "steps": [
+      {"type": "text", "title": "Кто такой root", "body": "В Linux есть главный пользователь — root. Ему можно всё, поэтому обычно вы работаете от своего имени, а для изменений системы ставите перед командой sudo.\n\nКогда sudo спросит пароль, вводите свой. Символы при этом не видны — так задумано, просто печатайте и нажмите Enter."},
+      {"type": "quiz", "question": "Вы печатаете пароль для sudo, а на экране ничего не появляется. Что это значит?", "options": ["Клавиатура сломалась", "Всё в порядке: пароль скрыт", "Нужно перезагрузиться"], "answer": 1, "explain": "Терминал не показывает пароль даже звёздочками. Напечатайте его и нажмите Enter."},
+      {"type": "command", "command": "ls -l", "explain": "В начале каждой строки — права, например -rwxr-xr--. r — читать, w — писать, x — запускать. Три группы: владелец, группа, остальные."},
+      {"type": "command", "command": "chmod +x скрипт.sh", "explain": "Разрешить запуск файла. После этого его запускают так: ./скрипт.sh"},
+      {"type": "task", "prompt": "Разрешите запуск файла install.sh.", "answers": ["chmod +x install.sh", "chmod u+x install.sh", "chmod a+x install.sh"], "hint": "change mode: chmod +x имя."}
+    ]
+  },
+  {
+    "id": "system",
+    "title": "Узнать о своей системе",
+    "summary": "Память, диск, сеть и версия ядра",
+    "icon": "computer-symbolic",
+    "steps": [
+      {"type": "command", "command": "free -h", "explain": "Сколько памяти занято и свободно. -h — в понятных единицах (ГБ, МБ)."},
+      {"type": "task", "prompt": "Узнайте, сколько свободно оперативной памяти.", "answers": ["free -h", "free", "free -m", "free -g"], "hint": "«Свободно» по-английски — free."},
+      {"type": "command", "command": "df -h", "explain": "Сколько места на дисках. Смотрите строку с / — это системный раздел."},
+      {"type": "task", "prompt": "Покажите свободное место на дисках в понятных единицах.", "answers": ["df -h"], "hint": "disk free, и ключ для человека."},
+      {"type": "command", "command": "lsblk", "explain": "Все диски и разделы деревом."},
+      {"type": "command", "command": "ip a", "explain": "Сетевые адаптеры и их адреса."},
+      {"type": "command", "command": "ping -c 3 hypede.xyz", "explain": "Проверить, есть ли интернет: три пакета до сайта HypeDE. Без -c ping работает бесконечно — остановите его Ctrl+C."},
+      {"type": "command", "command": "uname -r", "explain": "Версия ядра Linux."}
+    ]
+  },
+  {
+    "id": "processes",
+    "title": "Программы, которые работают",
+    "summary": "Как найти и закрыть зависшую программу",
+    "icon": "utilities-system-monitor-symbolic",
+    "steps": [
+      {"type": "text", "title": "Процессы", "body": "Каждая работающая программа — это процесс со своим номером (PID). Проще всего смотреть их в Диспетчере задач HypeDE: Ctrl+Shift+Esc."},
+      {"type": "command", "command": "btop", "explain": "Красивый «диспетчер задач» в терминале: процессор, память, процессы. Выход — q."},
+      {"type": "command", "command": "pkill firefox", "explain": "Закрыть все процессы с таким именем. Если программа совсем зависла: pkill -9 firefox."},
+      {"type": "task", "prompt": "Закройте программу telegram-desktop командой.", "answers": ["pkill telegram-desktop", "pkill -9 telegram-desktop", "killall telegram-desktop"], "hint": "process kill: pkill имя."},
+      {"type": "quiz", "question": "Какое сочетание открывает Диспетчер задач в HypeDE?", "options": ["Ctrl+Alt+Del", "Ctrl+Shift+Esc", "Super+T"], "answer": 1, "explain": "Ctrl+Shift+Esc — как в ChromeOS."}
+    ]
+  },
+  {
+    "id": "help",
+    "title": "Поиск и помощь",
+    "summary": "man, --help, grep и find",
+    "icon": "system-search-symbolic",
+    "steps": [
+      {"type": "command", "command": "ls --help", "explain": "Почти у каждой команды есть краткая справка по ключу --help."},
+      {"type": "command", "command": "man ls", "explain": "Подробное руководство (manual). Листать — стрелки, искать — /, выйти — q."},
+      {"type": "command", "command": "tldr tar", "explain": "Короткие понятные примеры для команды (пакет tealdeer). Попробуйте: терминал сам предложит его поставить."},
+      {"type": "command", "command": "grep ошибка журнал.log", "explain": "Найти строки со словом «ошибка» в файле. -i — без учёта регистра, -r — во всех файлах папки."},
+      {"type": "task", "prompt": "Найдите строки со словом error в файле log.txt.", "answers": ["grep error log.txt", "grep -i error log.txt", "grep \"error\" log.txt"], "hint": "grep что где."},
+      {"type": "command", "command": "find ~ -name \"*.jpg\"", "explain": "Найти в домашней папке все файлы, которые заканчиваются на .jpg. Звёздочка означает «что угодно»."},
+      {"type": "quiz", "question": "Как узнать, какие ключи есть у команды cp?", "options": ["cp --help", "help cp please", "cp ?"], "answer": 0, "explain": "cp --help или man cp."}
+    ]
+  },
+  {
+    "id": "hypeos",
+    "title": "Фишки терминала в HypeOS",
+    "summary": "Исправление опечаток, история и автодополнение",
+    "icon": "starred-symbolic",
+    "steps": [
+      {"type": "text", "title": "Терминал исправит опечатку", "body": "Напечатали «tastgrtch»? HypeOS спросит: «Может быть, fastfetch?» — нажмите Enter, и команда запустится. А если программы нет, терминал предложит её установить.\n\nПоведение меняется в «Настройки» → «Приложения» → «Терминал»: спрашивать, исправлять сразу или выключить."},
+      {"type": "command", "command": "tastgrtch", "explain": "Попробуйте сами: откройте эту команду в терминале и посмотрите, что будет."},
+      {"type": "text", "title": "История", "body": "Ctrl+R — поиск по прошлым командам: начните печатать часть команды, и терминал найдёт её. В fish то же самое делает стрелка ↑ после начала слова."},
+      {"type": "text", "title": "Что дальше", "body": "Вы прошли все уроки — поздравляем! Дальше: вики HypeDE (hypede.xyz/wiki), ИИ-помощник в лаунчере и наше сообщество в Telegram и Discord. Спрашивайте — новичкам там рады."}
+    ]
+  }
+]

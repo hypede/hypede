@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
-project(hypede-settings VERSION 2.1.0 LANGUAGES CXX)
+project(hypede-settings VERSION 1.0.1 LANGUAGES CXX)
+# Версия выпуска с меткой (альфа, бета); её же читают Makefile и PKGBUILD.
+set(HYPEDE_RELEASE "1.0.1")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +31,7 @@ qt_add_executable(hypede-settings
     src/network.cpp src/network.h
     src/bluetooth.cpp src/bluetooth.h
     src/sound.cpp src/sound.h
+    src/account.cpp src/account.h
 )
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -83,9 +86,11 @@ qt_add_qml_module(hypede-settings
         qml/ModesBlock.qml
         qml/WidgetsBlock.qml
         qml/StoreBlock.qml
+        qml/ShapeLoader.qml
         qml/ColorRow.qml
         qml/TextRow.qml
         qml/PictureRow.qml
+        qml/AvatarBlock.qml
     SOURCES
         src/kcmhost.h
         src/gsettingsobject.h
@@ -94,6 +99,7 @@ qt_add_qml_module(hypede-settings
         src/network.h
         src/bluetooth.h
         src/sound.h
+        src/account.h
 )
 
 # QML компилируется только в байт-код, без перевода в C++ (AOT): иначе на
@@ -104,15 +110,22 @@ set_target_properties(hypede-settings PROPERTIES QT_QMLCACHEGEN_ARGUMENTS "--onl
 # Перевод собирается напрямую через lrelease, а не qt_add_translations():
 # та ломается, если в пути к исходникам есть скобки — например, в папке
 # «devHypeDE(1)», которую браузер создаёт при повторной загрузке архива.
-set(HYPEDE_TS ${CMAKE_CURRENT_SOURCE_DIR}/translations/hypede-settings_ru.ts)
-set(HYPEDE_QM ${CMAKE_CURRENT_BINARY_DIR}/hypede-settings_ru.qm)
-add_custom_command(
-    OUTPUT ${HYPEDE_QM}
-    COMMAND Qt6::lrelease -silent ${HYPEDE_TS} -qm ${HYPEDE_QM}
-    DEPENDS ${HYPEDE_TS}
-    VERBATIM
-)
-set_source_files_properties(${HYPEDE_QM} PROPERTIES QT_RESOURCE_ALIAS hypede-settings_ru.qm)
+set(HYPEDE_LANGS ru uk de)
+set(HYPEDE_TS)
+set(HYPEDE_QM)
+foreach(lang ${HYPEDE_LANGS})
+    set(ts ${CMAKE_CURRENT_SOURCE_DIR}/translations/hypede-settings_${lang}.ts)
+    set(qm ${CMAKE_CURRENT_BINARY_DIR}/hypede-settings_${lang}.qm)
+    add_custom_command(
+        OUTPUT ${qm}
+        COMMAND Qt6::lrelease -silent ${ts} -qm ${qm}
+        DEPENDS ${ts}
+        VERBATIM
+    )
+    set_source_files_properties(${qm} PROPERTIES QT_RESOURCE_ALIAS hypede-settings_${lang}.qm)
+    list(APPEND HYPEDE_TS ${ts})
+    list(APPEND HYPEDE_QM ${qm})
+endforeach()
 qt_add_resources(hypede-settings hypede_translations PREFIX /i18n FILES ${HYPEDE_QM})
 
 # Обновить .ts по исходникам: cmake --build <каталог> --target update_translations
@@ -124,7 +137,7 @@ add_custom_target(update_translations
 target_include_directories(hypede-settings PRIVATE src)
 
 target_compile_definitions(hypede-settings PRIVATE
-    HYPEDE_VERSION="${PROJECT_VERSION}"
+    HYPEDE_VERSION="${HYPEDE_RELEASE}"
     HYPEDE_DATADIR="${CMAKE_INSTALL_FULL_DATADIR}/hypede"
     HYPEDE_LIBEXECDIR="${CMAKE_INSTALL_PREFIX}/lib/hypede"
     QT_NO_KEYWORDS

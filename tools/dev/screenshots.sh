@@ -1,9 +1,5 @@
 #!/bin/bash
-# Снимает скриншоты для документации в безэкранном сеансе.
-# Нужен установленный HypeDE и запущенный tools/dev/shell-headless.sh start
-# (для экрана блокировки — с HYPEDE_DEV_ANIMATIONS=1 и фиктивными GDM/logind,
-# без них экран блокировки просто пропускается).
-#   tools/dev/screenshots.sh ВЫХОДНОЙ_КАТАЛОГ
+# Снимает скриншоты для документации в безэкранном сеансе
 set -uo pipefail
 OUT=${1:-/tmp/hypede-shots}
 mkdir -p "$OUT"
@@ -16,7 +12,7 @@ kill_apps() { pkill -x python3; pkill -x hypede-settings; sleep 1; }
 gs() { DCONF_PROFILE=hypede gsettings set dev.hypede.shell "$1" "$2"; sleep 1; }
 launcher() { echo 'Main.panel.statusArea["hypede-launcher"]'; }
 
-# Уведомление «небезопасный режим» от devkit — убрать.
+# Уведомление «небезопасный режим» от devkit
 ev 'Main.messageTray._notificationQueue = []; Main.messageTray._hideNotification?.(false); Main.panel.statusArea.dateMenu._messageList?._sectionList?.get_children().forEach(s => s.clear?.())'
 
 for scheme in default prefer-dark; do
@@ -41,7 +37,6 @@ for scheme in default prefer-dark; do
     "$H" run env LANG="${LANG:-ru_RU.UTF-8}" hypede-settings --page shelf; shot "settings-shelf-$suffix" 7
     kill_apps
 
-    # Полка слева и полноэкранный лаунчер
     gs shelf-position left
     ev "$(launcher).menu.open()"; shot "shelf-left-$suffix"
     ev "$(launcher).menu.close()"
@@ -51,8 +46,6 @@ for scheme in default prefer-dark; do
     ev "$(launcher).menu.close()"
     gs launcher-style bubble
 
-    # Экран блокировки: часы, затем поле пароля с карточками. Через D-Bus —
-    # так работает и с GDM, и без него (экран блокировки HypeDE).
     ss() { DBUS_SESSION_BUS_ADDRESS=$(cat "${HYPEDE_DEV_STATE:-/tmp/hypede-dev}/bus") \
         gdbus call --session --dest org.gnome.ScreenSaver --object-path /org/gnome/ScreenSaver \
         --method "org.gnome.ScreenSaver.$1" "${@:2}" >/dev/null; }
@@ -61,7 +54,6 @@ for scheme in default prefer-dark; do
     ev "$dialog._showPrompt()"; shot "lock-prompt-$suffix" 2
     ss SetActive false; sleep 1
 
-    # Раздел ИИ-помощника
     gsettings set dev.hypede.assistant enabled true
     "$H" run env LANG="${LANG:-ru_RU.UTF-8}" hypede-settings --page assistant; shot "settings-assistant-$suffix" 7
     kill_apps

@@ -1,10 +1,4 @@
-// Обзор и клавиша Super в духе Chrome OS.
-//
-// * Super открывает лаунчер, а не обзор (можно переключить в настройках).
-// * В обзоре нет дока и строки поиска — только окна и рабочие столы сверху,
-//   как «Обзор» и «Рабочие столы» в Chrome OS. Набор текста в обзоре
-//   открывает лаунчер с этим текстом.
-// * Сеанс начинается на рабочем столе, а не в обзоре.
+// Обзор и клавиша Super в духе Chrome OS
 
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
@@ -20,7 +14,7 @@ import {Backdrop} from './backdrop.js';
 
 const OVERVIEW_FADE = 250;
 
-// Кнопка обзора в трее полки — как «Обзор» в Chrome OS.
+// Кнопка обзора в трее полки
 const OverviewButton = GObject.registerClass(
 class OverviewButton extends PanelMenu.Button {
     _init() {
@@ -47,8 +41,6 @@ export class OverviewTweaks {
         const controls = Main.overview._overview?._controls;
         this._controls = controls;
 
-        // Док и строка поиска прячутся, а место под ними обнуляется, чтобы
-        // раскладка обзора отдала его окнам.
         this._hidden = [Main.overview.dash, controls?._searchEntryBin].filter(Boolean);
         for (const actor of this._hidden) {
             actor._hypedeHeight = actor.height;
@@ -56,7 +48,6 @@ export class OverviewTweaks {
             actor.set_height(0);
         }
 
-        // Набор текста в обзоре → лаунчер.
         const searchController = controls?._searchController;
         if (searchController) {
             this._searchController = searchController;
@@ -68,15 +59,12 @@ export class OverviewTweaks {
             };
         }
 
-        // Клавиша Super: заглушаем обработчик обзора и ставим свой.
         this._overlayHandler = GObject.signal_handler_find(global.display,
             {signalId: 'overlay-key'});
         if (this._overlayHandler)
             GObject.signal_handler_block(global.display, this._overlayHandler);
         global.display.connectObject('overlay-key', () => this._onOverlayKey(), this);
 
-        // Фон обзора — размытые обои (дёшево: см. backdrop.js) с затемнением,
-        // проявляются вместе с обзором.
         this._backdrops = [];
         Main.overview.connectObject(
             'showing', () => this._fadeBackdrops(true),
@@ -84,7 +72,6 @@ export class OverviewTweaks {
             'hidden', () => this._dropBackdrops(),
             this);
 
-        // Super+W и кнопка в трее.
         Main.wm.addKeybinding('overview-key', settings, Meta.KeyBindingFlags.NONE,
             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, () => {
                 this._launcher.close();
@@ -93,9 +80,6 @@ export class OverviewTweaks {
         settings.connectObject('changed::shelf-overview-button', () => this._syncButton(), this);
         this._syncButton();
 
-        // Начало сеанса — сразу на рабочий стол. Расширения грузятся
-        // асинхронно и могут опоздать к началу анимации входа, поэтому
-        // обзор ещё и закрывается по её окончании.
         if (Main.layoutManager._startingUp) {
             this._hadOverview = Main.sessionMode.hasOverview;
             Main.sessionMode.hasOverview = false;

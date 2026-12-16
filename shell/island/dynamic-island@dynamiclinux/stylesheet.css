@@ -1,10 +1,6 @@
-/* ==========================================================================
-   Dynamic Island — стили.
-   Цвета фона/текста/акцента задаются из настроек инлайном (theme.js),
-   здесь — структура, отступы и полупрозрачные «поверхности».
-   ========================================================================== */
+/* Dynamic Island — стили */
 
-/* ---------- сам остров ---------- */
+/* сам остров */
 .di-island {
   color: #fff;
   font-feature-settings: "tnum";
@@ -31,7 +27,7 @@
 .di-visualizer { spacing: 2px; padding: 0 2px; }
 .di-visualizer-bar { background-color: #0a84ff; border-radius: 2px; }
 
-/* ---------- живая активность ---------- */
+/* живая активность */
 .di-activity-box { padding: 0 16px 0 12px; spacing: 12px; }
 .di-activity-icon { min-width: 28px; }
 .di-activity-emoji { font-size: 26px; }
@@ -41,7 +37,7 @@
 .di-activity-actions { spacing: 4px; }
 .di-activity-btn { padding: 6px; border-radius: 99px; }
 
-/* ---------- раскрытый остров ---------- */
+/* раскрытый остров */
 .di-expanded { padding: 10px 14px 14px 14px; spacing: 8px; }
 .di-header { spacing: 8px; padding: 0 2px; }
 .di-tabs { spacing: 2px; }
@@ -61,7 +57,7 @@
 .di-page { spacing: 10px; }
 .di-col { spacing: 10px; }
 
-/* ---------- базовые элементы ---------- */
+/* базовые элементы */
 .di-btn {
   border-radius: 12px;
   padding: 6px 10px;
@@ -133,7 +129,7 @@
 
 .di-toolbar { spacing: 6px; }
 
-/* ---------- главная ---------- */
+/* главная */
 .di-clock-card { padding: 12px 16px; }
 .di-big-clock { font-size: 2.8em; font-weight: 800; }
 .di-clip-mini, .di-note-mini { border-radius: 18px; padding: 10px 14px; background-color: rgba(255,255,255,0.07); }
@@ -156,7 +152,7 @@
 .di-power-row { spacing: 4px; }
 .di-power-btn { padding: 8px; border-radius: 12px; }
 
-/* ---------- музыка ---------- */
+/* музыка */
 .di-media-card { padding: 14px; spacing: 10px; }
 .di-media-top { spacing: 14px; }
 .di-media-texts { spacing: 3px; }
@@ -171,7 +167,7 @@
 .di-media-btn-small:hover { background-color: rgba(255,255,255,0.12); }
 .di-media-play { padding: 12px; border-radius: 99px; background-color: rgba(255,255,255,0.16); }
 
-/* ---------- лаунчер ---------- */
+/* лаунчер */
 .di-search-entry { font-size: 1.15em; padding: 10px 14px; border-radius: 16px; }
 .di-search-entry StIcon { padding-right: 6px; }
 .di-results { spacing: 2px; }
@@ -185,7 +181,7 @@
 .di-output { spacing: 6px; }
 .di-output-text { font-family: monospace; font-size: 0.85em; }
 
-/* ---------- буфер / полка / загрузки ---------- */
+/* буфер / полка / загрузки */
 .di-clip-list, .di-shelf-list, .di-dl-list { spacing: 4px; }
 .di-clip-row { padding: 8px 10px; border-radius: 14px; background-color: rgba(255,255,255,0.05); }
 .di-clip-row StBoxLayout { spacing: 10px; }
@@ -198,7 +194,6 @@
 .di-dl-row StBoxLayout { spacing: 10px; }
 .di-dl-row:hover { background-color: rgba(255,255,255,0.10); }
 
-/* ---------- ИИ ---------- */
 .di-chat { spacing: 8px; padding: 4px 2px; }
 .di-msg { padding: 9px 13px; border-radius: 18px; spacing: 4px; max-width: 560px; }
 .di-msg-ai { background-color: rgba(255,255,255,0.09); }
@@ -208,7 +203,7 @@
 .di-chat-input { spacing: 6px; }
 .di-send-btn { padding: 9px; }
 
-/* ---------- инструменты ---------- */
+/* инструменты */
 .di-tools-row { spacing: 10px; }
 .di-tool-card { spacing: 8px; }
 .di-big-btn { padding: 10px 14px; border-radius: 14px; }
@@ -216,7 +211,7 @@
 .di-color-list { spacing: 6px; }
 .di-color-row { spacing: 10px; }
 
-/* ---------- текст и заметки ---------- */
+/* текст и заметки */
 .di-editor {
   background-color: rgba(255,255,255,0.06);
   border-radius: 14px;
@@ -241,7 +236,7 @@
 .di-color-dot { border-radius: 9px; border: 2px solid rgba(255,255,255,0.4); }
 .di-add-btn { padding: 8px; }
 
-/* ---------- калькулятор ---------- */
+/* калькулятор */
 .di-calc-display { spacing: 4px; }
 .di-calc-entry { font-size: 1.1em; }
 .di-calc-result { font-size: 2.2em; font-weight: 800; }
@@ -254,7 +249,7 @@
 .di-hist-row:hover { background-color: rgba(255,255,255,0.10); }
 .di-hist-res { font-weight: 700; }
 
-/* ---------- система ---------- */
+/* система */
 .di-rings { spacing: 8px; }
 .di-ring-box { spacing: 3px; }
 .di-ring-value { font-weight: 800; font-size: 0.95em; }
@@ -266,7 +261,7 @@
 .di-core-fill { border-radius: 3px; }
 .di-proc-row { spacing: 8px; padding: 1px 0; }
 
-/* ---------- погода ---------- */
+/* погода */
 .di-weather-main { spacing: 10px; }
 .di-weather-now { spacing: 6px; }
 .di-weather-big-emoji { font-size: 54px; padding-right: 10px; }
@@ -280,13 +275,13 @@
 .di-day-row { spacing: 10px; padding: 5px 8px; border-radius: 10px; }
 .di-day-emoji { font-size: 18px; min-width: 28px; }
 
-/* ---------- таймер ---------- */
+/* таймер */
 .di-timer { spacing: 10px; }
 .di-timer-card { spacing: 10px; }
 .di-timer-display { font-size: 2em; font-weight: 800; }
 .di-stopwatch { font-size: 2.2em; font-weight: 800; padding: 10px 0; }
 
-/* ---------- питомец ---------- */
+/* питомец */
 .di-pet-room {
   border-radius: 20px;
   background-gradient-direction: vertical;
@@ -302,15 +297,13 @@
 .di-pet-kinds { max-height: 110px; }
 .di-cw-pet { font-size: 20px; }
 
-/* ---------- настройки ---------- */
+/* настройки */
 .di-settings { spacing: 14px; }
 .di-preset { padding: 8px 10px; border-radius: 12px; }
 .di-preset StBoxLayout { spacing: 8px; }
 .di-swatch { border-radius: 99px; padding: 0; }
 
-/* ==========================================================================
-   Светлые темы
-   ========================================================================== */
+/* Светлые темы */
 .di-light { color: #1c1c1e; }
 .di-light .di-btn { background-color: rgba(0,0,0,0.06); }
 .di-light .di-btn:hover { background-color: rgba(0,0,0,0.11); }

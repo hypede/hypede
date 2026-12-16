@@ -1,21 +1,9 @@
-// «Полка» — временное хранилище файлов (как AirDrop-полка в Dynamic Island).
+// «Полка» — временное хранилище файлов
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {Emitter, cacheDir, dataDir, readJson, run, uid, writeJson} from '../utils.js';
-
-/**
- * @typedef {object} ShelfItem
- * @property {string} id
- * @property {string} path
- * @property {string} name
- * @property {boolean} isDir
- * @property {number} size
- * @property {string} contentType
- * @property {boolean} stashed  копия лежит в кэше острова
- * @property {number} time
- */
 
 export class ShelfService extends Emitter {
     constructor(settings, clipboard) {
@@ -23,7 +11,6 @@ export class ShelfService extends Emitter {
         this._settings = settings;
         this._clipboard = clipboard;
         this._file = GLib.build_filenamev([dataDir(), 'shelf.json']);
-        /** @type {ShelfItem[]} */
         this.items = [];
         this._load();
         this._filesId = clipboard.on('files-copied', uris => {
@@ -50,12 +37,7 @@ export class ShelfService extends Emitter {
         return cacheDir('shelf');
     }
 
-    /**
-     * Добавляет файлы по URI.
-     *
-     * @param {string[]} uris
-     * @param {boolean} [auto] добавлено автоматически при копировании
-     */
+    // Добавляет файлы по URI
     async addUris(uris, auto = false) {
         const added = [];
         for (const uri of uris) {
@@ -102,7 +84,7 @@ export class ShelfService extends Emitter {
         return this.addUris(paths.map(p => Gio.File.new_for_path(p).get_uri()));
     }
 
-    /** Делает временную копию файла внутри кэша острова (оригинал можно удалить). */
+    // Делает временную копию файла внутри кэша острова
     async stash(item) {
         if (item.stashed)
             return;
@@ -117,18 +99,12 @@ export class ShelfService extends Emitter {
         this.emit('changed');
     }
 
-    /** Копирует элементы в буфер обмена как файлы. */
+    // Копирует элементы в буфер обмена
     copyToClipboard(items = this.items) {
         this._clipboard.setFiles(items.map(i => Gio.File.new_for_path(i.path).get_uri()));
     }
 
-    /**
-     * Копирует или перемещает элемент в папку.
-     *
-     * @param {ShelfItem} item
-     * @param {string} destDir
-     * @param {boolean} move
-     */
+    // Копирует или перемещает элемент в папку
     async sendTo(item, destDir, move = false) {
         const res = await run([move ? 'mv' : 'cp', move ? '-n' : '-an', '--', item.path, destDir]);
         if (!res.ok)

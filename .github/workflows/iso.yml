@@ -1,4 +1,4 @@
-name: HypeDE ISO
+name: HypeOS ISO
 
 # Собирает живой ISO HypeDE для x86_64 (tools/iso/build.sh): полный HypeDE,
 # автовход и установщик на диск. Из main образ выкладывается в релиз
@@ -31,9 +31,9 @@ jobs:
         run: docker run --rm -v "$PWD:/src" -w /src archlinux:latest tools/repo/build.sh /src/repo
       - name: ISO
         run: |
-          docker run --rm --privileged -v "$PWD:/src" -w /src archlinux:latest tools/iso/build.sh /src/repo /src/out
+          docker run --rm --privileged -e GITHUB_REPOSITORY -v "$PWD:/src" -w /src archlinux:latest tools/iso/build.sh /src/repo /src/out
           sudo chown -R "$(id -u):$(id -g)" out
-          cd out && mv hypede-*.iso HypeDE-x86_64.iso && sha256sum HypeDE-x86_64.iso > HypeDE-x86_64.iso.sha256
+          cd out && mv hypeos-*.iso HypeOS-x86_64.iso && sha256sum HypeOS-x86_64.iso > HypeOS-x86_64.iso.sha256
           ls -lh
       - name: Publish
         env:
@@ -42,13 +42,13 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           if [ "$TAG" = iso-latest ]; then
-            title="HypeDE ISO (x86_64)"
-            notes="Live ISO with HypeDE for VirtualBox, VMware, QEMU and PCs. Boots into HypeDE; Install HypeDE in the launcher puts it on a disk."
+            title="HypeOS ISO (x86_64)"
+            notes="Live ISO of HypeOS (Arch Linux with the HypeDE desktop) for VirtualBox, VMware, QEMU and PCs. The installer opens by itself and puts it on a disk."
           else
-            title="HypeDE ISO (x86_64, test build)"
-            notes="Test build from the $BRANCH branch, not a release. Live ISO with HypeDE; Install HypeDE in the launcher puts it on a disk."
+            title="HypeOS ISO (x86_64, test build)"
+            notes="Test build from the $BRANCH branch, not a release. Live ISO of HypeOS; the installer puts it on a disk."
           fi
           gh release view "$TAG" >/dev/null 2>&1 ||
             gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false --title "$title" --notes "$notes"
           gh release edit "$TAG" --title "$title" --notes "$notes"
-          gh release upload "$TAG" --clobber out/HypeDE-x86_64.iso out/HypeDE-x86_64.iso.sha256
+          gh release upload "$TAG" --clobber out/HypeOS-x86_64.iso out/HypeOS-x86_64.iso.sha256

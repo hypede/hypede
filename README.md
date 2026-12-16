@@ -7,8 +7,14 @@
   <a href="README.ru.md">Русский</a> · <a href="https://hypede.github.io">Website</a> · <a href="https://hypede.github.io/wiki/">Wiki</a>
 </p>
 
+## Look
+
 <p align="center">
-  <img src="docs/images/launcher-light.png" alt="HypeDE launcher" width="760">
+  <img src="docs/images/alpha-lock.webp" alt="Lock screen like ChromeOS" width="760">
+  <img src="docs/images/alpha-launcher.webp" alt="Launcher with recent apps" width="760">
+  <img src="docs/images/alpha-quick-settings.webp" alt="Quick settings" width="760">
+  <img src="docs/images/alpha-snap.webp" alt="Window layout menu" width="760">
+  <img src="docs/images/alpha-avatar.webp" alt="Settings: picture and name" width="760">
 </p>
 
 HypeDE is a separate session installed next to regular GNOME. No GNOME
@@ -22,20 +28,46 @@ GNOME session keeps working as before.
   and change size and opacity.
 - **Launcher**, compact next to the shelf or full screen. Searches apps,
   settings, files in your home folder and the web, and does arithmetic.
-- **Quick settings** as round buttons in three columns, like Chrome OS.
+- **Quick settings** in the current Chrome OS style: tiles in two columns,
+  the enabled ones filled with the accent, thick sliders. The classic round
+  buttons in three columns are one switch away in Settings.
+- **Window layout menu**: hold the pointer on a window's maximize button for
+  half a second to put it on half or two thirds of the screen, make it full
+  screen or floating, like in Chrome OS. More layouts are a switch away in
+  Settings.
 - **Lock screen** with a large clock, battery and load cards and a wave
   animation. Works without GDM too: SDDM, greetd and LightDM.
-- **Settings** in Qt/QML. Network, Bluetooth, sound, printers and users are
-  KDE modules shown inside the window; displays, mouse, keyboard,
-  appearance, shelf, lock screen and services are HypeDE's own pages.
+- **Settings** in Qt/QML. Network (Wi‑Fi, Ethernet, VPN — WireGuard,
+  OpenVPN and others from a file or pasted settings), Bluetooth, sound,
+  displays, mouse, keyboard, appearance, shelf, lock screen and services are
+  HypeDE's own pages; printers and users are KDE modules inside the window.
 - **Files** in GTK 4: sidebar and path bar like GNOME Files, tabs and a
-  details pane like COSMIC Files.
+  details pane like COSMIC Files, coloured tiles per file type like
+  Chrome OS, drag and drop onto folders, the sidebar, the path bar and tabs.
+  AppImages become real apps on first run: their own name and icon on the
+  shelf and in the launcher, and they can be pinned.
 - **AI assistant** (optional): a side panel with Claude, Gemini, Mistral,
   ChatGPT, Grok or DeepSeek. You sign in with your own account on the
   provider's website; no API keys. “Ask” buttons live in the launcher,
-  Files and Settings. The assistant cannot run commands.
+  Files and Settings. It can change HypeDE settings — appearance, shelf,
+  launcher, windows — only after you confirm, with Undo. It cannot run
+  commands.
+- **Keyboard control** like a Chromebook: Alt+Shift+L for the shelf,
+  Alt+Shift+S for quick settings, Alt+[ and Alt+] to put a window at the
+  edge, and a cheat sheet of every shortcut on Ctrl+Alt+/.
+- **Extensions and themes from the community** at
+  [extensions.hypede.xyz](https://extensions.hypede.xyz/catalog/): an
+  account, your own uploads, an antivirus and a moderator check each one.
 - Its own icon theme (Material Symbols), sounds, wallpapers and a greeting
-  at sign-in.
+  at sign-in. Besides drawn wallpapers there are nature photos and classic
+  landscape paintings (authors and licenses in `assets/wallpapers/PHOTOS.md`
+  and `assets/wallpapers/CREDITS.md`) — and your own pictures: pick them in
+  Settings or drop them onto the wallpaper grid.
+- **Liquid Glass**: one switch in Settings turns the shelf, launcher, menus,
+  notifications and widgets into glass, with light bending at the edges.
+  Windows, menus and the launcher move on springs.
+- **Snow in December**: flakes settle on top of windows, the pointer knocks
+  them off, and they fall when you move or close a window. Can be turned off.
 - **Window overview** with a blurred background: the tray button or Super+W.
   Windows grow out of the icon you clicked; minimized windows flow into
   their shelf icon (genie).
@@ -66,10 +98,28 @@ GNOME session keeps working as before.
 
 ## Install on Arch Linux and CachyOS
 
+HypeDE 1.0.1 runs on Arch Linux, CachyOS and Arch Linux ARM with GNOME Shell
+48–51. Build it from the source:
+
 ```bash
 git clone https://github.com/hypede/hypede
 cd hypede/packaging
 makepkg -si
+```
+
+Or let one command add the HypeDE repository and install it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/hypede/hypede/main/install.sh | bash
+```
+
+The same by hand: add this above `[core]` in `/etc/pacman.conf`, then run
+`sudo pacman -Syu hypede-git`.
+
+```ini
+[hypede]
+SigLevel = Optional TrustAll
+Server = https://github.com/hypede/hypede/releases/download/repo-$arch
 ```
 
 Log out and pick the HypeDE session on the login screen.
@@ -136,4 +186,6 @@ tools/             generators for themes, icons, sounds and screenshots
 (`data/icons/HypeDE/LICENSE`). The KDE colour schemes in
 `apps/settings/colors/` are based on Breeze. Dynamic Island
 (`shell/island/`) is [DynamicLinux](https://github.com/RBXLU/DynamicLinux),
-GPL-3.0.
+GPL-3.0. Nature photo wallpapers from Wikimedia Commons are CC BY-SA; the
+mountain photos by the HypeDE author are CC BY 4.0. Authors and sources are
+listed in `assets/wallpapers/PHOTOS.md`.

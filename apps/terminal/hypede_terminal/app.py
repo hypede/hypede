@@ -1,15 +1,4 @@
-"""«Терминал» HypeDE.
-
-Движок — VTE (как у GNOME Terminal и Ptyxis), а из других терминалов взято:
-вкладки и их перетаскивание — из Konsole, разделение окна на панели — из
-kitty и Konsole, прозрачный фон — из Alacritty, быстрый запуск нового окна
-уже запущенной программой — из foot (сервер) и kitty. Новая вкладка и
-панель открываются в каталоге текущей.
-
-    hypede-terminal                          новое окно
-    hypede-terminal --working-directory DIR  окно в каталоге
-    hypede-terminal -e команда аргументы…    выполнить команду
-"""
+"""«Терминал» HypeDE."""
 
 from __future__ import annotations
 
@@ -40,6 +29,8 @@ APP_ID = "dev.hypede.Terminal"
 SCHEMA = "dev.hypede.terminal"
 _ = gettext.gettext
 _DATA_DIR = os.path.dirname(os.path.abspath(__file__))
+_MARKER = os.sep + os.path.join("share", "hypede", "terminal")
+_PREFIX = _DATA_DIR.split(_MARKER)[0] if _MARKER in _DATA_DIR else "/usr"
 PCRE2_MULTILINE = 0x00000400
 PCRE2_CASELESS = 0x00000008
 URL_REGEX = r"(https?|ftp|file)://[^\s<>\"'`]+[^\s<>\"'`.,;:!?)\]]"
@@ -49,6 +40,27 @@ CSS = """
 window.hypede-terminal.see-through { background-color: transparent; }
 window.hypede-terminal.see-through .top-bar { background-color: var(--headerbar-bg-color); }
 .hypede-terminal-search { padding: 6px; }
+/* Chrome OS (Material 3): окно и вкладки на фоне с оттенком акцента,
+   терминал — скруглённая карточка, активная вкладка — «пилюля» цвета карточки. */
+window.hypede-terminal {
+  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 14%, white);
+  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 3.5%, white);
+  background-color: var(--hypede-window-bg);
+}
+window.hypede-terminal.hypede-dark {
+  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 5%, #131416);
+  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 10%, #25262a);
+}
+window.hypede-terminal .top-bar, window.hypede-terminal headerbar,
+window.hypede-terminal tabbar .box, window.hypede-terminal searchbar > revealer > box {
+  background: none; box-shadow: none; border: none;
+}
+window.hypede-terminal tabbar tab { border-radius: 999px; margin: 2px 2px 6px 2px; }
+window.hypede-terminal tabbar tab:selected { background-color: var(--hypede-card-bg); }
+window.hypede-terminal tabbar tab:hover:not(:selected) { background-color: alpha(currentColor, 0.06); }
+.hypede-terminal-card { margin: 0 8px 8px 8px; border-radius: 16px; background-color: var(--hypede-card-bg); }
+.hypede-terminal-card vte-terminal { padding: 6px 10px; }
+window.hypede-terminal.see-through .hypede-terminal-card { margin: 0; border-radius: 0; background: none; }
 paned.hypede-terminal-split > separator { min-width: 2px; min-height: 2px; background: alpha(currentColor, 0.15); }
 """
 
@@ -62,6 +74,15 @@ def _setup_i18n() -> None:
         pass
     gettext.bindtextdomain("hypede", os.environ.get("HYPEDE_LOCALEDIR", os.path.join(prefix, "share", "locale")))
     gettext.textdomain("hypede")
+
+
+def shell_command() -> list[str]:
+    """Оболочка пользователя."""
+    shell = user_shell()
+    rcfile = os.path.join(_PREFIX, "share", "hypede", "typofix", "bashrc")
+    if os.path.basename(shell) == "bash" and os.path.isfile(rcfile):
+        return [shell, "--rcfile", rcfile]
+    return [shell]
 
 
 def user_shell() -> str:
@@ -103,7 +124,7 @@ class Pane(Vte.Terminal):
         focus.connect("enter", lambda *_: window.set_active_pane(self))
         self.add_controller(focus)
 
-        command = argv or [user_shell()]
+        command = argv or shell_command()
         env = [f"{k}={v}" for k, v in os.environ.items() if k not in ("COLUMNS", "LINES")]
         env += ["TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=hypede-terminal",
                 f"TERM_PROGRAM_VERSION={__version__}"]
@@ -134,7 +155,6 @@ class Pane(Vte.Terminal):
         button = gesture.get_current_button()
         state = gesture.get_current_event_state()
         link = self.link_at(x, y)
-        # Ctrl+щелчок по ссылке — открыть, как в kitty и Konsole.
         if button == 1 and link and state & Gdk.ModifierType.CONTROL_MASK:
             Gtk.UriLauncher(uri=link).launch(self.window, None, None, None)
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)
@@ -146,8 +166,6 @@ class Pane(Vte.Terminal):
 class Window(Adw.ApplicationWindow):
     def __init__(self, app: "Application"):
         super().__init__(application=app, title=_("Terminal"), default_width=900, default_height=560)
-        # add_css_class, а не css_classes=[…]: тот стёр бы стандартные классы
-        # окна, и у него пропал бы фон.
         self.add_css_class("hypede-terminal")
         self.app = app
         self.active: Pane | None = None
@@ -179,7 +197,6 @@ class Window(Adw.ApplicationWindow):
         overview_button.set_action_name("win.overview")
         header.pack_end(overview_button)
 
-        # Поиск по выводу.
         self.search_entry = Gtk.SearchEntry(placeholder_text=_("Find in terminal"), hexpand=True)
         self.search_entry.connect("search-changed", self._search_changed)
         self.search_entry.connect("activate", lambda *_: self._search(False))
@@ -199,7 +216,10 @@ class Window(Adw.ApplicationWindow):
         view.add_top_bar(header)
         view.add_top_bar(bar)
         view.add_top_bar(self.search_bar)
-        view.set_content(self.tabs)
+        card = Gtk.Box(css_classes=["hypede-terminal-card"], overflow=Gtk.Overflow.HIDDEN)
+        self.tabs.set_hexpand(True)
+        card.append(self.tabs)
+        view.set_content(card)
         self.overview = Adw.TabOverview(view=self.tabs, child=view, enable_new_tab=True)
         self.overview.connect("create-tab", lambda *_: self.page_of(self.new_tab()))
         app.apply_window(self)
@@ -233,13 +253,12 @@ class Window(Adw.ApplicationWindow):
         self.add_action(self.copy_link_action)
 
 
-    # --- вкладки и панели --------------------------------------------------
+    # Вкладки и панели
 
     def new_tab(self, directory: str | None = None, argv: list[str] | None = None) -> Pane:
         if directory is None and self.active is not None:
             directory = self.active.directory()
         pane = Pane(self, directory, argv)
-        # Вкладка держит коробку: внутри неё панель или дерево Gtk.Paned.
         box = Gtk.Box()
         box.append(pane)
         page = self.tabs.append(box)
@@ -397,7 +416,7 @@ class Window(Adw.ApplicationWindow):
         if best is not None:
             best.grab_focus()
 
-    # --- поиск и меню -------------------------------------------------------
+    # Поиск и меню
 
     def _open_search(self):
         self.search_bar.set_search_mode(True)
@@ -484,8 +503,6 @@ def center(widget: Gtk.Widget, window: Gtk.Widget) -> Graphene.Point | None:
 
 class Application(Adw.Application):
     def __init__(self, dropdown: bool = False):
-        # Выпадающий терминал (F12 в HypeDE) — отдельное приложение со своим
-        # app_id: по нему оболочка узнаёт окно и выдвигает его сверху.
         super().__init__(application_id=APP_ID + (".Dropdown" if dropdown else ""),
                          flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.settings: Gio.Settings | None = None
@@ -502,6 +519,7 @@ class Application(Adw.Application):
         self.interface.connect("changed::monospace-font-name", lambda *_: self.apply_all())
         self.style = Adw.StyleManager.get_default()
         self.style.connect("notify::dark", lambda *_: self.apply_all())
+        self.style.connect("notify::accent-color-rgba", lambda *_: self.apply_all())
 
         provider = Gtk.CssProvider()
         provider.load_from_string(CSS)
@@ -541,7 +559,6 @@ class Application(Adw.Application):
             argv = args[args.index("--") + 1:]
         if argv and len(argv) == 1 and " " in argv[0]:
             argv = shlex.split(argv[0])
-        # Путь (OptionArg.FILENAME) приходит строкой байтов «ay» — списком чисел.
         directory = options.get("working-directory")
         if isinstance(directory, list):
             directory = bytes(directory)
@@ -556,7 +573,7 @@ class Application(Adw.Application):
         window.new_tab(directory or GLib.get_home_dir(), argv)
         window.present()
 
-    # --- настройки ---------------------------------------------------------
+    # Настройки
 
     def font(self) -> Pango.FontDescription:
         name = self.settings.get_string("font") or self.interface.get_string("monospace-font-name") or "Monospace 11"
@@ -570,15 +587,28 @@ class Application(Adw.Application):
         self.settings.set_int("zoom", 0 if step == 0 else max(-6, min(20, self.settings.get_int("zoom") + step)))
 
     def apply_window(self, window: Window):
+        (window.add_css_class if self.style.get_dark() else window.remove_css_class)("hypede-dark")
         if self.settings.get_double("opacity") < 1:
             window.add_css_class("see-through")
         else:
             window.remove_css_class("see-through")
 
+    def card_color(self, dark: bool) -> Gdk.RGBA:
+        """Фон «HypeDE»-схемы = цвет карточки из CSS, чтобы терминал с ней сливался."""
+        accent = self.style.get_accent_color_rgba()
+        base, k = ((0x25 / 255, 0x26 / 255, 0x2A / 255), 0.10) if dark else ((1.0, 1.0, 1.0), 0.035)
+        color = Gdk.RGBA()
+        color.red, color.green, color.blue = (b + (a - b) * k for a, b in
+                                              zip((accent.red, accent.green, accent.blue), base))
+        color.alpha = 1.0
+        return color
+
     def apply_settings(self, pane: Pane):
         settings = self.settings
         dark = self.style.get_dark()
         fg, bg, colors = palette(settings.get_string("scheme"), dark)
+        if settings.get_string("scheme") not in SCHEMES or settings.get_string("scheme") == "hypede":
+            bg = self.card_color(dark)
         bg.alpha = settings.get_double("opacity")
         pane.set_colors(fg, bg, colors)
         pane.set_font(self.font())
@@ -657,7 +687,7 @@ class Application(Adw.Application):
         dialog.present(self.get_active_window())
 
     def _about(self, *_args):
-        Adw.AboutDialog(application_name=_("Terminal"), application_icon="utilities-terminal",
+        Adw.AboutDialog(application_name=_("Terminal"), application_icon="dev.hypede.Terminal",
                         version=__version__, developer_name="HypeDE",
                         comments=_("Tabs like Konsole, panes like kitty, a see-through background like "
                                    "Alacritty and a quick start like foot."),
@@ -668,4 +698,7 @@ def main() -> int:
     _setup_i18n()
     dropdown = "--dropdown" in sys.argv
     argv = [a for a in sys.argv if a != "--dropdown"]
+    if "-e" in argv and ("--" not in argv or argv.index("-e") < argv.index("--")):
+        i = argv.index("-e")
+        argv = argv[:i] + ["--"] + argv[i + 1:]
     return Application(dropdown).run(argv)

@@ -1,0 +1,3 @@
+# bash в терминале HypeDE: обычный ~/.bashrc, затем исправление опечаток.
+[[ -r ~/.bashrc ]] && . ~/.bashrc
+[[ -r @DATADIR@/hypede/typofix/hypede-did-you-mean.bash ]] && . @DATADIR@/hypede/typofix/hypede-did-you-mean.bash

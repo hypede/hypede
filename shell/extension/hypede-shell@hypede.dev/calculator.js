@@ -1,8 +1,4 @@
-// Калькулятор для строки поиска лаунчера.
-//
-// Разбор выражения — рекурсивным спуском, без eval: в строку поиска можно
-// вставить что угодно, и выполняться это не должно. Понимает + − × ÷ ^ %,
-// скобки, унарный минус и десятичную запятую.
+// Калькулятор для строки поиска лаунчера
 
 const OPERATOR_ALIASES = {
     '×': '*', 'x': '*', '·': '*',
@@ -12,8 +8,6 @@ const OPERATOR_ALIASES = {
 
 export function looksLikeMath(text) {
     const s = text.trim();
-    // Нужна хотя бы одна цифра и хотя бы один оператор между операндами,
-    // иначе номер версии или год превращались бы в «результат».
     return /\d/.test(s) &&
         /^[\d\s.,+\-−–*/×÷·x:^%()]+$/.test(s) &&
         /\d\s*[+\-−–*/×÷·x:^%]\s*[\d(]|\)\s*[+\-−–*/×÷·x:^%]|^\s*\(/.test(s);
@@ -79,7 +73,6 @@ class Parser {
         return value;
     }
 
-    // expression := term (('+' | '-') term)*
     _expression() {
         let value = this._term();
         for (;;) {
@@ -92,7 +85,6 @@ class Parser {
         }
     }
 
-    // term := power (('*' | '/') power)*
     _term() {
         let value = this._power();
         for (;;) {
@@ -109,7 +101,6 @@ class Parser {
         }
     }
 
-    // power := unary ('^' power)?   — правоассоциативно
     _power() {
         const base = this._unary();
         if (this._take('^'))
@@ -117,7 +108,6 @@ class Parser {
         return base;
     }
 
-    // unary := ('-' | '+') unary | postfix
     _unary() {
         if (this._take('-'))
             return -this._unary();
@@ -126,7 +116,6 @@ class Parser {
         return this._postfix();
     }
 
-    // postfix := primary '%'*
     _postfix() {
         let value = this._primary();
         while (this._take('%'))
@@ -158,7 +147,6 @@ export function evaluate(text) {
         const value = new Parser(tokens).parse();
         if (!Number.isFinite(value))
             return null;
-        // 12 значащих цифр убирают хвосты вида 0.30000000000000004.
         return Number(value.toPrecision(12));
     } catch {
         return null;

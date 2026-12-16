@@ -30,9 +30,9 @@ QString pathOf(const QVariant &value)
     return value.value<QDBusObjectPath>().path();
 }
 
-} // namespace
+}
 
-// --- агент -------------------------------------------------------------
+// Агент
 
 BluetoothAgent::BluetoothAgent(Bluetooth *owner)
     : QObject(owner)
@@ -42,7 +42,6 @@ BluetoothAgent::BluetoothAgent(Bluetooth *owner)
 
 void BluetoothAgent::ask(const QString &kind, const QDBusObjectPath &device, const QString &code)
 {
-    // Новый вопрос отменяет старый, если на тот ещё не ответили.
     if (m_pending.type() == QDBusMessage::MethodCallMessage)
         QDBusConnection::systemBus().send(m_pending.createErrorReply(QStringLiteral("org.bluez.Error.Canceled"),
                                                                      QStringLiteral("Canceled")));
@@ -114,7 +113,6 @@ void BluetoothAgent::RequestAuthorization(const QDBusObjectPath &device)
 
 void BluetoothAgent::AuthorizeService(const QDBusObjectPath &device, const QString &)
 {
-    // Сопряжённому и доверенному устройству службы разрешаются без вопросов.
     for (const QVariant &value : m_owner->devices()) {
         const QVariantMap item = value.toMap();
         if (item.value(QStringLiteral("path")).toString() == device.path() && item.value(QStringLiteral("paired")).toBool()
@@ -130,7 +128,7 @@ void BluetoothAgent::Cancel()
     m_owner->setRequest({});
 }
 
-// --- Bluetooth -----------------------------------------------------------
+// Bluetooth
 
 Bluetooth::Bluetooth(QObject *parent)
     : QObject(parent)
@@ -230,7 +228,6 @@ void Bluetooth::refresh()
         if (pathOf(p.value(QStringLiteral("Adapter"))) != m_adapter)
             continue;
         const bool paired = p.value(QStringLiteral("Paired")).toBool() || p.value(QStringLiteral("Bonded")).toBool();
-        // Безымянные чужие устройства (маячки, часы соседей) не показываем.
         if (!paired && !p.contains(QStringLiteral("Name")))
             continue;
         list << QVariantMap{
@@ -292,7 +289,6 @@ void Bluetooth::call(const QString &path, const QString &interface, const QStrin
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, done, method](QDBusPendingCallWatcher *w) {
         if (w->isError()) {
             const QString name = w->error().name();
-            // Отменённое сопряжение и повторная регистрация агента — не ошибки.
             if (name != QLatin1String("org.bluez.Error.AuthenticationCanceled")
                 && name != QLatin1String("org.bluez.Error.AlreadyExists") && method != QLatin1String("StopDiscovery"))
                 Q_EMIT failed(w->error().message());
@@ -313,8 +309,6 @@ void Bluetooth::setBluezProperty(const QString &path, const QString &interface, 
 void Bluetooth::setPowered(const QString &adapter, bool powered)
 {
     if (powered) {
-        // Bluetooth, выключенный «режимом полёта» GNOME, включается там же,
-        // иначе BlueZ не включит адаптер (rfkill).
         QDBusMessage set = QDBusMessage::createMethodCall(
             QStringLiteral("org.gnome.SettingsDaemon.Rfkill"), QStringLiteral("/org/gnome/SettingsDaemon/Rfkill"),
             kProperties, QStringLiteral("Set"));
@@ -357,7 +351,6 @@ void Bluetooth::updateDiscovery()
 
 void Bluetooth::pair(const QString &device)
 {
-    // После сопряжения устройство становится доверенным и подключается.
     call(device, kDevice, QStringLiteral("Pair"), {}, [this, device] {
         if (m_request.value(QStringLiteral("kind")) == QLatin1String("display"))
             setRequest({});

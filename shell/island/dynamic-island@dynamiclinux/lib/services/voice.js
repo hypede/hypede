@@ -1,5 +1,4 @@
-// Голос в текст: запись микрофона (PipeWire/PulseAudio/ALSA) + распознавание
-// локально (whisper.cpp, vosk, любой CLI) или через OpenAI-совместимый API.
+// Голос в текст
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -23,7 +22,6 @@ export class VoiceService extends Emitter {
     constructor(settings) {
         super();
         this._settings = settings;
-        /** 'idle' | 'recording' | 'transcribing' */
         this.state = 'idle';
         this.lastText = '';
         this.error = null;
@@ -76,7 +74,7 @@ export class VoiceService extends Emitter {
         this.state = 'transcribing';
         this.emit('changed');
         try {
-            proc.send_signal(2); // SIGINT — корректно закрывает wav
+            proc.send_signal(2);
             await proc.wait_async(null);
         } catch {}
         try {
@@ -119,7 +117,6 @@ export class VoiceService extends Emitter {
         const res = await runShell(cmd);
         if (!res.ok)
             throw new Error(`Команда распознавания завершилась с ошибкой:\n${(res.stderr || res.stdout).trim().slice(-400)}`);
-        // whisper-cli печатает таймкоды, если не указан -nt: убираем их
         return res.stdout
             .split('\n')
             .map(l => l.replace(/^\[[\d:.]+\s*-->\s*[\d:.]+\]\s*/, '').trim())

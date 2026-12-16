@@ -1,10 +1,4 @@
-"""Поиск по папке и всем вложенным — в фоновом потоке.
-
-Для локальных папок обходим дерево через os.scandir (быстро и без лишних
-вызовов GIO), найденное пачками отправляем в Gio.ListStore в главном
-потоке. Для удалённых адресов (sftp://, smb://…) ищем через Gio, но только
-на один уровень вглубь, чтобы не нагружать сеть.
-"""
+"""Поиск по папке и всем вложенным."""
 
 from __future__ import annotations
 
@@ -103,7 +97,7 @@ class Search(GObject.Object):
         pending = deque([root])
         home = GLib.get_home_dir()
         while pending and self._alive(generation):
-            directory = pending.popleft()  # обход в ширину: ближние результаты раньше
+            directory = pending.popleft()
             try:
                 entries = list(os.scandir(directory))
             except OSError:

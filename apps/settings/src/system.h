@@ -1,7 +1,4 @@
-// Системные сведения и переключатели, которым не нужен целый модуль KDE:
-// профили питания, Wi-Fi, синхронизация времени, версии компонентов,
-// список обоев. Всё — через стандартные службы D-Bus freedesktop, поэтому
-// работает в любом сеансе.
+// Системные сведения и переключатели, которым не нужен целый модуль KDE
 
 #pragma once
 
@@ -44,8 +41,7 @@ public:
     static System *create(QQmlEngine *, QJSEngine *);
     static System *instance();
 
-    // Символьный значок из темы HypeDE (Material Symbols) — файл, если он
-    // есть, иначе имя для обычной темы значков.
+    // Символьный значок из темы HypeDE
     Q_INVOKABLE QString iconSource(const QString &name) const;
 
     QString appVersion() const;
@@ -73,20 +69,23 @@ public:
 
     Q_INVOKABLE bool hasProgram(const QString &name) const;
     Q_INVOKABLE bool run(const QStringList &argv) const;
-    // Запустить и дождаться: {ok, out, err}. Для коротких команд (hypede-theme).
+    // Запустить и дождаться
     Q_INVOKABLE QVariantMap runSync(const QStringList &argv) const;
-    // Без ожидания: результат придёт сигналом processFinished с тем же tag.
     Q_INVOKABLE void runAsync(const QStringList &argv, const QString &tag);
     Q_INVOKABLE bool openUrl(const QString &url) const;
     Q_INVOKABLE QStringList wallpapers() const;
-    // Файл из данных HypeDE (/usr/share/hypede/…) как адрес file://, если есть.
+    // Свои обои
+    Q_INVOKABLE QString addWallpaper(const QUrl &file) const;
+    Q_INVOKABLE bool isUserWallpaper(const QString &path) const;
+    Q_INVOKABLE bool removeWallpaper(const QString &path) const;
+    // Файл из данных HypeDE
     Q_INVOKABLE QString dataUrl(const QString &relative) const;
     Q_INVOKABLE bool clearRecentFiles() const;
     Q_INVOKABLE QStringList locales() const;
     Q_INVOKABLE QString localeName(const QString &code) const;
     Q_INVOKABLE QString formatSample(const QString &code) const;
 
-    // Оформление: что установлено в системе.
+    // Оформление
     Q_INVOKABLE QStringList fontFamilies() const;
     Q_INVOKABLE QStringList iconThemes() const;
     Q_INVOKABLE QStringList cursorThemes() const;
@@ -99,20 +98,20 @@ public:
     Q_INVOKABLE void admin(const QStringList &args);
     Q_INVOKABLE QStringList gtkThemes() const;
 
-    // Хранилище: [{name, path, total, free}]
+    // Хранилище
     Q_INVOKABLE QVariantList storage() const;
     Q_INVOKABLE QString formatSize(qint64 bytes) const;
     Q_INVOKABLE bool emptyTrash() const;
 
-    // Приложения и автозапуск: [{id, name, icon, comment, system}]
+    // Приложения и автозапуск
     Q_INVOKABLE QVariantList installedApps() const;
     Q_INVOKABLE QVariantList autostartEntries() const;
 
-    // Язык интерфейса (AccountsService) — применяется при следующем входе.
+    // Язык интерфейса — применяется при следующем входе
     QString language() const { return m_language; }
     void setLanguage(const QString &language);
 
-    // Конфигурация HypeDE: своя база dconf (~/.config/dconf/hypede).
+    // Конфигурация HypeDE
     bool inHypeDE() const;
     Q_INVOKABLE bool importFromGnome() const;
     Q_INVOKABLE bool exportConfig(const QUrl &file) const;

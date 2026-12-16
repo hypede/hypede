@@ -1,9 +1,4 @@
-// Тени с пустой серединой: под самим окном или виджетом их нет, поэтому
-// они не просвечивают сквозь вырезанные углы и полупрозрачный фон.
-//
-// Тень рисуется слоями один раз в маленькую картинку (углы и по пикселю
-// края), а на предмет растягивается как border-image: при перемещении и
-// изменении размера ничего не перерисовывается.
+// Тени с пустой серединой
 
 import Cairo from 'cairo';
 import GLib from 'gi://GLib';
@@ -11,9 +6,8 @@ import GLib from 'gi://GLib';
 export const SHADOW_MARGIN = 28;
 const files = new Map();
 
-// blur — ширина размытия, dy — сдвиг вниз, strength — непрозрачность.
-export function shadowFile(radius, blur, dy, strength) {
-    const key = `${radius}-${blur}-${dy}-${strength}`;
+export function shadowFile(radius, layers) {
+    const key = `${radius}-${layers.flat().join('-')}`;
     if (files.has(key))
         return files.get(key);
     const dir = GLib.build_filenamev([GLib.get_user_cache_dir(), 'hypede', 'shadows']);
@@ -34,15 +28,16 @@ export function shadowFile(radius, blur, dy, strength) {
             cr.closePath();
         };
         const inner = size - 2 * m;
-        cr.setFillRule(Cairo.FillRule.EVEN_ODD); // закрашивается только кольцо снаружи
-        for (let i = blur; i > 0; i--) {
-            // Каждый слой шире предыдущего; прозрачность убывает по гауссу.
-            const t = i / blur;
-            const alpha = strength * Math.exp(-4 * t * t) / blur * 3;
-            cr.setSourceRGBA(0, 0, 0, alpha);
-            roundRect(m - i, m - i + dy * (1 - t), inner + 2 * i, inner + 2 * i, r + i);
-            roundRect(m, m, inner, inner, r);
-            cr.fill();
+        cr.setFillRule(Cairo.FillRule.EVEN_ODD);
+        for (const [blur, dy, strength] of layers) {
+            for (let i = blur; i > 0; i--) {
+                const t = i / blur;
+                const alpha = strength * Math.exp(-4 * t * t) / blur * 3;
+                cr.setSourceRGBA(0, 0, 0, alpha);
+                roundRect(m - i, m - i + dy * (1 - t), inner + 2 * i, inner + 2 * i, r + i);
+                roundRect(m, m, inner, inner, r);
+                cr.fill();
+            }
         }
         cr.$dispose();
         surface.writeToPNG(path);
@@ -53,9 +48,9 @@ export function shadowFile(radius, blur, dy, strength) {
     return uri;
 }
 
-// Строка стиля для St.Widget, который лежит под предметом и шире его на
-// SHADOW_MARGIN с каждой стороны.
+// Строка стиля для St.Widget
 export function shadowStyle(radius, blur, dy, strength) {
+    const layers = Array.isArray(blur) ? blur : [[blur, dy, strength]];
     const slice = SHADOW_MARGIN + radius + 1;
-    return `border-image: url("${shadowFile(radius, blur, dy, strength)}") ${slice} ${slice} ${slice} ${slice};`;
+    return `border-image: url("${shadowFile(radius, layers)}") ${slice} ${slice} ${slice} ${slice};`;
 }

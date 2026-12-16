@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 
-// Результаты поиска по всем разделам.
+// Результаты поиска по всем разделам
 Flickable {
     id: view
     property string query

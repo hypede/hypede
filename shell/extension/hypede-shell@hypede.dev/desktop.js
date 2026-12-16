@@ -1,11 +1,4 @@
-// Рабочий стол: значки и живые обои из видео или GIF.
-//
-// Их рисует отдельная программа hypede-desktop (GTK 4): так файлы можно
-// перетаскивать между рабочим столом и любыми приложениями. Оболочка
-// запускает её как своего клиента Wayland, узнаёт её окна, закрепляет их на
-// всех рабочих местах, прячет из списков окон и переносит в отдельный слой
-// под всеми окнами (над обоями). Видео ставится на паузу, когда рабочий
-// стол закрыт развёрнутыми окнами.
+// Рабочий стол
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -26,14 +19,9 @@ export class Desktop {
         this._windows = new Set();
         this._restarts = [];
 
-        // Свой слой: Mutter держит группы обоев (Meta.BackgroundGroup) под
-        // окнами, поэтому всё, что в этом слое, всегда ниже любого окна.
         this._layer = new Meta.BackgroundGroup({name: 'hypede-desktop-layer'});
         global.window_group.add_child(this._layer);
         global.window_group.set_child_above_sibling(this._layer, Main.layoutManager._backgroundGroup);
-        // Меню и диалоги рабочего стола: иначе Mutter поставил бы их сразу
-        // над «родителем», то есть под всеми окнами. Обычный контейнер в
-        // window_group Mutter оставляет над окнами.
         this._popups = new Clutter.Actor({name: 'hypede-desktop-popups'});
         global.window_group.add_child(this._popups);
 
@@ -81,7 +69,6 @@ export class Desktop {
                 return;
             this._client = null;
             this._windows.clear();
-            // Упал — перезапустить, но не чаще 5 раз в минуту.
             const now = GLib.get_monotonic_time();
             this._restarts = this._restarts.filter(t => now - t < 60e6);
             if (this._restarts.length < 5 && this._wanted) {
@@ -109,7 +96,6 @@ export class Desktop {
             if (this._windows.has(win) || !win.get_compositor_private())
                 return;
             if (!/^hypede-desktop-\d+$/.test(win.get_title() ?? '')) {
-                // Всплывающее меню, поле переименования или диалог.
                 const popup = win.get_compositor_private();
                 popup.get_parent()?.remove_child(popup);
                 this._popups.add_child(popup);
@@ -137,7 +123,6 @@ export class Desktop {
         const m = /^hypede-desktop-(\d+)$/.exec(win.get_title() ?? '');
         if (!m)
             return;
-        // Окно 0 (со значками) — на основной монитор, остальные — по порядку.
         const layout = Main.layoutManager;
         const order = [layout.primaryIndex,
             ...layout.monitors.map((_mon, i) => i).filter(i => i !== layout.primaryIndex)];

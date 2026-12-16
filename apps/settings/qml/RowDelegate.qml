@@ -1,7 +1,7 @@
 import QtQuick
 import HypeSettings
 
-// Одна строка карточки. Вид выбирается по row.type (см. Catalog.qml).
+// Одна строка карточки
 Loader {
     id: loader
     property var row
@@ -14,7 +14,9 @@ Loader {
     readonly property var settings: row.schema ? GSettingsHub.schema(row.schema) : null
     readonly property var watched: row.visibleWhen ? GSettingsHub.schema(row.visibleWhen.schema) : null
     readonly property bool conditionMet: !row.visibleWhen
-        || (watched.revision >= 0 && watched.value(row.visibleWhen.key) === row.visibleWhen.value)
+        || (watched.revision >= 0 && ("notValue" in row.visibleWhen
+            ? watched.value(row.visibleWhen.key) !== row.visibleWhen.notValue
+            : watched.value(row.visibleWhen.key) === row.visibleWhen.value))
 
     sourceComponent: {
         switch (row.type) {
@@ -59,6 +61,7 @@ Loader {
         case "color": return colorRow
         case "text": return textRow
         case "picture": return pictureRow
+        case "avatar": return avatarBlock
         }
         return null
     }
@@ -113,7 +116,7 @@ Loader {
                 from: loader.row.from
                 to: loader.row.to
                 stepSize: loader.row.step || 0
-                // Для цветовой температуры «теплее» — вправо.
+                // Для цветовой температуры «теплее»
                 value: loader.row.invertSlider ? loader.row.to + loader.row.from - Number(loader.current())
                                                : Number(loader.current())
                 onMoved: v => {
@@ -289,7 +292,7 @@ Loader {
     }
 
 
-    // Есть ли элемент в списке строк (as). invert — включено, когда элемента нет.
+    // Есть ли элемент в списке строк
     Component {
         id: strvToggleRow
         SettingRow {
@@ -319,7 +322,7 @@ Loader {
         }
     }
 
-    // Шрифт в GSettings хранится строкой «Семейство Размер».
+    // Шрифт в GSettings хранится строкой «Семейство Размер»
     Component {
         id: fontRow
         SettingRow {
@@ -351,7 +354,7 @@ Loader {
         }
     }
 
-    // Тема из установленных в системе (значки, курсоры, GTK 3).
+    // Тема из установленных в системе
     Component {
         id: themeListRow
         SettingRow {
@@ -372,7 +375,7 @@ Loader {
         }
     }
 
-    // Поясняющий текст внутри карточки.
+    // Поясняющий текст внутри карточки
     Component {
         id: noteRow
         Item {
@@ -391,7 +394,7 @@ Loader {
         }
     }
 
-    // Язык интерфейса (AccountsService).
+    // Язык интерфейса
     Component {
         id: languageRow
         SettingRow {
@@ -419,6 +422,7 @@ Loader {
     Component { id: assistantBlock; AssistantBlock {} }
 
     Component { id: wallpaperBlock; WallpaperGrid {} }
+    Component { id: avatarBlock; AvatarBlock {} }
     Component { id: themesBlock; ThemesBlock {} }
     Component { id: liveWallpaperBlock; LiveWallpaperBlock {} }
     Component { id: bootBlock; BootBlock {} }

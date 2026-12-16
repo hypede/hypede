@@ -1,15 +1,9 @@
-// Фичи из других рабочих столов:
-//
-// * выпадающий терминал по F12 — как Yakuake (KDE), Guake и «scratchpad»
-//   в Hyprland: съезжает сверху, тем же сочетанием прячется;
-// * «встряхни мышь — найди курсор» — как в KDE Plasma 6: если быстро
-//   поводить мышью туда-сюда, курсор на миг становится большим;
-// * уведомление об обновлениях — как у Chrome OS: система сама проверяет
-//   обновления (checkupdates из pacman-contrib) и предлагает их поставить.
+// Фичи из других рабочих столов
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 
@@ -17,16 +11,23 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import {gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {ShakeDetector} from './shake.js';
+
 const DROPDOWN_CLASS = 'dev.hypede.Terminal.Dropdown';
 const DROPDOWN_HEIGHT = 0.45;
 const SLIDE_MS = 220;
 
-// Встряхивание: столько смен направления за SHAKE_WINDOW мс, каждый рывок
-// не короче SHAKE_DISTANCE пикселей.
-const SHAKE_TURNS = 4;
-const SHAKE_WINDOW = 900;
-const SHAKE_DISTANCE = 60;
+// Встряхивание
 const SHAKE_SIZE = 96;
+const SHAKE_HOLD = 900;
+// События мыши чаще, чем раз в столько мс, не разбираются
+const SHAKE_MIN_STEP = 6;
+// Запасной вариант без сигнала position-invalidated
+const SHAKE_POLL = 16;
+const SHAKE_IDLE = 500;
+const BUTTONS = Clutter.ModifierType.BUTTON1_MASK | Clutter.ModifierType.BUTTON2_MASK |
+    Clutter.ModifierType.BUTTON3_MASK | Clutter.ModifierType.BUTTON4_MASK |
+    Clutter.ModifierType.BUTTON5_MASK;
 
 const UPDATE_FIRST_CHECK = 10 * 60;
 const UPDATE_INTERVAL = 6 * 60 * 60;
@@ -40,6 +41,7 @@ export class HypeFeatures {
             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, () => this._toggleDropdown());
         global.display.connectObject('window-created', (_d, win) => this._maybeDropdown(win), this);
 
+        this._recoverCursor();
         settings.connectObject('changed::shake-to-find', () => this._syncShake(), this);
         this._syncShake();
 
@@ -47,7 +49,7 @@ export class HypeFeatures {
         this._syncUpdates();
     }
 
-    // --- выпадающий терминал ------------------------------------------------
+    // Выпадающий терминал
 
     _dropdown() {
         return global.get_window_actors().map(a => a.meta_window)
@@ -74,7 +76,6 @@ export class HypeFeatures {
 
     _maybeDropdown(win) {
         if (win.get_wm_class() !== DROPDOWN_CLASS) {
-            // wm_class приходит не сразу — ждём его у нового окна.
             if (this._launching)
                 win.connectObject('notify::wm-class', () => this._maybeDropdown(win), this);
             return;
@@ -82,8 +83,6 @@ export class HypeFeatures {
         this._launching = false;
         win.disconnectObject(this);
         const actor = win.get_compositor_private();
-        // Не внутри first-frame: менять окно посреди отрисовки кадра Mutter
-        // не разрешает (assert в compositor.c) — только после него.
         actor?.connectObject('first-frame', () => {
             GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
                 this._showDropdown(win);
@@ -135,55 +134,120 @@ export class HypeFeatures {
         });
     }
 
-    // --- встряхни, чтобы найти курсор --------------------------------------
+    // Встряхни
 
     _syncShake() {
         const on = this._settings.get_boolean('shake-to-find');
-        if (on && !this._shakeId) {
-            this._turns = [];
-            this._last = null;
-            this._shakeId = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 30, () => {
-                this._sampleShake();
-                return GLib.SOURCE_CONTINUE;
-            });
-        } else if (!on && this._shakeId) {
-            GLib.source_remove(this._shakeId);
-            this._shakeId = 0;
+        if (on && !this._shakeOn) {
+            this._shakeOn = true;
+            this._detector = new ShakeDetector();
+            this._tracker = global.backend.get_cursor_tracker();
+            if (GObject.signal_lookup('position-invalidated', this._tracker.constructor.$gtype)) {
+                this._tracker.connectObject('position-invalidated', () => this._onPointerMoved(), this);
+            } else {
+                const monitor = global.backend.get_core_idle_monitor();
+                this._idleWatch = monitor.add_idle_watch(SHAKE_IDLE, () => this._stopPolling());
+                this._startPolling();
+            }
+        } else if (!on && this._shakeOn) {
+            this._shakeOn = false;
+            this._tracker?.disconnectObject(this);
+            if (this._idleWatch)
+                global.backend.get_core_idle_monitor().remove_watch(this._idleWatch);
+            this._idleWatch = 0;
+            this._stopPolling();
             this._restoreCursor();
         }
     }
 
-    _sampleShake() {
-        const [x] = global.get_pointer();
-        const now = GLib.get_monotonic_time() / 1000;
-        const last = this._last;
-        this._last = {x, dir: last?.dir ?? 0, travel: last?.travel ?? 0};
-        const dx = last ? x - last.x : 0;
-        if (dx === 0)
+    _startPolling() {
+        if (this._pollId)
             return;
-        const dir = Math.sign(dx);
-        if (dir !== this._last.dir) {
-            // Поворот засчитывается, если до него был заметный рывок.
-            if (this._last.travel >= SHAKE_DISTANCE)
-                this._turns.push(now);
-            this._last.dir = dir;
-            this._last.travel = 0;
+        this._pollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, SHAKE_POLL, () => {
+            this._onPointerMoved();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    _stopPolling() {
+        if (this._pollId)
+            GLib.source_remove(this._pollId);
+        this._pollId = 0;
+        const monitor = global.backend.get_core_idle_monitor();
+        if (this._idleWatch && !this._activeWatch) {
+            this._activeWatch = monitor.add_user_active_watch(() => {
+                this._activeWatch = 0;
+                this._startPolling();
+            });
+        } else if (!this._idleWatch && this._activeWatch) {
+            monitor.remove_watch(this._activeWatch);
+            this._activeWatch = 0;
         }
-        this._last.travel += Math.abs(dx);
-        this._turns = this._turns.filter(t => now - t < SHAKE_WINDOW);
-        if (this._turns.length >= SHAKE_TURNS)
+    }
+
+    _onPointerMoved() {
+        const now = GLib.get_monotonic_time() / 1000;
+        if (now - (this._lastSample ?? 0) < SHAKE_MIN_STEP)
+            return;
+        this._lastSample = now;
+
+        const [x, y, mods] = global.get_pointer();
+        if (!this._mayShake(mods)) {
+            this._detector.reset();
+            return;
+        }
+        const index = global.display.get_current_monitor();
+        const geometry = global.display.get_monitor_geometry(index);
+        const scale = global.display.get_monitor_scale(index);
+        const diagonal = Math.hypot(geometry.width, geometry.height);
+        if (this._detector.feed(x, y, now, scale, diagonal))
             this._growCursor();
+        else if (this._savedSize !== undefined && this._detector.speed > 600 * scale)
+            this._holdCursor();
+    }
+
+    _mayShake(mods) {
+        if (mods & BUTTONS)
+            return false;
+        if (!this._tracker.get_pointer_visible() || !this._tracker.get_sprite())
+            return false;
+        if (global.display.is_grabbed?.() || Main.overview.animationInProgress)
+            return false;
+        const focus = global.display.focus_window;
+        if (!focus)
+            return true;
+        if (focus.is_fullscreen())
+            return false;
+        return !this._isGame(focus);
+    }
+
+    _isGame(win) {
+        if (win._hypedeIsGame !== undefined)
+            return win._hypedeIsGame;
+        const wmClass = win.get_wm_class() ?? '';
+        let game = wmClass.startsWith('steam_app_') || wmClass.startsWith('steam_proton');
+        if (!game) {
+            const info = Shell.WindowTracker.get_default().get_window_app(win)?.get_app_info();
+            const categories = info?.get_categories?.() ?? '';
+            game = categories.split(';').includes('Game');
+        }
+        win._hypedeIsGame = game;
+        return game;
     }
 
     _growCursor() {
-        this._turns = [];
         if (this._savedSize === undefined) {
             this._savedSize = this._interface.get_int('cursor-size');
-            this._interface.set_int('cursor-size', Math.max(SHAKE_SIZE, this._savedSize * 2));
+            this._settings.set_int('shake-saved-cursor-size', this._savedSize);
+            this._interface.set_int('cursor-size', Math.min(256, Math.max(SHAKE_SIZE, this._savedSize * 2)));
         }
+        this._holdCursor();
+    }
+
+    _holdCursor() {
         if (this._restoreId)
             GLib.source_remove(this._restoreId);
-        this._restoreId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1200, () => {
+        this._restoreId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SHAKE_HOLD, () => {
             this._restoreId = 0;
             this._restoreCursor();
             return GLib.SOURCE_REMOVE;
@@ -199,9 +263,20 @@ export class HypeFeatures {
             this._interface.set_int('cursor-size', this._savedSize);
             this._savedSize = undefined;
         }
+        if (this._settings.get_int('shake-saved-cursor-size'))
+            this._settings.set_int('shake-saved-cursor-size', 0);
     }
 
-    // --- обновления --------------------------------------------------------
+    // Курсор остался большим после падения оболочки
+    _recoverCursor() {
+        const saved = this._settings.get_int('shake-saved-cursor-size');
+        if (saved > 0) {
+            this._interface.set_int('cursor-size', saved);
+            this._settings.set_int('shake-saved-cursor-size', 0);
+        }
+    }
+
+    // Обновления
 
     _syncUpdates() {
         const on = this._settings.get_boolean('update-check') && GLib.find_program_in_path('checkupdates');
@@ -235,7 +310,6 @@ export class HypeFeatures {
                 return;
             }
             const packages = (out ?? '').split('\n').filter(line => line.trim());
-            // Тот же набор обновлений второй раз не показываем.
             const key = packages.join('|');
             if (!packages.length || key === this._notified)
                 return;
@@ -272,9 +346,11 @@ export class HypeFeatures {
         this._settings.disconnectObject(this);
         for (const actor of global.get_window_actors())
             actor.meta_window?.disconnectObject(this);
-        if (this._shakeId)
-            GLib.source_remove(this._shakeId);
-        this._shakeId = 0;
+        this._tracker?.disconnectObject(this);
+        if (this._idleWatch)
+            global.backend.get_core_idle_monitor().remove_watch(this._idleWatch);
+        this._idleWatch = 0;
+        this._stopPolling();
         this._restoreCursor();
         if (this._updateId)
             GLib.source_remove(this._updateId);

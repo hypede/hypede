@@ -1,10 +1,4 @@
-"""Эскизы файлов.
-
-Порядок, как в Nautilus: готовый эскиз из ~/.cache/thumbnails (его путь
-GIO отдаёт в атрибуте thumbnail::path), затем генерация через системные
-thumbnailer'ы (GnomeDesktop, если есть), и в крайнем случае — картинка,
-уменьшенная прямо из файла. Всё тяжёлое — в пуле потоков.
-"""
+"""Эскизы файлов."""
 
 from __future__ import annotations
 
@@ -20,8 +14,8 @@ try:
 except (ValueError, ImportError):
     GnomeDesktop = None
 
-MAX_DIRECT_SIZE = 40 * 1024 * 1024  # крупнее — не декодировать ради эскиза
-MAX_CACHE = 500  # текстур в памяти: старые вытесняются (LRU), иначе кэш рос бы весь сеанс
+MAX_DIRECT_SIZE = 40 * 1024 * 1024
+MAX_CACHE = 500
 
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="hypede-thumbs")
 _cache: OrderedDict[tuple[str, int, int], Gdk.Texture | None] = OrderedDict()
@@ -91,8 +85,7 @@ def _fit(pixbuf: GdkPixbuf.Pixbuf, size: int) -> tuple[int, int]:
 
 
 def request(file: Gio.File, info: Gio.FileInfo, size: int, callback) -> Gdk.Texture | None:
-    """Возвращает эскиз сразу, если он в кэше; иначе вызовет callback(texture)
-    в главном потоке, когда эскиз будет готов (texture может быть None)."""
+    """Возвращает эскиз сразу."""
     mtime = info.get_modification_date_time()
     key = (file.get_uri(), mtime.to_unix() if mtime else 0, size)
     if key in _cache:

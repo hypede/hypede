@@ -1,4 +1,4 @@
-// Общие вспомогательные функции: процессы, HTTP, файлы, таймеры.
+// Общие вспомогательные функции
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -24,26 +24,21 @@ const decoder = new TextDecoder();
 
 export const APP_ID = 'dynamic-island';
 
-/** ~/.local/share/dynamic-island */
+// ~/.local/share/dynamic-island
 export function dataDir() {
     const dir = GLib.build_filenamev([GLib.get_user_data_dir(), APP_ID]);
     GLib.mkdir_with_parents(dir, 0o700);
     return dir;
 }
 
-/** ~/.cache/dynamic-island[/sub] */
+// ~/.cache/dynamic-island[/sub]
 export function cacheDir(sub = '') {
     const dir = GLib.build_filenamev([GLib.get_user_cache_dir(), APP_ID, sub]);
     GLib.mkdir_with_parents(dir, 0o700);
     return dir;
 }
 
-/**
- * Синхронно читает небольшой текстовый файл (подходит для /proc и /sys).
- *
- * @param {string} path
- * @returns {string|null}
- */
+// Синхронно читает небольшой текстовый файл
 export function readFileSync(path) {
     try {
         const [ok, bytes] = GLib.file_get_contents(path);
@@ -53,10 +48,7 @@ export function readFileSync(path) {
     }
 }
 
-/**
- * @param {string} path
- * @returns {Promise<string|null>}
- */
+// @param {string} path @returns {Promise<string|null>}
 export async function readFile(path) {
     try {
         const [bytes] = await Gio.File.new_for_path(path).load_contents_async(null);
@@ -66,12 +58,7 @@ export async function readFile(path) {
     }
 }
 
-/**
- * Атомарно записывает файл.
- *
- * @param {string} path
- * @param {string|Uint8Array} contents
- */
+// Атомарно записывает файл
 export async function writeFile(path, contents) {
     const file = Gio.File.new_for_path(path);
     const parent = file.get_parent();
@@ -82,11 +69,7 @@ export async function writeFile(path, contents) {
         Gio.FileCreateFlags.REPLACE_DESTINATION, null);
 }
 
-/**
- * @param {string} path
- * @param {*} fallback
- * @returns {Promise<*>}
- */
+// @param {string} path @param {*} fallback @returns {Promise<*>}
 export async function readJson(path, fallback) {
     const text = await readFile(path);
     if (!text)
@@ -98,20 +81,17 @@ export async function readJson(path, fallback) {
     }
 }
 
-/**
- * @param {string} path
- * @param {*} value
- */
+// @param {string} path @param {*} value
 export function writeJson(path, value) {
     return writeFile(path, JSON.stringify(value, null, 1));
 }
 
-/** Проверяет наличие программы в PATH. */
+// Проверяет наличие программы в PATH
 export function hasProgram(name) {
     return GLib.find_program_in_path(name) !== null;
 }
 
-/** Раскрывает ~ в начале пути. */
+// Раскрывает ~ в начале пути
 export function expandHome(path) {
     if (!path)
         return path;
@@ -122,25 +102,13 @@ export function expandHome(path) {
     return path;
 }
 
-/**
- * Подставляет значения в шаблон команды: {file} → 'путь' (в кавычках).
- *
- * @param {string} template
- * @param {object} vars
- * @returns {string}
- */
+// Подставляет значения в шаблон команды
 export function fillTemplate(template, vars) {
     return template.replace(/\{(\w+)\}/g, (m, k) =>
         (k in vars ? GLib.shell_quote(String(vars[k])) : m));
 }
 
-/**
- * Запускает процесс и ждёт результат.
- *
- * @param {string[]} argv
- * @param {{input?: string, cancellable?: Gio.Cancellable, cwd?: string}} [opts]
- * @returns {Promise<{ok: boolean, status: number, stdout: string, stderr: string}>}
- */
+// Запускает процесс и ждёт результат
 export async function run(argv, opts = {}) {
     let flags = Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE;
     if (opts.input !== undefined)
@@ -166,28 +134,19 @@ export async function run(argv, opts = {}) {
     }
 }
 
-/**
- * Выполняет строку через bash.
- *
- * @param {string} command
- * @param {object} [opts]
- */
+// Выполняет строку через bash
 export function runShell(command, opts = {}) {
     return run(['bash', '-c', command], opts);
 }
 
-/**
- * Запускает процесс, не дожидаясь завершения.
- *
- * @param {string[]} argv
- */
+// Запускает процесс, не дожидаясь завершения
 export function spawn(argv) {
     const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.NONE});
     launcher.unsetenv('DESKTOP_STARTUP_ID');
     return launcher.spawnv(argv);
 }
 
-/** Открывает URI в приложении по умолчанию. */
+// Открывает URI в приложении по умолчанию
 export function openUri(uri) {
     try {
         Gio.AppInfo.launch_default_for_uri(uri, global.create_app_launch_context(0, -1));
@@ -197,7 +156,7 @@ export function openUri(uri) {
     }
 }
 
-/** Показывает файл в файловом менеджере (с выделением). */
+// Показывает файл в файловом менеджере
 export function showInFolder(path) {
     const uri = Gio.File.new_for_path(path).get_uri();
     Gio.DBus.session.call(
@@ -216,7 +175,7 @@ export function showInFolder(path) {
         });
 }
 
-// ---------------------------------------------------------------- терминал
+// терминал
 
 const TERMINALS = [
     ['ptyxis', cmd => ['ptyxis', '--new-window', '--', 'bash', '-c', cmd]],
@@ -232,12 +191,7 @@ const TERMINALS = [
     ['xterm', cmd => ['xterm', '-e', 'bash', '-c', cmd]],
 ];
 
-/**
- * Запускает команду в терминале, оставляя оболочку открытой.
- *
- * @param {string} command
- * @param {string} preferred 'auto' или имя терминала
- */
+// Запускает команду в терминале, оставляя оболочку открытой
 export function runInTerminal(command, preferred = 'auto') {
     const cmd = `${command}; echo; read -n1 -r -p "Нажмите любую клавишу…"`;
     let entry = TERMINALS.find(([name]) => name === preferred && hasProgram(name));
@@ -250,11 +204,11 @@ export function runInTerminal(command, preferred = 'auto') {
     return spawn(entry[1](cmd));
 }
 
-// ---------------------------------------------------------------- HTTP
+// HTTP
 
 let _session = null;
 
-/** Общая HTTP-сессия. */
+// Общая HTTP-сессия
 export function httpSession() {
     if (!_session) {
         _session = new Soup.Session({timeout: 60, user_agent: 'DynamicIsland/1.0 (GNOME Shell extension)'});
@@ -262,7 +216,7 @@ export function httpSession() {
     return _session;
 }
 
-/** Закрывает HTTP-сессию (при выключении расширения). */
+// Закрывает HTTP-сессию
 export function disposeHttp() {
     if (_session) {
         _session.abort();
@@ -270,14 +224,7 @@ export function disposeHttp() {
     }
 }
 
-/**
- * Создаёт Soup.Message.
- *
- * @param {string} method
- * @param {string} url
- * @param {{headers?: object, json?: *, body?: Uint8Array, contentType?: string}} opts
- * @returns {Soup.Message}
- */
+// Создаёт Soup.Message
 export function makeMessage(method, url, opts = {}) {
     const msg = Soup.Message.new(method, url);
     if (!msg)
@@ -294,14 +241,7 @@ export function makeMessage(method, url, opts = {}) {
     return msg;
 }
 
-/**
- * HTTP-запрос с чтением ответа целиком.
- *
- * @param {string} method
- * @param {string} url
- * @param {object} [opts]
- * @returns {Promise<{status: number, text: string, bytes: Uint8Array, json: Function}>}
- */
+// HTTP-запрос с чтением ответа целиком
 export async function http(method, url, opts = {}) {
     const msg = opts.message ?? makeMessage(method, url, opts);
     const gbytes = await httpSession().send_and_read_async(msg, GLib.PRIORITY_DEFAULT, opts.cancellable ?? null);
@@ -315,12 +255,7 @@ export async function http(method, url, opts = {}) {
     };
 }
 
-/**
- * GET + JSON с проверкой статуса.
- *
- * @param {string} url
- * @param {object} [opts]
- */
+// GET + JSON с проверкой статуса
 export async function getJson(url, opts = {}) {
     const res = await http('GET', url, opts);
     if (res.status < 200 || res.status >= 300)
@@ -328,12 +263,7 @@ export async function getJson(url, opts = {}) {
     return res.json();
 }
 
-/**
- * Скачивает файл.
- *
- * @param {string} url
- * @param {string} path
- */
+// Скачивает файл
 export async function download(url, path) {
     const res = await http('GET', url);
     if (res.status < 200 || res.status >= 300)
@@ -342,13 +272,7 @@ export async function download(url, path) {
     return path;
 }
 
-/**
- * Читает поток построчно (для SSE).
- *
- * @param {Gio.InputStream} stream
- * @param {(line: string) => boolean|void} onLine  вернуть false, чтобы остановиться
- * @param {Gio.Cancellable} [cancellable]
- */
+// Читает поток построчно
 export async function readLines(stream, onLine, cancellable = null) {
     const data = new Gio.DataInputStream({base_stream: stream, close_base_stream: true});
     try {
@@ -369,11 +293,9 @@ export async function readLines(stream, onLine, cancellable = null) {
 
 export {encoder, decoder};
 
-// ---------------------------------------------------------------- таймеры и сигналы
+// таймеры и сигналы
 
-/**
- * Набор таймеров, которые гарантированно удаляются при destroy().
- */
+// Набор таймеров, которые гарантированно удаляются при destroy
 export class Timers {
     constructor() {
         this._ids = new Set();
@@ -381,7 +303,6 @@ export class Timers {
     }
 
     timeout(ms, fn) {
-        // После destroy() новые таймеры не создаются (например, из onComplete анимаций)
         if (this._destroyed)
             return 0;
         const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
@@ -443,9 +364,7 @@ export class Timers {
     }
 }
 
-/**
- * Мини-эмиттер событий для сервисов.
- */
+// Мини-эмиттер событий для сервисов
 export class Emitter {
     constructor() {
         this._handlers = new Map();
@@ -483,15 +402,13 @@ export class Emitter {
     }
 }
 
-/**
- * Подписки на события нескольких источников, которые снимаются разом.
- */
+// Подписки на события нескольких источников, которые снимаются разом
 export class Subscriptions {
     constructor() {
         this._list = [];
     }
 
-    /** GObject-сигнал. */
+    // GObject-сигнал
     connect(obj, signal, fn) {
         const id = obj.connect(signal, fn);
         this._list.push(() => {
@@ -502,14 +419,14 @@ export class Subscriptions {
         return id;
     }
 
-    /** Событие Emitter. */
+    // Событие Emitter
     on(emitter, name, fn) {
         const id = emitter.on(name, fn);
         this._list.push(() => emitter.off(id));
         return id;
     }
 
-    /** Произвольная функция очистки. */
+    // Произвольная функция очистки
     add(fn) {
         this._list.push(fn);
     }
@@ -524,7 +441,7 @@ export class Subscriptions {
     }
 }
 
-/** Безопасный вызов с логированием ошибок. */
+// Безопасный вызов с логированием ошибок
 export function safe(fn, what = '') {
     try {
         return fn();
@@ -534,15 +451,13 @@ export function safe(fn, what = '') {
     }
 }
 
-/** Генерирует короткий уникальный идентификатор. */
+// Генерирует короткий уникальный идентификатор
 export function uid() {
     return `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 }
 
-// ---------------------------------------------------------------- слои оболочки (chrome)
+// слои оболочки
 
-// GNOME 50 убрал параметр affectsInputRegion (он нужен был только X11) и теперь
-// отвергает его ошибкой «Unrecognized parameter». Узнаём это по первой попытке.
 let _inputRegionParam = true;
 
 function withoutInputRegion(params) {
@@ -555,14 +470,6 @@ function isParamError(e) {
     return /Unrecognized parameter/.test(e?.message ?? '');
 }
 
-/**
- * addChrome / addTopChrome, совместимые с GNOME 45–50.
- *
- * @param {object} layoutManager Main.layoutManager
- * @param {Clutter.Actor} actor
- * @param {object} params
- * @param {boolean} [top] добавить поверх всех окон
- */
 export function addChrome(layoutManager, actor, params, top = false) {
     const add = p => (top ? layoutManager.addTopChrome(actor, p) : layoutManager.addChrome(actor, p));
     if (!_inputRegionParam) {
@@ -575,19 +482,11 @@ export function addChrome(layoutManager, actor, params, top = false) {
         if (!isParamError(e))
             throw e;
         _inputRegionParam = false;
-        // addChrome успел добавить актёра в uiGroup до ошибки — убираем и повторяем
         actor.get_parent()?.remove_child(actor);
         add(withoutInputRegion(params));
     }
 }
 
-/**
- * trackChrome, совместимый с GNOME 45–50.
- *
- * @param {object} layoutManager Main.layoutManager
- * @param {Clutter.Actor} actor
- * @param {object} params
- */
 export function trackChrome(layoutManager, actor, params) {
     if (!_inputRegionParam) {
         layoutManager.trackChrome(actor, withoutInputRegion(params));

@@ -1,16 +1,14 @@
 #!/bin/sh
-# Вызывается при выходе из сеанса HypeDE (hypede-session.service).
-# Убирает из окружения systemd пользователя переменные, выставленные
-# hypede-session, и каталог оболочки HypeDE из XDG_DATA_DIRS.
+# Вызывается при выходе из сеанса HypeDE
 data_dirs=$(systemctl --user show-environment 2>/dev/null | sed -n 's/^XDG_DATA_DIRS=//p')
 cleaned=$(printf '%s' "$data_dirs" | tr ':' '\n' | grep -vxF '@SHELLDATADIR@' | paste -sd: -)
-systemctl --user unset-environment DCONF_PROFILE HYPEDE_SESSION XDG_CURRENT_DESKTOP
+systemctl --user unset-environment DCONF_PROFILE HYPEDE_SESSION XDG_CURRENT_DESKTOP MALLOC_ARENA_MAX MALLOC_MMAP_THRESHOLD_
 if [ -n "$cleaned" ]; then
     systemctl --user set-environment "XDG_DATA_DIRS=$cleaned"
 else
     systemctl --user unset-environment XDG_DATA_DIRS
 fi
-# Каталог с цветами KDE в тон HypeDE — тоже только для сеанса HypeDE.
+# Каталог с цветами KDE в тон HypeDE
 config_dirs=$(systemctl --user show-environment 2>/dev/null | sed -n 's/^XDG_CONFIG_DIRS=//p')
 config_cleaned=$(printf '%s' "$config_dirs" | tr ':' '\n' | grep -v '/hypede/xdg$' | paste -sd: -)
 if [ -n "$config_cleaned" ]; then
@@ -18,7 +16,20 @@ if [ -n "$config_cleaned" ]; then
 else
     systemctl --user unset-environment XDG_CONFIG_DIRS
 fi
-# Порталы читали базу настроек HypeDE — следующий сеанс запустит свои.
+# Настройка malloc для оболочки
+if [ -n "$XDG_RUNTIME_DIR" ] && [ -e "$XDG_RUNTIME_DIR/systemd/user/org.gnome.Shell@wayland.service.d/hypede.conf" ]; then
+    rm -f "$XDG_RUNTIME_DIR/systemd/user/org.gnome.Shell@wayland.service.d/hypede.conf"
+    systemctl --user daemon-reload
+fi
+# «Файлы»
+if [ -n "$XDG_RUNTIME_DIR" ] && [ -L "$XDG_RUNTIME_DIR/dbus-1/services/org.freedesktop.FileManager1.service" ]; then
+    rm -f "$XDG_RUNTIME_DIR/dbus-1/services/org.freedesktop.FileManager1.service"
+    dbus-send --session --type=method_call --dest=org.freedesktop.DBus / org.freedesktop.DBus.ReloadConfig 2>/dev/null
+fi
+# Индексатор файлов выключен только в сеансе HypeDE
+systemctl --user unmask --runtime localsearch-3.service localsearch-writeback-3.service \
+    tracker-miner-fs-3.service tracker-writeback-3.service 2>/dev/null
+# Порталы читали базу настроек HypeDE
 systemctl --user stop xdg-desktop-portal.service \
     xdg-desktop-portal-gnome.service xdg-desktop-portal-gtk.service
 exit 0

@@ -14,8 +14,7 @@ import {isDesktopWindow, showOsd, unmaximizeWindow} from './util.js';
 const HISTORY = 25;
 const CLOSED = 10;
 
-// Плавающее окно поверх остальных в углу экрана (как «маленькое окно»
-// в HyperOS); повторный вызов возвращает окно на место.
+// Плавающее окно поверх остальных в углу экрана
 export function toggleFloat(win) {
     if (!win || win.window_type !== Meta.WindowType.NORMAL)
         return;

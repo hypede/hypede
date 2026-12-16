@@ -1,14 +1,9 @@
-# Пакет HypeDE для Arch Linux и CachyOS.
-#
-# Сборка и установка из каталога с исходниками:
-#   git clone https://github.com/hypede/hypede && cd hypede/packaging && makepkg -si
-#
-# После установки выйдите из системы: в списке сеансов экрана входа
-# (GDM, SDDM, greetd…) появится «HypeDE».
+# Пакет HypeDE для Arch Linux и CachyOS
 
 pkgname=hypede-git
-pkgver=2.1.0
+pkgver=1.0.1
 pkgrel=1
+epoch=2
 pkgdesc="HypeDE — рабочий стол в стиле Chrome OS на основе GNOME Shell"
 backup=('etc/pam.d/hypede')
 arch=('x86_64' 'aarch64')
@@ -22,10 +17,12 @@ depends=(
   # «Файлы»
   'dconf' 'python' 'python-gobject' 'gtk4' 'libadwaita>=1.7' 'gvfs' 'gnome-desktop-4'
   'fuse2'  # старые AppImage монтируют себя через libfuse2
+  'libarchive'  # bsdtar: распаковка архивов в «Файлах»
+  'udisks2' 'ntfs-3g'  # диски, в том числе NTFS
   # «Пароли» и «Погода»
   'libsecret' 'libsoup3'
   'vte4'  # «Терминал»
-  'python-cairo'  # анимации тура «Добро пожаловать»
+  'python-cairo'  # анимации тура и индикатор загрузки в программах
   'pacman-contrib'  # checkupdates: уведомление об обновлениях
   # «Настройки»
   'qt6-base' 'qt6-declarative' 'qt6-svg' 'kcmutils' 'kcolorscheme' 'kconfig' 'kcoreaddons'
@@ -36,7 +33,13 @@ makedepends=('cmake' 'extra-cmake-modules' 'qt6-tools' 'gettext')
 optdepends=(
   'gnome-keyring: хранилище паролей для «Паролей» (или KeePassXC, KWallet)'
   'bluez: «Bluetooth»'
-  'plasma-nm: «Сеть → Дополнительные настройки подключений» (IP, импорт VPN, корпоративный Wi‑Fi)'
+  'plasma-nm: «Сеть → Дополнительные настройки подключений» (IP, корпоративный Wi‑Fi)'
+  'networkmanager: «Сеть» и VPN в «Настройках» (nmcli — для добавления VPN)'
+  'networkmanager-openvpn: VPN OpenVPN (файлы .ovpn) в «Сеть → Добавить VPN»'
+  'networkmanager-vpnc: VPN Cisco (файлы .pcf)'
+  'networkmanager-openconnect: VPN Cisco AnyConnect, GlobalProtect, Fortinet и другие'
+  'networkmanager-strongswan: VPN IPsec/IKEv2'
+  'networkmanager-l2tp: VPN L2TP'
   'libpulse: «Устройство → Звук» (pactl, работает и с PipeWire)'
   'print-manager: «Устройство → Принтеры»'
   'plasma-workspace: «Приложения по умолчанию» и «Автозапуск»'
@@ -52,16 +55,16 @@ optdepends=(
   'gst-plugins-good: живые обои из видео (WebM, MP4 без H.264)'
   'gst-libav: живые обои из видео H.264'
   'webkitgtk-6.0: ИИ-помощник (чат Claude, Gemini, Mistral, ChatGPT, Grok, DeepSeek)'
+  'appstream: программы для установки в поиске лаунчера (appstreamcli)'
+  'archlinux-appstream-data: каталог программ из репозиториев Arch для поиска в лаунчере'
+  'flatpak: программы из Flathub в поиске лаунчера'
 )
-# LTO и отладочные символы только раздувают память при сборке, а выигрыша
-# для окна настроек не дают. Число заданий Makefile считает сам по свободной
-# памяти; вручную: JOBS=2 makepkg -si
+# LTO и отладочные символы только раздувают память при сборке
 options=('!lto' '!debug')
 provides=('hypede')
 conflicts=('hypede')
 
-# Версия из git: 2.1.0.r<число коммитов>.g<хеш>, чтобы пакет из
-# репозитория hypede обновлялся с каждым коммитом. Без git — как есть.
+# Версия из git
 pkgver() {
   cd "$startdir/.."
   local base=${pkgver%%.r*}
@@ -80,7 +83,7 @@ build() {
 check() {
   cd "$startdir/.."
   python -m unittest discover -s apps/files/tests -t apps/files
-  msgfmt --check -o /dev/null po/ru.po
+  for l in ru uk de; do msgfmt --check -o /dev/null po/$l.po; done
 }
 
 package() {

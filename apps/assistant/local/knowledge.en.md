@@ -37,7 +37,7 @@ Settings → Personalization: theme (light/dark, accent color), theme store, wal
 Turns on when the keyboard is detached, or manually in quick settings. Windows maximize, the shelf grows, the on-screen keyboard appears.
 
 ## Network and Wi‑Fi
-Settings → Network. With several Wi‑Fi adapters, pick one in "Adapter": each has its own networks and switch. Click a network and type the password to connect. "Hidden network…" for hidden ones. Ethernet and VPN (WireGuard too) are below. IP addresses and enterprise Wi‑Fi: "Advanced connection settings".
+Settings → Network. With several Wi‑Fi adapters, pick one in "Adapter": each has its own networks and switch. Click a network and type the password to connect. "Hidden network…" for hidden ones. Ethernet and VPN (WireGuard too) are below. New VPN: "Add VPN…" → "Import a file…" (WireGuard .conf, OpenVPN .ovpn, Cisco .pcf) or "Paste WireGuard settings…". Click a VPN for "Connect automatically" and "Remove". OpenVPN and Cisco need a NetworkManager plugin (networkmanager-openvpn or networkmanager-vpnc). VPN can also be turned on in quick settings. IP addresses and enterprise Wi‑Fi: "Advanced connection settings".
 
 ## Bluetooth
 Settings → Bluetooth: power, device name, visibility. Put a new device into pairing mode; it appears under "Available devices" — press Pair. With several adapters, choose one at the top. Headphone battery shows next to the name.
@@ -83,3 +83,6 @@ Update the system in a terminal with "sudo pacman -Syu". Settings → System pre
 
 ## Lite mode for slower computers
 Settings → Personalization → Animations and effects → Lite mode: no blur, rounded-corner effect or lock screen waves — faster on old hardware.
+
+## Customizing HypeDE with the assistant
+The assistant can change HypeDE settings for you: style, accent color, wallpaper, the shelf (side, auto-hide, floating), the launcher, animations, window corners, the clock, night light, mouse and touchpad. Ask, for example: “dark style”, “shelf on the left”, “turn on night light”. Before anything changes, a window lists what will change; afterwards there is an Undo button. The gear button in the assistant panel is “Customize HypeDE”. The assistant cannot run commands. Turn it off: Settings → AI assistant → “Let the assistant change HypeDE settings”.

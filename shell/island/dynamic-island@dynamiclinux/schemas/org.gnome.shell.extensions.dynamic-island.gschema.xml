@@ -60,7 +60,7 @@
       <summary>Длительность живой активности (мс)</summary>
     </key>
     <key name="activity-sources" type="as">
-      <default>['music', 'clipboard', 'downloads', 'notifications', 'timer', 'pet', 'recording', 'voice', 'system']</default>
+      <default>['music', 'clipboard', 'downloads', 'notifications', 'timer', 'recording', 'voice', 'system']</default>
       <summary>Какие события показывать как живые активности</summary>
     </key>
 
@@ -186,11 +186,11 @@
 
     <!-- ===================== Модули ===================== -->
     <key name="compact-layout" type="s">
-      <default>'{"media":"left","pet":"left","clock":"center","weather":"right","cpu":"right","fps":"hidden","ram":"hidden","temp":"hidden","net":"hidden","battery":"hidden","date":"hidden","keyboard":"hidden"}'</default>
+      <default>'{"media":"left","clock":"center","weather":"right","cpu":"right","fps":"hidden","ram":"hidden","temp":"hidden","net":"hidden","battery":"hidden","date":"hidden","keyboard":"hidden"}'</default>
       <summary>Расположение виджетов в свёрнутом острове (JSON)</summary>
     </key>
     <key name="enabled-tabs" type="as">
-      <default>['home', 'launcher', 'clipboard', 'shelf', 'ai', 'tools', 'text', 'notes', 'calc', 'system', 'weather', 'timer', 'pet', 'settings']</default>
+      <default>['home', 'shelf', 'ai', 'tools', 'text', 'notes', 'system', 'weather', 'timer', 'settings']</default>
       <summary>Включённые вкладки</summary>
     </key>
     <key name="default-tab" type="s">
@@ -376,27 +376,6 @@
     </key>
 
     <!-- ===================== Питомец ===================== -->
-    <key name="pet-enabled" type="b">
-      <default>true</default>
-      <summary>Питомец</summary>
-    </key>
-    <key name="pet-type" type="s">
-      <default>'cat'</default>
-      <summary>Вид питомца</summary>
-    </key>
-    <key name="pet-name" type="s">
-      <default>'Мурзик'</default>
-      <summary>Имя питомца</summary>
-    </key>
-    <key name="pet-state" type="s">
-      <default>''</default>
-      <summary>Состояние питомца (JSON, служебное)</summary>
-    </key>
-    <key name="pet-speed" type="i">
-      <range min="1" max="10"/>
-      <default>4</default>
-      <summary>Скорость питомца</summary>
-    </key>
 
     <!-- ===================== Служебное ===================== -->
     <key name="last-tab" type="s">

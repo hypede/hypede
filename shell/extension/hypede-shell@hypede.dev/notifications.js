@@ -1,9 +1,4 @@
-// Всплывающие уведомления — там, где их ждут в Chrome OS: в правом нижнем
-// углу над треем. Можно выбрать и верхний правый угол или центр сверху.
-//
-// GNOME показывает баннер сверху и «спускает» его вниз. Для нижнего угла
-// контейнер баннеров прижимается к низу рабочей области, а появление идёт
-// снизу вверх. Рабочая область уже учитывает полку, где бы она ни стояла.
+// Всплывающие уведомления — там, где их ждут в Chrome OS
 
 import Clutter from 'gi://Clutter';
 
@@ -24,8 +19,6 @@ export class NotificationTweaks {
         this._originalYAlign = this._bin.y_align;
         this._originalAlignment = this._tray.bannerAlignment;
 
-        // Перед показом баннер у нижнего края ставится ниже итогового места,
-        // чтобы анимация GNOME (y → 0) подняла его вверх.
         const self = this;
         this._injections.overrideMethod(this._tray, '_updateShowingNotification',
             original => function (...args) {

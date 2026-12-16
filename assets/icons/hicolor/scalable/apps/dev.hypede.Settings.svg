@@ -1,16 +1,18 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <circle cx="32" cy="32" r="32" fill="#ffffff"/>
-  <g fill="#5f6368">
-    <rect x="28" y="10" width="8" height="12" rx="4"/>
-    <rect x="28" y="42" width="8" height="12" rx="4"/>
-    <rect x="10" y="28" width="12" height="8" rx="4"/>
-    <rect x="42" y="28" width="12" height="8" rx="4"/>
-    <rect x="28" y="10" width="8" height="12" rx="4" transform="rotate(45 32 32)"/>
-    <rect x="28" y="42" width="8" height="12" rx="4" transform="rotate(45 32 32)"/>
-    <rect x="10" y="28" width="12" height="8" rx="4" transform="rotate(45 32 32)"/>
-    <rect x="42" y="28" width="12" height="8" rx="4" transform="rotate(45 32 32)"/>
-  </g>
-  <circle cx="32" cy="32" r="15" fill="#5f6368"/>
-  <circle cx="32" cy="32" r="6" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+<radialGradient id="shadow" cx="64" cy="66" r="60" gradientUnits="userSpaceOnUse">
+<stop offset="0.88" stop-color="#000" stop-opacity="0.25"/>
+<stop offset="0.94" stop-color="#000" stop-opacity="0.08"/>
+<stop offset="1" stop-color="#000" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="shade" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#fff" stop-opacity="0.10"/>
+<stop offset="1" stop-color="#000" stop-opacity="0.06"/>
+</linearGradient>
+<linearGradient id="g" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5e97f6"/><stop offset="1" stop-color="#1557b0"/></linearGradient>
+</defs>
+<circle cx="64" cy="66" r="60" fill="url(#shadow)"/>
+<circle cx="64" cy="64" r="56" fill="#ffffff"/>
+<circle cx="64" cy="64" r="56" fill="url(#shade)"/>
+<polygon points="54.43,39.83 56.58,29.80 71.42,29.80 73.57,39.83 74.33,40.14 82.94,34.57 93.43,45.06 87.86,53.67 88.17,54.43 98.20,56.58 98.20,71.42 88.17,73.57 87.86,74.33 93.43,82.94 82.94,93.43 74.33,87.86 73.57,88.17 71.42,98.20 56.58,98.20 54.43,88.17 53.67,87.86 45.06,93.43 34.57,82.94 40.14,74.33 39.83,73.57 29.80,71.42 29.80,56.58 39.83,54.43 40.14,53.67 34.57,45.06 45.06,34.57 53.67,40.14" fill="url(#g)" stroke="url(#g)" stroke-width="5" stroke-linejoin="round"/><circle cx="64" cy="64" r="11" fill="#fff"/>
 </svg>

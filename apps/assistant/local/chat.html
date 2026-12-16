@@ -56,6 +56,11 @@ body { background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, "Rob
 #files .chip { cursor: default; }
 #status { text-align: center; color: var(--subtext); font-size: 12px; padding: 0 12px 4px; min-height: 1em; }
 .typing::after { content: "▍"; animation: blink 1s steps(1) infinite; }
+.msg.tweak { background: var(--surface); border: 1px solid var(--accent); }
+.msg.tweak ul { margin: 6px 0 10px; padding-left: 18px; }
+.msg.tweak button { border: none; border-radius: 18px; padding: 7px 16px; background: var(--accent);
+                    color: var(--accent-text); font: inherit; font-weight: 500; cursor: pointer; }
+.msg.tweak button:disabled { opacity: .5; cursor: default; }
 @keyframes blink { 50% { opacity: 0; } }
 </style>
 </head>
@@ -80,16 +85,22 @@ const SERVER = 'http://127.0.0.1:8765';
 const RU = /^ru/i.test(navigator.language);
 const T = RU ? {
   title: 'Помощник HypeDE', subtitle: 'Работает на этом компьютере, без интернета. Знает всё о HypeDE и может читать ваши файлы.',
-  send: 'Отправить', placeholder: 'Спросите что-нибудь…', thinking: 'Думаю…',
+  send: 'Отправить', placeholder: 'Спросите что-нибудь…', thinking: 'Думаю…', starting: 'Запускаю модель…',
   offline: 'Модель ещё не запущена. Если вы только что включили её — подождите минуту. Установить: Настройки → ИИ-помощник → «На этом компьютере».',
+  broken: 'llama.cpp не запускается — скорее всего, система обновлена не полностью. Обновите её в терминале: sudo pacman -Syu, перезагрузите компьютер и откройте помощник снова.',
   read: 'Прочитан файл', listed: 'Просмотрена папка', found: 'Найдено файлов', none: 'Ничего не найдено по запросу',
-  examples: ['Как подключить два монитора?', 'Как сделать тёмную тему?', 'Что в папке ~/Загрузки?', 'Как разделить терминал?'],
+  examples: ['Как подключить два монитора?', 'Сделай тёмную тему', 'Что в папке ~/Загрузки?', 'Поставь полку слева'],
+  canChange: 'Могу изменить настройки HypeDE:', apply: 'Применить', applied: 'Готово — настройки изменены.',
+  cancelled: 'Ничего не изменено.',
 } : {
   title: 'HypeDE assistant', subtitle: 'Runs on this computer, offline. Knows HypeDE inside out and can read your files.',
-  send: 'Send', placeholder: 'Ask anything…', thinking: 'Thinking…',
+  send: 'Send', placeholder: 'Ask anything…', thinking: 'Thinking…', starting: 'Starting the model…',
   offline: 'The model is not running yet. If you just turned it on, wait a minute. Install: Settings → AI assistant → On this computer.',
+  broken: 'llama.cpp does not start, most likely because the system is only partly updated. Update it in the Terminal: sudo pacman -Syu, restart the computer and open the assistant again.',
   read: 'Read file', listed: 'Looked into folder', found: 'Files found', none: 'Nothing found for',
-  examples: ['How do I connect two displays?', 'How do I turn on dark style?', 'What is in ~/Downloads?', 'How do I split the terminal?'],
+  examples: ['How do I connect two displays?', 'Turn on dark style', 'What is in ~/Downloads?', 'Move the shelf to the left'],
+  canChange: 'I can change these HypeDE settings:', apply: 'Apply', applied: 'Done — settings changed.',
+  cancelled: 'Nothing changed.',
 };
 document.querySelectorAll('[data-t]').forEach(e => e.textContent = T[e.dataset.t]);
 const log = document.getElementById('log'), input = document.getElementById('input'),
@@ -107,14 +118,14 @@ let history = [];
 let attached = [];   // [{name, text}]
 let busy = false;
 
-// --- мост к файлам (hypede-assistant отвечает на сообщения) ---
+// Мост к файлам (hypede-assistant отвечает на сообщения)
 async function bridge(command) {
   const handler = window.webkit?.messageHandlers?.hypede;
   if (!handler) return null;
   try { return JSON.parse(await handler.postMessage(JSON.stringify(command))); } catch { return null; }
 }
 
-// --- база знаний: разделы «## …», выбираются по совпадению слов ---
+// База знаний: разделы «## …», выбираются по совпадению слов
 const knowledge = {};
 async function loadKnowledge(ru) {
   const lang = ru ? 'ru' : 'en';
@@ -140,7 +151,7 @@ async function relevant(question, ru) {
   }).filter(x => x.score > 1).sort((a, b) => b.score - a.score).slice(0, 3).map(x => x.s.text);
 }
 
-// --- файлы из вопроса ---
+// Файлы из вопроса
 async function fileContext(question) {
   const notes = [], context = [];
   const paths = question.match(/(~\/[^\s,;!?'"«»]*|\/(?:home|tmp|etc|usr|opt|var|mnt|media)\/[^\s,;!?'"«»]*)/g) || [];
@@ -167,7 +178,7 @@ async function fileContext(question) {
   return { notes, context };
 }
 
-// --- сообщения ---
+// Сообщения
 function add(kind, text) {
   document.getElementById('hello')?.remove();
   const div = document.createElement('div');
@@ -192,6 +203,30 @@ async function send() {
   busy = true; sendButton.disabled = true;
   input.value = ''; autosize();
   add('user', question);
+  // Просьбу изменить настройки HypeDE понимает сам — модель не нужна.
+  // Применяется только после подтверждения в окне HypeDE.
+  const tweak = await bridge({ cmd: 'interpret', text: question });
+  if (tweak && tweak.describe && tweak.describe.length) {
+    const card = add('tweak', '');
+    card.append(T.canChange);
+    const list = document.createElement('ul');
+    for (const line of tweak.describe) {
+      const item = document.createElement('li');
+      item.textContent = line;
+      list.append(item);
+    }
+    const button = document.createElement('button');
+    button.textContent = T.apply;
+    button.onclick = async () => {
+      button.disabled = true;
+      const result = await bridge({ cmd: 'propose', set: tweak.set });
+      add('note', result && result.applied ? T.applied : T.cancelled);
+      if (!(result && result.applied)) button.disabled = false;
+    };
+    card.append(list, button);
+    busy = false; sendButton.disabled = false;
+    return;
+  }
   const { notes, context } = await fileContext(question);
   for (const note of notes) add('note', note);
   for (const file of attached) context.push(`Attached file ${file.name}:\n${file.text}`);
@@ -217,6 +252,8 @@ async function send() {
   status.textContent = T.thinking;
   let answer = '';
   try {
+    if (!await serverReady()) throw new Error('offline');
+    status.textContent = T.thinking;
     const response = await fetch(SERVER + '/v1/chat/completions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages, stream: true, temperature: 0.2, max_tokens: 350,
@@ -249,7 +286,7 @@ async function send() {
       source.append(body.join('\n').trim());
     }
   } catch {
-    div.textContent = T.offline;
+    div.textContent = offlineText();
   }
   div.classList.remove('typing');
   status.textContent = '';
@@ -279,7 +316,37 @@ function autosize() { input.style.height = 'auto'; input.style.height = Math.min
 input.addEventListener('input', autosize);
 input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
 sendButton.onclick = send;
-fetch(SERVER + '/health').then(r => { if (!r.ok) throw 0; }).catch(() => status.textContent = T.offline);
+// Сервер модели запускает помощник, когда открывается (и останавливает,
+// когда закрывается): первые секунды он ещё грузит модель и отвечает 503.
+let ready = null;
+// Почему llama-server не запускается (например, нет нужной версии
+// библиотеки после частичного обновления) — тогда ждать минуту незачем.
+let engineError = null;
+function offlineText() {
+  return engineError ? `${T.broken}\n\n${engineError}` : T.offline;
+}
+function serverReady() {
+  ready ??= (async () => {
+    for (let i = 0; i < 120; i++) {
+      try {
+        if ((await fetch(SERVER + '/health')).ok) return true;
+      } catch {}
+      if (i === 1) status.textContent = T.starting;
+      if (i === 4) {
+        engineError = (await bridge({ cmd: 'engine' }))?.error || null;
+        if (engineError) return false;
+      }
+      await new Promise(r => setTimeout(r, 500));
+    }
+    return false;
+  })().then(ok => {
+    if (!ok) ready = null;
+    if (!busy) status.textContent = ok ? '' : engineError ? T.broken : T.offline;
+    return ok;
+  });
+  return ready;
+}
+serverReady();
 input.focus();
 </script>
 </body>

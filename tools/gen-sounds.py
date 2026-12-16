@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""Синтезирует звуковую тему HypeDE (data/sounds/hypede).
-
-Все звуки собраны здесь из синусоид и шума — без чужих записей, поэтому их
-можно свободно распространять вместе с HypeDE. Тембр — мягкая «маримба»
-и стекло, как у системных звуков Chrome OS: короткие, негромкие,
-без резких атак.
-
-    python3 tools/gen-sounds.py            # WAV в data/sounds/hypede/stereo
-    python3 tools/gen-sounds.py --oga      # то же, но сжать в Ogg Vorbis (нужен ffmpeg)
-
-Имена файлов — по спецификации freedesktop (desktop-login, message-new-instant…),
-поэтому звуки подхватывают GNOME Shell, gsd-media-keys и приложения.
-"""
+"""Синтезирует звуковую тему HypeDE."""
 
 from pathlib import Path
 import subprocess
@@ -20,10 +8,14 @@ import wave
 
 import numpy as np
 
-RATE = 44100
+RATE = 48000
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data/sounds/hypede"
-RNG = np.random.default_rng(7)
+PEAK = 0.5
+
+
+def rng():
+    return np.random.default_rng(7)
 
 
 def note(name: str) -> float:
@@ -37,48 +29,66 @@ def t(duration: float) -> np.ndarray:
     return np.arange(int(RATE * duration)) / RATE
 
 
-def envelope(n: int, attack: float, decay: float) -> np.ndarray:
-    x = np.arange(n) / RATE
-    env = np.exp(-x / decay)
-    a = max(1, int(RATE * attack))
-    env[:a] *= np.linspace(0, 1, a) ** 0.5
-    return env
+def attack(signal: np.ndarray, seconds: float) -> np.ndarray:
+    """Мягкое нарастание по косинусу — без щелчка в начале."""
+    n = min(len(signal), max(1, int(RATE * seconds)))
+    signal[:n] *= 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, n))
+    return signal
 
 
-def marimba(freq: float, duration: float = 0.9, decay: float = 0.28) -> np.ndarray:
-    """Деревянный молоточек: основной тон и быстро гаснущие обертоны."""
+def filtered(signal: np.ndarray, low: float = 0, high: float = 0, order: int = 2) -> np.ndarray:
+    """Полосовой фильтр в частотной области (АЧХ Баттерворта, нулевая фаза)."""
+    n = len(signal)
+    pad = 1 << int(np.ceil(np.log2(n + RATE // 10)))
+    spec = np.fft.rfft(signal, pad)
+    f = np.fft.rfftfreq(pad, 1 / RATE)
+    gain = np.ones_like(f)
+    if high:
+        gain /= np.sqrt(1 + (f / high) ** (2 * order))
+    if low:
+        gain /= np.sqrt(1 + (low / np.maximum(f, 1e-3)) ** (2 * order))
+    return np.fft.irfft(spec * gain, pad)[:n]
+
+
+def noise(duration: float, gen) -> np.ndarray:
+    return gen.uniform(-1, 1, int(RATE * duration))
+
+
+def strike(duration: float, gen, low=800, high=3500, length=0.003) -> np.ndarray:
+    """Шумовой удар молоточка: 2–3 мс, полоса 1–4 кГц."""
+    x = t(duration)
+    return filtered(noise(duration, gen) * np.exp(-x / length), low, high)
+
+
+def mallet(freq: float, duration: float = 0.9, decay: float = 0.3, soft: float = 0.008) -> np.ndarray:
+    """Молоточек по деревянному бруску."""
     x = t(duration)
     out = np.zeros_like(x)
-    for ratio, amp, dk in ((1.0, 1.0, decay), (3.93, 0.28, decay / 4), (9.2, 0.08, decay / 9)):
-        out += amp * np.sin(2 * np.pi * freq * ratio * x) * np.exp(-x / dk)
-    a = int(RATE * 0.004)
-    out[:a] *= np.linspace(0, 1, a)
-    return out
+    for ratio, amp, dk in ((1.0, 1.0, decay), (3.93, 0.20, decay / 5), (9.2, 0.035, decay / 25)):
+        if freq * ratio < RATE / 2.2:
+            out += amp * np.sin(2 * np.pi * freq * ratio * x) * np.exp(-x / dk)
+    out += 0.06 * strike(duration, rng())
+    return attack(out, soft)
 
 
-def glass(freq: float, duration: float = 1.0, decay: float = 0.45) -> np.ndarray:
-    """Стеклянный колокольчик: чистый тон с лёгким биением."""
+def felt(freq: float, duration: float = 1.6, decay: float = 0.55, soft: float = 0.007) -> np.ndarray:
+    """Мягкое фортепиано."""
     x = t(duration)
-    out = (np.sin(2 * np.pi * freq * x) + 0.35 * np.sin(2 * np.pi * freq * 2.0 * x + 0.3)
-           + 0.12 * np.sin(2 * np.pi * freq * 3.01 * x))
-    out *= 1 + 0.06 * np.sin(2 * np.pi * 5 * x)
-    return out * envelope(len(x), 0.006, decay)
+    out = np.zeros_like(x)
+    for n in range(1, 7):
+        f = freq * n * np.sqrt(1 + 0.0004 * n * n)
+        if f > RATE / 2.2:
+            break
+        amp = 1 / n ** 1.8
+        dk = decay / (1 + 0.7 * (n - 1))
+        out += amp * np.exp(-x / dk) * (np.sin(2 * np.pi * f * x) + np.sin(2 * np.pi * f * 1.0012 * x + 0.7)) / 2
+    out += 0.04 * strike(duration, rng(), 200, 1200, 0.004)
+    return attack(out, soft)
 
 
-def noise(duration: float) -> np.ndarray:
-    return RNG.uniform(-1, 1, int(RATE * duration))
-
-
-def lowpass(signal: np.ndarray, cutoff) -> np.ndarray:
-    """Однополюсный фильтр; cutoff — число или массив (частота во времени)."""
-    cut = np.broadcast_to(np.asarray(cutoff, dtype=float), signal.shape)
-    alpha = 1 - np.exp(-2 * np.pi * cut / RATE)
-    out = np.empty_like(signal)
-    acc = 0.0
-    for i, (s, a) in enumerate(zip(signal, alpha)):
-        acc += a * (s - acc)
-        out[i] = acc
-    return out
+def chord(names, instrument=felt, spread: float = 0.012, **kw) -> list:
+    """Аккорд: ноты почти одновременно (разброс как у живой руки)."""
+    return [(i * spread, instrument(note(n), **kw), 1 / (1 + 0.15 * i)) for i, n in enumerate(names)]
 
 
 def sequence(parts, total: float) -> np.ndarray:
@@ -91,183 +101,235 @@ def sequence(parts, total: float) -> np.ndarray:
     return out
 
 
-def room(signal: np.ndarray, mix: float = 0.18) -> np.ndarray:
-    """Лёгкое эхо небольшой комнаты."""
-    out = signal.copy()
-    for delay, gain in ((0.031, 0.5), (0.047, 0.35), (0.083, 0.22), (0.121, 0.12)):
-        d = int(RATE * delay)
-        out[d:] += mix * gain * signal[:-d]
+def impulse(seconds: float, seed: int) -> np.ndarray:
+    """Синтетический отклик комнаты: затухающий шум, RT60 = seconds."""
+    x = t(seconds * 1.2)
+    ir = np.random.default_rng(seed).standard_normal(len(x)) * 10 ** (-3 * x / seconds)
+    ir = filtered(ir, 120, 5000)
+    ir[: int(RATE * 0.008)] = 0
+    return ir / np.sqrt(np.sum(ir ** 2))
+
+
+def room(signal: np.ndarray, mix: float = 0.16, rt60: float = 0.5) -> np.ndarray:
+    """Прямой звук в центре и отражения, разные в левом и правом канале."""
+    n = len(signal) + int(RATE * rt60 * 0.5)
+    dry = np.pad(signal, (0, n - len(signal)))
+    out = np.stack([dry, dry], axis=1)
+    for ch, seed in ((0, 11), (1, 23)):
+        ir = impulse(rt60, seed)
+        size = 1 << int(np.ceil(np.log2(len(signal) + len(ir))))
+        wet = np.fft.irfft(np.fft.rfft(signal, size) * np.fft.rfft(ir, size), size)[:n]
+        out[:, ch] += mix * wet
     return out
 
 
-def stereo(signal: np.ndarray, width: float = 0.004) -> np.ndarray:
-    d = int(RATE * width)
-    left = signal
-    right = np.concatenate([np.zeros(d), signal[:-d]]) if d else signal
-    return np.stack([left, right], axis=1)
+def _k_weight(f: np.ndarray) -> np.ndarray:
+    """Квадрат АЧХ K-фильтра BS.1770 (коэффициенты для 48 кГц)."""
+    z = np.exp(-2j * np.pi * f / RATE)
+    stage = lambda b, a: (b[0] + b[1] * z + b[2] * z ** 2) / (a[0] + a[1] * z + a[2] * z ** 2)
+    h = stage((1.53512485958697, -2.69169618940638, 1.19839281085285), (1, -1.69065929318241, 0.73248077421585))
+    h *= stage((1, -2, 1), (1, -1.99004745483398, 0.99007225036621))
+    return np.abs(h) ** 2
 
 
-def finish(signal: np.ndarray, peak: float = 0.5) -> np.ndarray:
-    signal = signal / (np.max(np.abs(signal)) or 1) * peak
-    fade = int(RATE * 0.02)
-    signal[-fade:] *= np.linspace(1, 0, fade)
+def loudness(signal: np.ndarray) -> float:
+    """Громкость звучащей части в LUFS: до момента, когда звук стих на 40 дБ."""
+    mono = signal.mean(axis=1) if signal.ndim == 2 else signal
+    level = np.abs(mono)
+    loud = np.nonzero(level > level.max() * 0.01)[0]
+    part = signal[: max(loud[-1] + 1, int(RATE * 0.05))]
+    channels = part.T if part.ndim == 2 else [part]
+    power = 0.0
+    for ch in channels:
+        spec = np.fft.rfft(ch)
+        f = np.fft.rfftfreq(len(ch), 1 / RATE)
+        power += np.sum(np.abs(spec) ** 2 * _k_weight(f)) / len(ch) ** 2 * 2
+    return -0.691 + 10 * np.log10(max(power, 1e-12))
+
+
+def finish(signal: np.ndarray, lufs: float = -23.0) -> np.ndarray:
+    """Громкость по LUFS, пик не выше −6 дБFS, плавный хвост."""
+    if signal.ndim == 1:
+        signal = np.stack([signal, signal], axis=1)
+    signal = signal * 10 ** ((lufs - loudness(signal)) / 20)
+    signal *= min(1.0, PEAK / np.max(np.abs(signal)))
+    fade = min(int(RATE * 0.03), len(signal) // 4)
+    signal[-fade:] *= np.linspace(1, 0, fade)[:, None]
     return signal
 
 
 SOUNDS = {}
 
 
-def sound(name):
+def sound(*names):
     def register(func):
-        SOUNDS[name] = func
+        for name in names:
+            SOUNDS[name] = func
         return func
     return register
 
 
-@sound("desktop-login")
+# Сеанс
+
+@sound("desktop-login", "service-login")
 def _login():
-    notes = ["C5", "E5", "G5", "C6", "E6"]
-    parts = [(i * 0.085, marimba(note(n), 1.4, 0.4), 1 - i * 0.08) for i, n in enumerate(notes)]
-    parts.append((0.38, glass(note("G6"), 1.4, 0.6), 0.25))
-    return finish(room(sequence(parts, 1.9), 0.25), 0.55)
+    parts = chord(["C4", "E4", "G4", "C5"], felt, 0.015, duration=2.2, decay=0.8, soft=0.04)
+    parts.append((0.12, mallet(note("G5"), 1.2, 0.35), 0.18))
+    return finish(room(sequence(parts, 2.3), 0.2, 0.6), -20)
 
 
-@sound("desktop-logout")
+@sound("desktop-logout", "service-logout")
 def _logout():
-    parts = [(i * 0.1, marimba(note(n), 1.0, 0.35), 1.0) for i, n in enumerate(["G5", "E5", "C5"])]
-    return finish(room(sequence(parts, 1.3)), 0.45)
+    parts = chord(["F3", "A3", "C4"], felt, 0.02, duration=1.6, decay=0.6, soft=0.03)
+    return finish(room(sequence(parts, 1.7)), -24)
 
 
-@sound("message-new-instant")
+# Уведомления и диалоги
+
+@sound("message-new-instant", "message")
 def _message():
-    parts = [(0, glass(note("E6"), 0.6, 0.22), 1.0), (0.09, glass(note("B5"), 0.7, 0.28), 0.8)]
-    return finish(room(sequence(parts, 0.8)), 0.4)
+    parts = [(0, mallet(note("G5"), 0.7, 0.22), 0.8), (0.075, mallet(note("D5"), 0.8, 0.28), 1)]
+    return finish(room(sequence(parts, 0.9)), -25)
 
 
-SOUNDS["message"] = SOUNDS["message-new-instant"]
-
-
-@sound("bell")
+@sound("bell", "window-attention")
 def _bell():
-    return finish(room(glass(note("C6"), 0.5, 0.16)), 0.35)
+    return finish(room(mallet(note("A5"), 0.6, 0.18)), -26)
 
 
 @sound("dialog-information")
 def _info():
-    return finish(room(sequence([(0, marimba(note("A5"), 0.6, 0.2), 1)], 0.6)), 0.35)
+    return finish(room(mallet(note("E5"), 0.7, 0.24)), -25)
 
 
 @sound("dialog-warning")
 def _warning():
-    parts = [(0, marimba(note("A4"), 0.5, 0.18), 1), (0.14, marimba(note("A4"), 0.6, 0.2), 0.9)]
-    return finish(room(sequence(parts, 0.8)), 0.45)
+    parts = [(0, mallet(note("A4"), 0.5, 0.18), 1), (0.15, mallet(note("A4"), 0.7, 0.22), 0.85)]
+    return finish(room(sequence(parts, 0.9)), -23)
 
 
-@sound("dialog-error")
+@sound("dialog-error", "suspend-error")
 def _error():
-    parts = [(0, marimba(note("F4"), 0.6, 0.2), 1), (0.13, marimba(note("D4"), 0.8, 0.26), 1)]
-    return finish(room(sequence(parts, 1.0)), 0.5)
-
-
-@sound("device-added")
-def _added():
-    parts = [(0, marimba(note("G5"), 0.6, 0.2), 1), (0.08, marimba(note("D6"), 0.7, 0.24), 0.9)]
-    return finish(room(sequence(parts, 0.8)), 0.4)
-
-
-@sound("device-removed")
-def _removed():
-    parts = [(0, marimba(note("D6"), 0.6, 0.2), 0.9), (0.08, marimba(note("G5"), 0.7, 0.24), 1)]
-    return finish(room(sequence(parts, 0.8)), 0.4)
-
-
-@sound("power-plug")
-def _plug():
-    parts = [(0, glass(note("C6"), 0.5, 0.15), 1), (0.07, glass(note("G6"), 0.6, 0.2), 0.8)]
-    return finish(room(sequence(parts, 0.7)), 0.35)
-
-
-@sound("power-unplug")
-def _unplug():
-    parts = [(0, glass(note("G6"), 0.5, 0.15), 0.8), (0.07, glass(note("C6"), 0.6, 0.2), 1)]
-    return finish(room(sequence(parts, 0.7)), 0.35)
-
-
-@sound("battery-low")
-def _battery():
-    parts = [(i * 0.16, marimba(note("E4"), 0.4, 0.12), 1) for i in range(3)]
-    return finish(room(sequence(parts, 0.9)), 0.45)
+    parts = [(0, mallet(note("E4"), 0.5, 0.2), 1), (0.14, mallet(note("C#4"), 0.8, 0.28), 1)]
+    return finish(room(sequence(parts, 1.0)), -23)
 
 
 @sound("complete")
 def _complete():
-    parts = [(0, marimba(note("C6"), 0.7, 0.25), 1), (0.1, marimba(note("G6"), 0.9, 0.3), 0.8)]
-    return finish(room(sequence(parts, 1.0)), 0.4)
+    return finish(room(sequence(chord(["C5", "G5"], mallet, 0.01, duration=0.9, decay=0.3), 1.0)), -24)
 
+
+# Устройства и сеть
+
+@sound("device-added", "network-connectivity-established")
+def _added():
+    parts = [(0, mallet(note("G4"), 0.6, 0.2), 1), (0.07, mallet(note("D5"), 0.7, 0.24), 0.9)]
+    return finish(room(sequence(parts, 0.8)), -25)
+
+
+@sound("device-removed", "network-connectivity-lost")
+def _removed():
+    parts = [(0, mallet(note("D5"), 0.6, 0.2), 0.9), (0.07, mallet(note("G4"), 0.7, 0.24), 1)]
+    return finish(room(sequence(parts, 0.8)), -25)
+
+
+# Питание
+
+def _charge(names, lufs):
+    gen = rng()
+    x = t(0.25)
+    swish = filtered(noise(0.25, gen) * np.sin(np.pi * x / 0.25) ** 2, 300, 1800)
+    y = t(0.8)
+    sparks = filtered(noise(0.8, gen) * np.exp(-y / 0.25) * (1 - np.exp(-y / 0.05)), 4000, 9000)
+    parts = [(0, swish, 0.05), (0.14, sparks, 0.012)]
+    parts += [(0.12 + s, sig, g) for s, sig, g in chord(names, felt, 0.018, duration=2.0, decay=0.75, soft=0.05)]
+    return finish(room(sequence(parts, 2.2), 0.2, 0.6), lufs)
+
+
+@sound("hypede-charge-high", "power-plug")
+def _charge_high():
+    return _charge(["G3", "B3", "D4", "G4"], -23)
+
+
+@sound("hypede-charge-medium")
+def _charge_medium():
+    return _charge(["G3", "B3", "D4"], -24)
+
+
+@sound("hypede-charge-low")
+def _charge_low():
+    return _charge(["G3", "D4"], -25)
+
+
+@sound("power-unplug")
+def _unplug():
+    parts = chord(["D4", "G3"], felt, 0.03, duration=1.2, decay=0.45, soft=0.02)
+    return finish(room(sequence(parts, 1.3)), -27)
+
+
+@sound("battery-low")
+def _battery():
+    parts = [(i * 0.12, mallet(note(n), 0.7, 0.24), 1 - 0.1 * i) for i, n in enumerate(["E5", "C5", "A4"])]
+    return finish(room(sequence(parts, 1.1)), -22)
+
+
+# Короткие служебные звуки
 
 @sound("audio-volume-change")
 def _volume():
-    return finish(marimba(note("A5"), 0.12, 0.035), 0.3)
+    x = t(0.025)
+    click = filtered(noise(0.025, rng()) * np.exp(-x / 0.003), 200, 2500)
+    body = np.sin(2 * np.pi * 300 * x) * np.exp(-x / 0.006)
+    return finish(attack(0.6 * click + body, 0.001), -34)
 
 
-@sound("screen-capture")
+@sound("screen-capture", "camera-shutter")
 def _capture():
-    x = t(0.22)
-    click = noise(0.22) * np.exp(-x / 0.012)
-    click = lowpass(click, 6000)
-    second = np.zeros_like(click)
-    d = int(RATE * 0.07)
-    second[d:] = click[:-d] * 0.7
-    return finish(room(click + second, 0.1), 0.45)
-
-
-SOUNDS["camera-shutter"] = SOUNDS["screen-capture"]
+    gen = rng()
+    x = t(0.05)
+    click = lambda: attack(filtered(noise(0.05, gen) * np.exp(-x / 0.006), 300, 3000)
+                           + 0.5 * np.sin(2 * np.pi * 220 * x) * np.exp(-x / 0.01), 0.001)
+    return finish(room(sequence([(0, click(), 1), (0.075, click(), 0.7)], 0.2), 0.1), -26)
 
 
 @sound("trash-empty")
 def _trash():
-    x = t(0.55)
-    sig = noise(0.55) * np.exp(-x / 0.18) * (1 - np.exp(-x / 0.02))
-    sig = lowpass(sig, 1800 + 2500 * np.exp(-x / 0.15))
-    return finish(room(sig, 0.1), 0.4)
+    x = t(0.5)
+    sig = noise(0.5, rng()) * np.exp(-x / 0.12) * (1 - np.exp(-x / 0.015))
+    return finish(room(filtered(sig, 150, 1600), 0.1), -28)
 
 
-# ----- свои звуки HypeDE: блокировка и приветствие -----
+# Свои звуки HypeDE
 
 @sound("hypede-lock")
 def _lock():
-    x = t(0.6)
-    thock = np.sin(2 * np.pi * 140 * x) * np.exp(-x / 0.06)
-    parts = [(0, thock, 0.8), (0.02, marimba(note("G5"), 0.5, 0.15), 0.5), (0.1, marimba(note("C5"), 0.6, 0.2), 0.6)]
-    return finish(room(sequence(parts, 0.7)), 0.4)
+    x = t(0.3)
+    thock = attack(np.sin(2 * np.pi * 150 * x) * np.exp(-x / 0.05), 0.004)
+    parts = [(0, thock, 0.6), (0.01, mallet(note("G4"), 0.6, 0.2), 0.7)]
+    return finish(room(sequence(parts, 0.7)), -26)
 
 
 @sound("hypede-unlock")
 def _unlock():
-    parts = [(0, marimba(note("C5"), 0.5, 0.15), 0.6), (0.07, marimba(note("G5"), 0.6, 0.2), 0.7),
-             (0.14, glass(note("C7"), 0.7, 0.2), 0.2)]
-    return finish(room(sequence(parts, 0.9)), 0.4)
+    return finish(room(sequence(chord(["C5", "G5"], mallet, 0.02, duration=0.8, decay=0.25), 0.9)), -26)
 
 
 @sound("hypede-type")
 def _type():
-    x = t(0.06)
-    tick = lowpass(noise(0.06), 3500) * np.exp(-x / 0.008)
-    tone = np.sin(2 * np.pi * 1900 * x) * np.exp(-x / 0.01) * 0.3
-    return finish(tick + tone, 0.16)
+    x = t(0.03)
+    tick = filtered(noise(0.03, rng()) * np.exp(-x / 0.004), 150, 1200)
+    return finish(attack(tick, 0.002), -46)
 
 
 @sound("hypede-swoosh")
 def _swoosh():
-    x = t(1.3)
-    shape = np.sin(np.pi * np.clip(x / 1.2, 0, 1)) ** 2
-    sig = noise(1.3) * shape
-    sig = lowpass(sig, 400 + 3200 * shape)
-    return finish(room(sig, 0.25), 0.3)
+    x = t(1.0)
+    shape = np.sin(np.pi * x) ** 2
+    return finish(filtered(noise(1.0, rng()) * shape, 150, 700), -40)
 
 
 def write_wav(path: Path, samples: np.ndarray) -> None:
-    data = (np.clip(stereo(samples), -1, 1) * 32767).astype("<i2")
+    data = (np.clip(samples, -1, 1) * 32767).astype("<i2")
     with wave.open(str(path), "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)
@@ -285,9 +347,11 @@ Directories=stereo
 OutputProfile=stereo
 """
 
+CODECS = {"--flac": ("flac", ["-c:a", "flac"]), "--wav": ("wav", None)}
+
 
 def main() -> int:
-    compress = "--oga" in sys.argv
+    ext, codec = next((CODECS[a] for a in sys.argv[1:] if a in CODECS), ("oga", ["-c:a", "libvorbis", "-q:a", "4"]))
     folder = OUT / "stereo"
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.iterdir():
@@ -295,10 +359,9 @@ def main() -> int:
     for name, func in SOUNDS.items():
         wav = folder / f"{name}.wav"
         write_wav(wav, func())
-        if compress:
-            oga = folder / f"{name}.oga"
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(wav),
-                            "-c:a", "libvorbis", "-q:a", "4", str(oga)], check=True)
+        if codec:
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(wav), *codec,
+                            str(folder / f"{name}.{ext}")], check=True)
             wav.unlink()
     (OUT / "index.theme").write_text(INDEX)
     print(f"звуков: {len(SOUNDS)} → {folder.relative_to(ROOT)}")

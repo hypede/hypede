@@ -1,10 +1,4 @@
-// Боковая панель, как Edge Panel в Galaxy (One UI).
-//
-// У правого края экрана — тонкий «язычок». Щелчок по нему или касание
-// выдвигает панель: любимые приложения (ключ edge-panel-apps; пусто — самые
-// используемые) и быстрые инструменты: снимок экрана, буфер обмена, файлы.
-// Панель закрывается щелчком мимо, Escape или повторным щелчком по язычку.
-// Язычок не мешает полноэкранным окнам и прячется на экране блокировки.
+// Боковая панель
 
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
@@ -108,11 +102,8 @@ export class EdgePanel {
         panel.add_child(new St.Label({text: _('Tools'), style_class: 'hypede-edge-title'}));
         panel.add_child(tools);
 
-        // Размытые обои под панелью — как под лаунчером.
         const stack = new St.Widget({layout_manager: new Clutter.BinLayout(), reactive: true});
         if (!this._settings.get_boolean('lite-mode')) {
-            // Подложка чуть меньше панели: иначе её край проступал бы
-            // тёмной каймой сквозь полупрозрачную рамку.
             const backdrop = new Backdrop();
             for (const [coordinate, offset] of [[Clutter.BindCoordinate.POSITION, 2], [Clutter.BindCoordinate.SIZE, -4]])
                 backdrop.add_constraint(new Clutter.BindConstraint({source: panel, coordinate, offset}));

@@ -1,4 +1,4 @@
-// Карточка «Сейчас играет» с обложкой, прогрессом и управлением.
+// Карточка «Сейчас играет» с обложкой, прогрессом и управлением
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -21,7 +21,6 @@ export class MediaCard {
 
         this.actor = W.card(true, {cls: 'di-media-card', expandY: opts.expandY ?? false});
 
-        // Верх: обложка + тексты
         const top = W.hbox({style_class: 'di-media-top', x_expand: true});
         this._artWrap = new St.Widget({layout_manager: new Clutter.BinLayout(), width: artSize, height: artSize});
         this._art = W.image(null, artSize, artSize, 14);
@@ -41,7 +40,6 @@ export class MediaCard {
         W.add(texts, this._app, this._title, this._artist, this._viz);
         W.add(top, this._artWrap, texts);
 
-        // Прогресс
         const progressRow = W.hbox({style_class: 'di-media-progress', x_expand: true});
         this._pos = W.label('0:00', {cls: 'di-small di-mono di-dim'});
         this._len = W.label('0:00', {cls: 'di-small di-mono di-dim'});
@@ -57,7 +55,6 @@ export class MediaCard {
         this._slider.connect('scroll-event', () => Clutter.EVENT_STOP);
         W.add(progressRow, this._pos, this._slider, this._len);
 
-        // Кнопки
         const controls = W.hbox({style_class: 'di-media-controls', x_align: Clutter.ActorAlign.CENTER});
         this._shuffle = W.iconButton('media-playlist-shuffle-symbolic', () => this._player?.toggleShuffle(), {cls: 'di-media-btn-small'});
         this._prev = W.iconButton('media-skip-backward-symbolic', () => this._player?.previous(), {cls: 'di-media-btn', size: 20});
@@ -66,7 +63,6 @@ export class MediaCard {
         this._loop = W.iconButton('media-playlist-repeat-symbolic', () => this._player?.cycleLoop(), {cls: 'di-media-btn-small'});
         W.add(controls, this._shuffle, this._prev, this._play, this._next, this._loop);
 
-        // Переключатель плееров
         this._switch = W.iconButton('view-more-horizontal-symbolic', () => this._cyclePlayer(), {cls: 'di-media-btn-small'});
         this._raise = W.iconButton('view-reveal-symbolic', () => {
             this._raiseApp();
@@ -173,7 +169,7 @@ export class MediaCard {
             p.seekTo(this._slider.value * p.length);
     }
 
-    /** Включает периодическое обновление позиции, пока карточка видна. */
+    // Включает периодическое обновление позиции, пока карточка видна
     setActive(active) {
         if (active && !this._loopId) {
             this._pollPosition();

@@ -3,8 +3,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Effects
 import HypeSettings
 
-// Магазин тем: каталог с GitHub, установка в один клик и публикация своей
-// темы по ссылке на репозиторий. Сеть и проверки — в hypede-theme.
+// Магазин тем
 Item {
     id: block
     property var themes: []
@@ -80,7 +79,7 @@ Item {
             visible: block.loading && block.themes.length === 0
             width: parent.width
             height: 120
-            QQC2.BusyIndicator { anchors.centerIn: parent; running: parent.visible }
+            ShapeLoader { anchors.centerIn: parent; running: parent.visible }
         }
 
         Flow {
@@ -212,7 +211,7 @@ Item {
                 spacing: 8
                 QQC2.TextField {
                     id: repoField
-                    width: 240
+                    width: Math.max(120, Math.min(240, block.width - 250))
                     height: 36
                     placeholderText: "github.com/you/my-theme"
                     placeholderTextColor: Theme.subtext
@@ -243,6 +242,15 @@ Item {
                     }
                 }
             }
+        }
+        SettingRow {
+            title: qsTr("Publish on extensions.hypede.xyz")
+            subtitle: qsTr("Create an account and upload your theme file (Export current look) with a picture. It appears here after an antivirus and a moderator check it")
+            iconName: "emblem-shared-symbolic"
+            clickable: true
+            external: true
+            onClicked: System.openUrl(Qt.locale().name.startsWith("ru") ? "https://extensions.hypede.xyz/ru/catalog/#/submit"
+                                                                          : "https://extensions.hypede.xyz/catalog/#/submit")
         }
         SettingRow {
             title: qsTr("Refresh the store")

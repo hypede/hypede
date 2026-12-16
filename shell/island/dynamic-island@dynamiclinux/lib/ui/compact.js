@@ -1,4 +1,4 @@
-// Свёрнутый остров: маленькие виджеты слева / по центру / справа + индикаторы.
+// Свёрнутый остров
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -7,16 +7,14 @@ import St from 'gi://St';
 import {Emitter, Subscriptions, Timers} from '../utils.js';
 import {formatDuration, formatSpeed} from '../pure/format.js';
 import * as W from './widgets.js';
-import {PetSprite} from './petSprite.js';
 
 const PET_STEP_MS = 125;
 
 // Порядок отображения виджетов внутри слота
-export const WIDGET_ORDER = ['media', 'pet', 'clock', 'date', 'weather', 'cpu', 'ram', 'temp', 'fps', 'net', 'battery', 'keyboard'];
+export const WIDGET_ORDER = ['media', 'clock', 'date', 'weather', 'cpu', 'ram', 'temp', 'fps', 'net', 'battery', 'keyboard'];
 
 export const WIDGET_NAMES = {
     media: 'Музыка (обложка и эквалайзер)',
-    pet: 'Питомец',
     clock: 'Часы',
     date: 'Дата',
     weather: 'Погода',
@@ -29,21 +27,19 @@ export const WIDGET_NAMES = {
     keyboard: 'Раскладка',
 };
 
-/** Базовый класс маленького виджета. */
+// Базовый класс маленького виджета
 class CompactWidget {
     constructor(ctx) {
         this.ctx = ctx;
         this.subs = new Subscriptions();
         this.actor = W.hbox({style_class: 'di-cw', y_align: Clutter.ActorAlign.CENTER});
-        // Актёра могут уничтожить «снаружи» (например, при остановке оболочки) —
-        // подписки на сервисы снимаем сразу, чтобы не трогать мёртвые объекты
         this.actor.connect('destroy', () => {
             this._destroyed = true;
             this.subs.clear();
         });
     }
 
-    /** Повторно применить состояние (Clutter показывает актёра при добавлении в родителя). */
+    // Повторно применить состояние
     refresh() {
         this._update?.();
         this._sync?.();
@@ -121,118 +117,6 @@ class MediaWidget extends CompactWidget {
     }
 }
 
-class PetWidget extends CompactWidget {
-    constructor(ctx) {
-        super(ctx);
-        this._area = new St.Widget({
-            layout_manager: new Clutter.FixedLayout(),
-            width: 58,
-            height: ctx.theme.compactHeight - 4,
-            y_align: Clutter.ActorAlign.CENTER,
-            clip_to_allocation: false,
-        });
-        this._pet = new PetSprite({size: Math.max(14, ctx.theme.compactHeight - 14)});
-        this._pet.set_pivot_point(0.5, 0.5);
-        this._area.add_child(this._pet);
-        this.actor.add_child(this._area);
-        this._timers = new Timers();
-        this._x = 20;
-        this._dir = 1;
-        this.subs.on(ctx.services.pet, 'changed', () => this._sync());
-        this.subs.on(ctx.services.pet, 'action', (kind, emoji) => this._react(emoji));
-        this.subs.connect(this._area, 'notify::mapped', () => this._sync());
-        this._sync();
-        this._timers.timeout(1500, () => this._walk());
-    }
-
-    _sync() {
-        const pet = this.ctx.services.pet;
-        this.actor.visible = pet.enabled;
-        this._pet.setKind(pet.kind);
-        this._pet.sleeping = pet.state.sleeping;
-        if (this._area.get_stage())
-            this._pet.y = Math.round((this._area.height - this._pet.height) / 2);
-    }
-
-    // Питомец ходит «шагами» ~8 раз в секунду и подолгу отдыхает: плавная
-    // анимация заставляла бы композитор перерисовывать каждый кадр экрана.
-    _walk() {
-        if (this._destroyed)
-            return;
-        const pet = this.ctx.services.pet;
-        if (!pet.enabled || pet.state.sleeping || !this.actor.mapped || !St.Settings.get().enable_animations) {
-            this._timers.timeout(3000, () => this._walk());
-            return;
-        }
-        // Чаще отдыхает, чем ходит: каждый шаг — перерисовка экрана.
-        if (Math.random() < 0.7) {
-            if (Math.random() < 0.3)
-                this._hop();
-            this._timers.timeout(6000 + Math.random() * 12000, () => this._walk());
-            return;
-        }
-        const maxX = Math.max(0, this._area.width - this._pet.width);
-        const target = Math.round(Math.random() * maxX);
-        const dir = target >= this._pet.x ? 1 : -1;
-        // Эмодзи по умолчанию смотрят влево; отражаем при ходьбе вправо
-        this._pet.scale_x = (dir > 0) === pet.kind.facesLeft ? -1 : 1;
-        const stepPx = 1 + Math.round(this.ctx.settings.get_int('pet-speed') / 3);
-        const baseY = Math.round((this._area.height - this._pet.height) / 2);
-        let up = false;
-        this._timers.interval(PET_STEP_MS, () => {
-            if (this._destroyed)
-                return false;
-            const dx = target - this._pet.x;
-            if (!this._area.mapped || Math.abs(dx) <= stepPx) {
-                this._pet.x = this._area.mapped ? target : this._pet.x;
-                this._pet.y = baseY;
-                this._pet.stand();
-                this._timers.timeout(1500 + Math.random() * 4500, () => this._walk());
-                return false;
-            }
-            this._pet.x += Math.sign(dx) * stepPx;
-            this._pet.step();
-            // Эмодзи слегка подпрыгивают на каждом шаге
-            up = !up;
-            if (!this._pet.isDrawn)
-                this._pet.y = baseY - (up ? 1 : 0);
-            return true;
-        });
-    }
-
-    _hop() {
-        W.pulse(this._pet, 1.15, 140);
-    }
-
-    _react(emoji) {
-        if (!this._area.mapped)
-            return;
-        const bubble = new St.Label({text: emoji, style: 'font-size: 12px;', opacity: 0});
-        this._area.add_child(bubble);
-        bubble.set_position(this._pet.x + this._pet.width / 2 - 6, 0);
-        bubble.ease({
-            opacity: 255,
-            translation_y: -6,
-            duration: 300,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onComplete: () => bubble.ease({
-                opacity: 0,
-                translation_y: -14,
-                delay: 700,
-                duration: 400,
-                onComplete: () => bubble.destroy(),
-            }),
-        });
-        this._hop();
-    }
-
-    destroy() {
-        this._destroyed = true;
-        this._timers.destroy();
-        super.destroy();
-    }
-}
-
 class WeatherWidget extends CompactWidget {
     constructor(ctx) {
         super(ctx);
@@ -273,7 +157,6 @@ class StatWidget extends CompactWidget {
         const sys = ctx.services.sysmon;
         if (kind === 'fps')
             sys.acquireFps();
-        // Батарее хватает редкого опроса, остальным показателям нужен частый.
         this._live = ['cpu', 'ram', 'temp', 'fps', 'net'].includes(kind);
         if (this._live)
             sys.acquire();
@@ -331,33 +214,28 @@ class StatWidget extends CompactWidget {
     }
 }
 
-/** Индикаторы активных процессов: запись, таймер, голос, загрузки, ИИ. */
+// Индикаторы активных процессов
 class Indicators extends CompactWidget {
     constructor(ctx) {
         super(ctx);
         const t = ctx.theme;
         this.actor.add_style_class_name('di-indicators');
-        // Запись экрана
         this._rec = W.hbox({style_class: 'di-ind'});
         this._recDot = new St.Widget({style_class: 'di-rec-dot', width: 8, height: 8, y_align: Clutter.ActorAlign.CENTER});
         this._recLabel = W.label('', {cls: 'di-cw-text di-mono', style: `color: ${t.danger};`});
         W.add(this._rec, this._recDot, this._recLabel);
-        // Голос
         this._voice = W.hbox({style_class: 'di-ind'});
         this._voiceIcon = W.icon('audio-input-microphone-symbolic', 14, `color: ${t.danger};`);
         this._voiceLabel = W.label('', {cls: 'di-cw-text di-mono'});
         W.add(this._voice, this._voiceIcon, this._voiceLabel);
-        // Таймер
         this._timer = W.hbox({style_class: 'di-ind'});
         this._timerIcon = W.icon('alarm-symbolic', 13, `color: ${t.warning};`);
         this._timerLabel = W.label('', {cls: 'di-cw-text di-mono', style: `color: ${t.warning};`});
         W.add(this._timer, this._timerIcon, this._timerLabel);
-        // Загрузки
         this._dl = W.hbox({style_class: 'di-ind'});
         this._dlIcon = W.icon('folder-download-symbolic', 13, `color: ${t.accent};`);
         this._dlLabel = W.label('', {cls: 'di-cw-text di-mono'});
         W.add(this._dl, this._dlIcon, this._dlLabel);
-        // ИИ думает
         this._ai = W.label('✦', {cls: 'di-cw-text', style: `color: ${t.accent};`});
 
         W.add(this.actor, this._rec, this._voice, this._timer, this._dl, this._ai);
@@ -417,7 +295,6 @@ const FACTORIES = {
     clock: ctx => new ClockWidget(ctx, 'clock'),
     date: ctx => new ClockWidget(ctx, 'date'),
     media: ctx => new MediaWidget(ctx),
-    pet: ctx => new PetWidget(ctx),
     weather: ctx => new WeatherWidget(ctx),
     cpu: ctx => new StatWidget(ctx, 'cpu'),
     ram: ctx => new StatWidget(ctx, 'ram'),
@@ -428,7 +305,7 @@ const FACTORIES = {
     keyboard: ctx => new StatWidget(ctx, 'keyboard'),
 };
 
-/** Разбирает настройку compact-layout. */
+// Разбирает настройку compact-layout
 export function parseLayout(json) {
     let layout = {};
     try {
@@ -459,7 +336,6 @@ export class CompactView extends Emitter {
         this._left = W.hbox({style_class: 'di-slot di-slot-left', x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER});
         this._center = W.hbox({style_class: 'di-slot di-slot-center', x_expand: true, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
         this._right = W.hbox({style_class: 'di-slot di-slot-right', x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER});
-        // Боковые слоты в St.Bin одинаковой ширины — так центр всегда по центру
         this._leftBin = new St.Bin({child: this._left, y_align: Clutter.ActorAlign.CENTER});
         this._rightBin = new St.Bin({child: this._right, y_align: Clutter.ActorAlign.CENTER});
         W.add(this._box, this._leftBin, this._center, this._rightBin);
@@ -467,7 +343,6 @@ export class CompactView extends Emitter {
 
         this._build();
         ctx.settings.connectObject('changed::compact-layout', () => this._rebuild(), this);
-        // Содержимое слотов изменилось (новый текст, показ/скрытие виджета) — пересчитываем ширину
         for (const slot of [this._left, this._center, this._right])
             slot.connect('queue-relayout', () => this.queueSize());
     }
@@ -488,7 +363,6 @@ export class CompactView extends Emitter {
                 console.error(`[dynamic-island] compact widget ${id}: ${e.message}`);
             }
         }
-        // Индикаторы всегда в правом слоте, первыми
         this._indicators = new Indicators(this.ctx);
         this._right.insert_child_at_index(this._indicators.actor, 0);
         this._indicators.refresh();
@@ -503,9 +377,8 @@ export class CompactView extends Emitter {
         this._build();
     }
 
-    /** Естественная ширина содержимого. */
+    // Естественная ширина содержимого
     measure() {
-        // Левая и правая части должны быть одинаковой ширины, чтобы центр был по центру
         const [, l] = this._left.get_preferred_width(-1);
         const [, c] = this._center.get_preferred_width(-1);
         const [, r] = this._right.get_preferred_width(-1);

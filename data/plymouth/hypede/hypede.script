@@ -1,7 +1,4 @@
-# Заставка загрузки HypeDE.
-#
-# Логотип проявляется в центре, под ним бежит волна из точек цвета акцента
-# HypeDE. Для зашифрованного диска — поле пароля в стиле экрана блокировки.
+# Заставка загрузки HypeDE
 
 Window.SetBackgroundTopColor(0.043, 0.063, 0.125);
 Window.SetBackgroundBottomColor(0.078, 0.110, 0.200);
@@ -16,43 +13,77 @@ logo.sprite = Sprite(logo.image);
 logo.sprite.SetX(X + W / 2 - logo.image.GetWidth() / 2);
 logo.sprite.SetY(Y + H / 2 - logo.image.GetHeight() / 2 - 40);
 logo.sprite.SetOpacity(0);
+logo.sprite.SetZ(2);
 
-DOTS = 9;
-dot_image = Image("dot.png");
-for (i = 0; i < DOTS; i++) {
-    dots[i] = Sprite(dot_image);
-    dots[i].SetOpacity(0);
+# Название прячется за логотипом , пока не начнётся концовка
+word.image = Image("wordmark.png");
+word.sprite = Sprite(word.image);
+word.sprite.SetY(Y + H / 2 - 40 - word.image.GetHeight() / 2);
+word.sprite.SetOpacity(0);
+word.sprite.SetZ(1);
+LOGO = 136;  # сам знак в logo.png, без свечения
+GAP = 24;
+
+# Кадры фигур по 50 мс
+FRAMES = 72;
+for (i = 0; i < FRAMES; i++) {
+    if (i < 10)
+        shape_frames[i] = Image("shape-0" + i + ".png");
+    else
+        shape_frames[i] = Image("shape-" + i + ".png");
 }
+shape = Sprite(shape_frames[0]);
+shape.SetOpacity(0);
 
 time = 0;
 mode = "boot";
+outro = -1;  # с какого обновления идёт концовка; -1 — ещё нет
 
-fun place_dots(alpha) {
-    spacing = 18;
-    left = X + W / 2 - (DOTS - 1) * spacing / 2 - dot_image.GetWidth() / 2;
-    base = Y + H / 2 + logo.image.GetHeight() / 2 + 10;
-    for (i = 0; i < DOTS; i++) {
-        phase = time * 0.16 - i * 0.55;
-        lift = Math.Sin(phase);
-        dots[i].SetX(left + i * spacing);
-        dots[i].SetY(base - lift * 9);
-        dots[i].SetOpacity(alpha * (0.35 + 0.65 * (lift + 1) / 2));
-    }
+fun place_shape(alpha) {
+    shape.SetImage(shape_frames[Math.Int(time / 2.5) % FRAMES]);
+    shape.SetX(X + W / 2 - shape_frames[0].GetWidth() / 2);
+    shape.SetY(Y + H / 2 + logo.image.GetHeight() / 2 - 6);
+    shape.SetOpacity(alpha);
+}
+
+fun ease(p) {
+    p = Math.Min(Math.Max(p, 0), 1);
+    return 1 - (1 - p) * (1 - p) * (1 - p);
+}
+
+fun place_outro(slide, gone) {
+    cx = X + W / 2 - slide * (word.image.GetWidth() + GAP) / 2;
+    logo.sprite.SetX(cx - logo.image.GetWidth() / 2);
+    logo.sprite.SetOpacity(gone);
+    word.sprite.SetX(cx - word.image.GetWidth() / 2 + slide * (LOGO / 2 + GAP + word.image.GetWidth() / 2));
+    word.sprite.SetOpacity(slide * gone);
 }
 
 fun refresh() {
     time++;
-    # Логотип проявляется за первую секунду.
     fade = Math.Min(time / 50, 1);
-    logo.sprite.SetOpacity(fade);
-    if (mode == "boot")
-        place_dots(fade);
-    else
-        place_dots(0);
+    if (outro >= 0) {
+        t = (time - outro) / 50;
+        place_outro(ease(t / 0.7), 1 - ease((t - 1.6) / 0.7));
+        place_shape(fade * (1 - ease(t / 0.3)));
+    } else {
+        logo.sprite.SetOpacity(fade);
+        if (mode == "boot")
+            place_shape(fade);
+        else
+            place_shape(0);
+    }
 }
 Plymouth.SetRefreshFunction(refresh);
 
-# ------------------------------------------------------------------ пароль
+# Концовка — когда загрузка почти закончилась, и только при включении
+fun boot_progress(duration, progress) {
+    if (outro < 0 && progress > 0.85 && mode == "boot" && Plymouth.GetMode() == "boot")
+        outro = time;
+}
+Plymouth.SetBootProgressFunction(boot_progress);
+
+# Пароль
 
 prompt.entry = Image("entry.png");
 prompt.lock = Image("lock.png");
@@ -114,7 +145,7 @@ fun display_normal() {
 }
 Plymouth.SetDisplayNormalFunction(display_normal);
 
-# ------------------------------------------------------------------ сообщения
+# Сообщения
 
 message_sprite = Sprite();
 fun show_message(text) {
@@ -126,6 +157,6 @@ Plymouth.SetMessageFunction(show_message);
 
 fun quit() {
     hide_prompt();
-    place_dots(0);
+    place_shape(0);
 }
 Plymouth.SetQuitFunction(quit);

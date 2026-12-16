@@ -1,10 +1,7 @@
 import QtQuick
 import HypeSettings
 
-// Программы автозапуска и переключатели «запускать в HypeDE».
-// Выключенные попадают в dev.hypede.session disabled-autostart: их не
-// запустит только сеанс HypeDE, обычный GNOME и Plasma их по-прежнему
-// запускают. Добавить свою программу — модуль KDE «Автозапуск» (Приложения).
+// Программы автозапуска и переключатели «запускать в HypeDE»
 Item {
     id: block
     readonly property var session: GSettingsHub.schema("dev.hypede.session")

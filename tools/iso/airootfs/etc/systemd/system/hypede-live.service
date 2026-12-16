@@ -1,5 +1,5 @@
 [Unit]
-Description=HypeDE live session user
+Description=HypeOS live session user
 ConditionPathExists=/run/archiso
 Before=display-manager.service systemd-user-sessions.service
 

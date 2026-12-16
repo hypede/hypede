@@ -1,4 +1,4 @@
-// Сам «остров»: форма, состояния (свёрнут / живая активность / раскрыт), анимации, наведение.
+// Сам «остров»
 
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
@@ -21,9 +21,7 @@ export const State = {
 const ACTIVITY_HEIGHT_EXTRA = 34;
 
 export class Island extends Emitter {
-    /**
-     * @param {object} ctx  {extension, settings, services}
-     */
+    // @param {object} ctx {extension, settings, services}
     constructor(ctx) {
         super();
         this.ctx = ctx;
@@ -44,13 +42,12 @@ export class Island extends Emitter {
             this._connect();
             this._place(false);
         } catch (e) {
-            // Не оставляем на экране недостроенный остров
             this._abort();
             throw e;
         }
     }
 
-    /** Убирает всё, что успело создаться, если сборка острова не удалась. */
+    // Убирает всё, что успело создаться
     _abort() {
         this._timers.destroy();
         Main.layoutManager.disconnectObject(this);
@@ -65,7 +62,7 @@ export class Island extends Emitter {
             safe(() => v?.destroy(), 'destroy view');
     }
 
-    // ================================================================ построение
+    // построение
 
     _build() {
         const t = this.theme;
@@ -90,7 +87,6 @@ export class Island extends Emitter {
         this.activity = new ActivityView(this.ctx);
         this.expanded = new ExpandedView(this.ctx);
 
-        // Обрезка содержимого — во внутреннем контейнере, чтобы не обрезать тень острова
         this._clip = new St.Widget({
             layout_manager: new Clutter.FixedLayout(),
             clip_to_allocation: true,
@@ -102,8 +98,6 @@ export class Island extends Emitter {
         this._clip.add_child(this.compact.actor);
         this._clip.add_child(this.activity.actor);
         this._clip.add_child(this.expanded.actor);
-        // Дочерние виды имеют фиксированный размер и всегда центрированы:
-        // при анимации остров «раскрывает» их, а не сжимает.
         this.actor.connect('notify::width', () => this._centerChildren());
         this.activity.actor.visible = false;
         this.activity.actor.opacity = 0;
@@ -115,7 +109,6 @@ export class Island extends Emitter {
             trackFullscreen: this.settings.get_boolean('hide-in-fullscreen'),
         });
 
-        // Резерв места сверху (струт), чтобы развёрнутые окна не заезжали под остров
         if (this.settings.get_boolean('reserve-space')) {
             this._strut = new St.Widget({reactive: false, opacity: 0, name: 'dynamicIslandStrut'});
             addChrome(Main.layoutManager, this._strut, {
@@ -172,7 +165,7 @@ export class Island extends Emitter {
         this.expanded.on('request-pin', () => this._pin());
     }
 
-    // ================================================================ геометрия
+    // геометрия
 
     get monitor() {
         return Main.layoutManager.primaryMonitor ?? {x: 0, y: 0, width: global.stage.width, height: global.stage.height};
@@ -232,17 +225,12 @@ export class Island extends Emitter {
         return t.compactRadius;
     }
 
-    /**
-     * Ставит остров в нужное место с нужным размером.
-     *
-     * @param {boolean} animate
-     */
+    // Ставит остров в нужное место с нужным размером
     _place(animate = true) {
         const mon = this.monitor;
         const t = this.theme;
         this._sizeChildren();
         const [w, h] = this._targetSize();
-        // Оболочка может задать своё место (HypeDE ставит остров на полку).
         const anchor = globalThis.hypedeIsland?.anchor(this.state === State.COMPACT ? 'compact' : 'open', w, h);
         const x = anchor ? anchor.x : Math.round(mon.x + (mon.width - w) / 2);
         const y = anchor ? anchor.y : mon.y + t.topMargin;
@@ -269,7 +257,7 @@ export class Island extends Emitter {
         this._animateRadius(this._targetRadius(), duration);
     }
 
-    /** Плавное изменение скругления (CSS-свойства нельзя анимировать через ease). */
+    // Плавное изменение скругления
     _animateRadius(target, duration) {
         if (this._radiusTimeline) {
             this._radiusTimeline.stop();
@@ -307,13 +295,9 @@ export class Island extends Emitter {
         });
     }
 
-    // ================================================================ состояния
+    // состояния
 
-    /**
-     * Раскрыть остров.
-     *
-     * @param {{tab?: string, pin?: boolean, focus?: boolean}} [opts]
-     */
+    // Раскрыть остров
     expand(opts = {}) {
         this._cancelTimers();
         if (opts.tab)
@@ -334,7 +318,7 @@ export class Island extends Emitter {
             this._timers.timeout(Math.min(250, this.theme.dur(0.5)), () => this.expanded.focusCurrent());
     }
 
-    /** Свернуть остров. */
+    // Свернуть остров
     collapse() {
         this._cancelTimers();
         this._unpin();
@@ -351,7 +335,6 @@ export class Island extends Emitter {
         }
         this._place(true);
         this.emit('state-changed', this.state);
-        // Отложенные живые активности
         this._timers.timeout(this.theme.dur(1) + 200, () => this._nextActivity());
     }
 
@@ -418,26 +401,9 @@ export class Island extends Emitter {
         });
     }
 
-    // ================================================================ живые активности
+    // живые активности
 
-    /**
-     * Показать короткое событие (как «живая активность» в iPhone).
-     *
-     * @param {object} a
-     * @param {string} a.source  тип источника (для фильтра в настройках)
-     * @param {string} [a.emoji]
-     * @param {string|Gio.Icon} [a.icon]
-     * @param {string} [a.image]
-     * @param {string} a.title
-     * @param {string} [a.subtitle]
-     * @param {string} [a.accent]
-     * @param {number} [a.duration]
-     * @param {number} [a.progress]
-     * @param {Function} [a.onClick]
-     * @param {string} [a.tab]
-     * @param {Array<{icon: string, label?: string, onClick: Function}>} [a.actions]
-     * @param {string} [a.key]  одинаковый ключ заменяет предыдущую активность
-     */
+    // Показать короткое событие
     showActivity(a) {
         if (!this.settings.get_boolean('live-activities'))
             return;
@@ -506,7 +472,7 @@ export class Island extends Emitter {
             this._timers.timeout(this.theme.dur(1) + 250, () => this._nextActivity());
     }
 
-    /** Лёгкая «пульсация» острова. */
+    // Лёгкая «пульсация» острова
     pulse() {
         if (this.theme.animDuration <= 0)
             return;
@@ -525,7 +491,7 @@ export class Island extends Emitter {
         });
     }
 
-    // ================================================================ ввод
+    // ввод
 
     _cancelTimers() {
         this._expandTimer = this._timers.clear(this._expandTimer);
@@ -537,7 +503,6 @@ export class Island extends Emitter {
         if (hover) {
             this._collapseTimer = this._timers.clear(this._collapseTimer);
             if (this.state !== State.EXPANDED && this.settings.get_boolean('hover-expand') && !this._expandTimer) {
-                // Над живой активностью ждём дольше, чтобы по ней можно было кликнуть
                 const delay = this.state === State.ACTIVITY
                     ? Math.max(800, this.settings.get_int('hover-delay'))
                     : this.settings.get_int('hover-delay');
@@ -564,7 +529,6 @@ export class Island extends Emitter {
 
     _onPress(event) {
         if (this.state === State.COMPACT) {
-            // Средняя кнопка — play/pause, правая — сразу настройки острова
             const button = event.get_button?.() ?? 1;
             if (button === 2) {
                 this.services.media.current?.playPause();
@@ -579,7 +543,6 @@ export class Island extends Emitter {
     _onScroll(event) {
         if (this.state !== State.COMPACT)
             return Clutter.EVENT_PROPAGATE;
-        // Прокрутка над свёрнутым островом меняет громкость
         const dir = event.get_scroll_direction();
         const c = this.services.controls;
         if (!c.hasVolume)
@@ -646,7 +609,6 @@ export class Island extends Emitter {
             return Clutter.EVENT_PROPAGATE;
         }
 
-        // Первый клик внутри раскрытого острова «закрепляет» его и включает клавиатуру
         if (press && this.state === State.EXPANDED)
             this._pin();
         return Clutter.EVENT_PROPAGATE;
@@ -666,7 +628,6 @@ export class Island extends Emitter {
             Main.popModal(grab);
             return;
         }
-        // Если система отняла захват (например, открылось меню), сворачиваемся
         grab.connectObject('notify::revoked', () => {
             if (this._grab === grab && grab.revoked)
                 this.collapse();
@@ -677,7 +638,7 @@ export class Island extends Emitter {
         this.emit('pinned', true);
     }
 
-    /** Получили ли мы действительно клавиатуру (API захвата отличается в GNOME 50). */
+    // Получили ли мы действительно клавиатуру
     _grabUsable(grab) {
         if (typeof grab.get_seat_state === 'function')
             return (grab.get_seat_state() & Clutter.GrabState.KEYBOARD) !== 0;
@@ -697,7 +658,7 @@ export class Island extends Emitter {
         this.emit('pinned', false);
     }
 
-    /** Временно отпустить клавиатуру (например, чтобы вставить текст в окно). */
+    // Временно отпустить клавиатуру
     releaseFocus() {
         this.collapse();
     }
@@ -715,7 +676,7 @@ export class Island extends Emitter {
         this.actor.reactive = !hide;
     }
 
-    // ================================================================ уничтожение
+    // уничтожение
 
     destroy() {
         this._unpin();

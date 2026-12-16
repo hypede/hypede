@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Dialogs
 import HypeSettings
 
-// Картинка в ключе-адресе (file://…). Пусто — «как на рабочем столе».
+// Картинка в ключе-адресе
 SettingRow {
     id: row
     property var settings

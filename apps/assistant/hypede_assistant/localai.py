@@ -31,8 +31,7 @@ SCHEMA = "dev.hypede.assistant"
 SERVICE = "hypede-ai.service"
 PORT = 8765
 
-# Модели: маленькая быстрая и побольше, поумнее. Обе — Gemma 3, без
-# регистрации на Hugging Face (выкладка ggml-org).
+# Модели
 MODELS = {
     "small": {
         "name": "Gemma 3 270M",
@@ -74,22 +73,73 @@ def engine() -> str | None:
     return shutil.which("llama-server")
 
 
+def engine_problem() -> str | None:
+    """Почему llama-server не запускается, или None."""
+    server = engine()
+    if not server:
+        return "llama-server is not installed"
+    try:
+        result = subprocess.run([server, "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.PIPE, text=True, timeout=20,
+                                env={**os.environ, "LC_ALL": "C.UTF-8"})
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return str(error)
+    if result.returncode == 0:
+        return None
+    lines = [line.strip() for line in result.stderr.splitlines() if line.strip()]
+    return next((line for line in lines if "error while loading shared libraries" in line),
+                lines[-1] if lines else f"llama-server exited with code {result.returncode}")
+
+
 def report(step: str, **fields) -> None:
     print(json.dumps({"step": step, **fields}), flush=True)
 
 
+# Почему pacman не поставил пакет
+PACMAN_PROBLEMS = (
+    ("locked", ("unable to lock database",)),
+    ("missing", ("target not found",)),
+    ("outdated", ("signature", "unknown trust", "keyring", "invalid or corrupted package", "error: 404",
+                  "could not satisfy dependencies", "breaks dependency", "conflicting files", "are in conflict")),
+    ("download", ("failed retrieving file", "failed to retrieve", "could not resolve host",
+                  "download library error")),
+)
+
+
+def pacman_problem(stderr: str) -> tuple[str, str]:
+    """Код причины и строка, которая её называет."""
+    lines = [line.strip() for line in stderr.splitlines() if line.strip()]
+    text = stderr.lower()
+    code = next((code for code, needles in PACMAN_PROBLEMS if any(n in text for n in needles)), "other")
+    reasons = [line for line in lines if line.startswith(("error:", "::")) and
+               "failed to commit transaction" not in line and "failed to prepare transaction" not in line]
+    return code, (reasons or lines or ["llama-cpp was not installed"])[0]
+
+
 def install_engine() -> bool:
     if engine():
+        problem = engine_problem()
+        if problem:
+            report("error", code="outdated", message=problem)
+            return False
         return True
     report("engine")
-    # Пакет есть в репозитории Arch (extra/llama-cpp) и Arch Linux ARM.
     if not shutil.which("pacman"):
-        report("error", message="llama.cpp is not installed and pacman is missing")
+        report("error", code="missing", message="llama.cpp is not installed and pacman is missing")
         return False
     result = subprocess.run(["pkexec", "pacman", "-S", "--needed", "--noconfirm", "llama-cpp"],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+                            env={**os.environ, "LC_ALL": "C.UTF-8"})
+    if result.returncode in (126, 127):
+        report("error", code="cancelled", message="authentication was cancelled")
+        return False
     if result.returncode != 0 or not engine():
-        report("error", message=(result.stderr.strip().splitlines() or ["llama-cpp was not installed"])[-1])
+        code, message = pacman_problem(result.stderr)
+        report("error", code=code, message=message)
+        return False
+    problem = engine_problem()
+    if problem:
+        report("error", code="outdated", message=problem)
         return False
     return True
 
@@ -119,34 +169,53 @@ def download_model(model: str) -> bool:
                     report("model", done=done, total=info["size"], percent=percent)
                     last = percent
     except OSError as error:
-        report("error", message=str(error))
+        report("error", code="download", message=str(error))
         return False
     if os.path.getsize(partial) != info["size"]:
-        report("error", message="the download is incomplete, try again")
+        report("error", code="download", message="the download is incomplete, try again")
         return False
     os.replace(partial, path)
     return True
 
 
-def write_service() -> None:
-    unit_dir = os.path.join(GLib.get_user_config_dir(), "systemd", "user")
-    os.makedirs(unit_dir, exist_ok=True)
+def service_text() -> str:
     program = shutil.which("hypede-ai") or os.path.abspath(sys.argv[0])
-    with open(os.path.join(unit_dir, SERVICE), "w") as unit:
-        unit.write(f"""[Unit]
+    return f"""[Unit]
 Description=HypeDE local AI (llama.cpp)
 After=graphical-session.target
 PartOf=graphical-session.target
+# Не перезапускать без конца, если сервер не может запуститься.
+StartLimitIntervalSec=60
+StartLimitBurst=3
+# Запускает и останавливает помощник (hypede-assistant): модель держится
+# в памяти, только пока окно помощника открыто.
 
 [Service]
 ExecStart={program} serve
 Restart=on-failure
 RestartSec=5
+# 1 — нет модели, 127 — llama-server не находит библиотек: перезапуск не поможет.
+RestartPreventExitStatus=1 127
 Nice=10
 
-[Install]
-WantedBy=graphical-session.target
-""")
+"""
+
+
+def write_service() -> bool:
+    """Записать службу; True, если файл изменился."""
+    unit_dir = os.path.join(GLib.get_user_config_dir(), "systemd", "user")
+    os.makedirs(unit_dir, exist_ok=True)
+    path = os.path.join(unit_dir, SERVICE)
+    text = service_text()
+    try:
+        with open(path) as unit:
+            if unit.read() == text:
+                return False
+    except OSError:
+        pass
+    with open(path, "w") as unit:
+        unit.write(text)
+    return True
 
 
 def systemctl(*args: str) -> bool:
@@ -163,13 +232,29 @@ def install(model: str) -> int:
     report("service")
     write_service()
     systemctl("daemon-reload")
-    systemctl("enable", SERVICE)
+    systemctl("disable", SERVICE)
     systemctl("restart", SERVICE)
     if s:
         s.set_string("provider", "local")
         s.set_boolean("enabled", True)
     report("done", model=MODELS[model]["name"])
     return 0
+
+
+def start_for_assistant() -> None:
+    """Помощник открылся с локальным ИИ."""
+    if not os.path.exists(os.path.join(GLib.get_user_config_dir(), "systemd", "user", SERVICE)):
+        return
+    if write_service():
+        systemctl("daemon-reload")
+    if systemctl("is-enabled", "--quiet", SERVICE):
+        systemctl("disable", SERVICE)
+    systemctl("reset-failed", SERVICE)
+    systemctl("start", "--no-block", SERVICE)
+
+
+def stop_for_assistant() -> None:
+    systemctl("stop", "--no-block", SERVICE)
 
 
 def serve() -> int:
@@ -188,8 +273,8 @@ def status() -> int:
     model = chosen_model()
     installed = os.path.exists(model_path(model))
     running = systemctl("is-active", "--quiet", SERVICE)
-    print(json.dumps({"engine": bool(engine()), "model": MODELS[model]["name"], "installed": installed,
-                      "running": running, "port": PORT}))
+    print(json.dumps({"engine": bool(engine()), "engine_error": engine_problem() if engine() else None,
+                      "model": MODELS[model]["name"], "installed": installed, "running": running, "port": PORT}))
     return 0
 
 

@@ -4,17 +4,19 @@ import QtQuick.Dialogs
 import QtQuick.Effects
 import HypeSettings
 
-// Темы: галерея встроенных и своих, сохранение текущего вида, импорт и
-// экспорт в файл (.json или .txt). Всю работу делает hypede-theme.
+// Темы
 Item {
     id: block
     readonly property var shell: GSettingsHub.schema("dev.hypede.shell")
     readonly property bool available: System.hasProgram("hypede-theme")
+    readonly property bool studio: System.hasProgram("hypede-theme-studio")
     readonly property string currentName: shell.revision >= 0 && shell.hasKey("theme-name") ? shell.value("theme-name") : ""
     property var themes: []
     property string status: ""
     property bool statusError: false
     property bool saving: false
+    // Тема, которая сейчас применяется
+    property var applying: null
 
     width: parent ? parent.width : 0
     implicitHeight: column.implicitHeight + 16
@@ -41,8 +43,10 @@ Item {
         block.statusError = false
     }
     function apply(t) {
-        if (tool(["apply", t.id]).ok)
-            say(qsTr("Theme “%1” applied").arg(t.name))
+        if (block.applying)
+            return
+        block.applying = t
+        System.runAsync(["hypede-theme", "apply", t.id], "theme-apply")
     }
     function localPath(url) {
         return decodeURIComponent(url.toString().replace(/^file:\/\//, ""))
@@ -51,9 +55,18 @@ Item {
     Component.onCompleted: reload()
     Connections {
         target: System
-        function onProcessFinished(tag, ok) {
+        function onProcessFinished(tag, ok, out, err) {
             if (tag === "store-install" && ok)
                 block.reload()
+            if (tag !== "theme-apply" || !block.applying)
+                return
+            if (ok)
+                block.say(qsTr("Theme “%1” applied").arg(block.applying.name))
+            else {
+                block.status = err || qsTr("Something went wrong")
+                block.statusError = true
+            }
+            block.applying = null
         }
     }
 
@@ -179,6 +192,18 @@ Item {
                                 width: 14; height: 14
                             }
                         }
+                        // Пока тема применяется
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 14
+                            visible: block.applying !== null && block.applying.id === card.modelData.id
+                            color: Qt.rgba(0, 0, 0, 0.45)
+                            ShapeLoader {
+                                anchors.centerIn: parent
+                                width: 44; height: 44
+                                running: parent.visible
+                            }
+                        }
                         MouseArea {
                             id: cardMouse
                             anchors.fill: parent
@@ -186,13 +211,29 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: block.apply(card.modelData)
                         }
-                        // Своя тема: удалить и экспортировать.
+                        // Своя тема
                         Row {
                             visible: cardMouse.containsMouse || delMouse.containsMouse || expMouse.containsMouse
+                                     || editMouse.containsMouse
                             anchors.left: parent.left
                             anchors.top: parent.top
                             anchors.margins: 8
                             spacing: 6
+                            Rectangle {
+                                visible: block.studio
+                                width: 26; height: 26; radius: 13
+                                color: Qt.rgba(0, 0, 0, 0.55)
+                                SymbolIcon { anchors.centerIn: parent; source: "document-edit-symbolic"; tint: "white"; width: 14; height: 14 }
+                                MouseArea {
+                                    id: editMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: System.run(["hypede-theme-studio", card.modelData.id])
+                                }
+                                QQC2.ToolTip.visible: editMouse.containsMouse
+                                QQC2.ToolTip.text: qsTr("Edit in Theme Studio")
+                            }
                             Rectangle {
                                 width: 26; height: 26; radius: 13
                                 color: Qt.rgba(0, 0, 0, 0.55)
@@ -245,11 +286,41 @@ Item {
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
                     }
+                    // Что ещё меняет тема
+                    Row {
+                        anchors.right: preview.right
+                        anchors.bottom: preview.bottom
+                        anchors.margins: 8
+                        spacing: 4
+                        Repeater {
+                            model: [card.modelData.sounds ? "audio-volume-high-symbolic" : "",
+                                    card.modelData.icons ? "view-app-grid-symbolic" : "",
+                                    card.modelData.css ? "applications-graphics-symbolic" : ""].filter(i => i)
+                            delegate: Rectangle {
+                                required property string modelData
+                                width: 22; height: 22; radius: 11
+                                color: Qt.rgba(0, 0, 0, 0.55)
+                                SymbolIcon { anchors.centerIn: parent; source: parent.modelData; tint: "white"; width: 12; height: 12 }
+                            }
+                        }
+                    }
                 }
             }
         }
 
         Item { width: 1; height: 12 }
+
+        // Студия тем
+        SettingRow {
+            visible: block.studio
+            title: qsTr("Theme Studio")
+            subtitle: qsTr("Make a theme setting by setting, with your own sounds, icons and shell styles")
+            iconName: "applications-graphics-symbolic"
+            ChromeButton {
+                text: qsTr("Open")
+                onClicked: System.run(["hypede-theme-studio"])
+            }
+        }
 
         // Сохранить текущий вид
         SettingRow {

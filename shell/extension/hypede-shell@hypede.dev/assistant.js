@@ -1,9 +1,4 @@
-// ИИ-помощник в оболочке.
-//
-// Сам помощник — отдельное приложение (apps/assistant): встроенный браузер с
-// чатом выбранного провайдера. Оболочка ставит его окно боковой панелью у
-// правого края экрана, как в Chrome OS, и даёт другим частям (лаунчеру)
-// функцию «спросить» и название провайдера для кнопок.
+// ИИ-помощник в оболочке
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -13,7 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const APP_ID = 'dev.hypede.Assistant';
 const MARGIN = 8;
 
-// Те же провайдеры, что в apps/assistant/hypede_assistant/providers.py.
+// Те же провайдеры, что в apps/assistant/hypede_assistant/providers.py
 const PROVIDER_NAMES = {
     claude: 'Claude', gemini: 'Gemini', mistral: 'Mistral',
     chatgpt: 'ChatGPT', grok: 'Grok', deepseek: 'DeepSeek', local: 'HypeDE AI',
@@ -43,7 +38,15 @@ export class Assistant {
         return PROVIDER_NAMES[this._settings?.get_string('provider')] ?? 'Claude';
     }
 
-    // Открыть помощника с вопросом и файлами (пути).
+    connectChanged(callback, owner) {
+        this._settings?.connectObject('changed', () => callback(), owner);
+    }
+
+    disconnectChanged(owner) {
+        this._settings?.disconnectObject(owner);
+    }
+
+    // Открыть помощника с вопросом и файлами
     ask(prompt = '', files = []) {
         const argv = ['hypede-assistant'];
         if (prompt)
@@ -58,9 +61,8 @@ export class Assistant {
         }
     }
 
-    // Окно помощника — боковая панель во всю высоту рабочей области.
+    // Окно помощника — боковая панель во всю высоту рабочей области
     _onWindow(window) {
-        // На Wayland идентификатор приложения приходит чуть позже самого окна.
         const isAssistant = () => window.get_wm_class() === APP_ID ||
             window.get_gtk_application_id() === APP_ID;
         if (!isAssistant()) {
@@ -91,7 +93,6 @@ export class Assistant {
                 width, area.height - 2 * MARGIN);
             window.make_above();
         };
-        // Если окно уже показано — сразу, иначе после первого кадра.
         if (actor && !actor.visible) {
             actor.connectObject('first-frame', () => {
                 actor.disconnectObject(this);

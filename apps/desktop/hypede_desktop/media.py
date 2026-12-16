@@ -1,8 +1,4 @@
-"""Живые обои из файла: видео (через GStreamer) или анимированный GIF.
-
-Звук всегда выключен, видео повторяется по кругу. Когда рабочий стол закрыт
-развёрнутым окном, оболочка просит поставить паузу (действие app.pause).
-"""
+"""Живые обои из файла."""
 
 from __future__ import annotations
 
@@ -70,8 +66,6 @@ class LiveBackground(Gtk.Picture):
         delay = self._iter.get_delay_time()
         if delay < 0:
             return GLib.SOURCE_REMOVE
-        # Слишком быстрые GIF (задержка 0–10 мс) браузеры показывают со
-        # скоростью 10 кадров в секунду — так же и здесь.
         delay = max(delay, 20) if delay > 10 else 100
 
         def advance():

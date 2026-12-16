@@ -1,4 +1,4 @@
-// Перехват уведомлений GNOME для показа внутри острова.
+// Перехват уведомлений GNOME для показа внутри острова
 
 import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
@@ -100,7 +100,7 @@ export class NotificationService extends Emitter {
         this.emit('notification', item);
     }
 
-    /** Переключить «Не беспокоить». */
+    // Переключить «Не беспокоить»
     setDnd(on) {
         this._notifSettings.set_boolean('show-banners', !on);
     }

@@ -1,9 +1,4 @@
-"""Приложение рабочего стола: по окну на монитор.
-
-Окна прозрачные и без рамки; оболочка (desktop.js) ставит каждое на свой
-монитор под всеми окнами и прячет из списков окон. Значки — только на
-основном мониторе (окно «hypede-desktop-0»), живые обои из файла — на всех.
-"""
+"""Приложение рабочего стола."""
 
 from __future__ import annotations
 
@@ -49,17 +44,17 @@ window.hypede-desktop, window.hypede-desktop > overlay { background: none; box-s
 .desktop-icon.selected { background-color: alpha(@hd_accent, 0.36); border-color: alpha(@hd_accent, 0.75); }
 .desktop-icon.drop-target { background-color: alpha(@hd_accent, 0.50); border-color: @hd_accent; }
 .desktop-icon.dragging { opacity: 0.45; }
-.desktop-icon-image { -gtk-icon-shadow: 0 2px 6px alpha(black, 0.35); }
+.desktop-icon-image { -gtk-icon-shadow: 0 1px 3px alpha(black, 0.25); }
 .desktop-icon-image.thumbnail { border-radius: 6px; }
 .desktop-icon-label {
   color: white;
   font-weight: 500;
   font-size: 10pt;
-  text-shadow: 0 1px 2px alpha(black, 0.9), 0 0 6px alpha(black, 0.55);
+  text-shadow: 0 1px 3px alpha(black, 0.45);
   padding: 1px 4px;
   border-radius: 6px;
 }
-.desktop-icon.selected .desktop-icon-label { text-shadow: 0 1px 2px alpha(black, 0.8); }
+.desktop-icon.selected .desktop-icon-label { text-shadow: 0 1px 3px alpha(black, 0.35); }
 @keyframes hd-appear { from { opacity: 0; transform: scale(0.82); } to { opacity: 1; transform: none; } }
 .appear { animation: hd-appear 260ms cubic-bezier(0.2, 0.8, 0.2, 1.2); }
 """
@@ -129,7 +124,6 @@ class Application(Adw.Application):
         Gtk.StyleContext.add_provider_for_display(display, self._css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         self._update_accent()
 
-        # Оболочка ставит видео на паузу, когда рабочий стол закрыт окнами.
         pause = Gio.SimpleAction.new("pause", GLib.VariantType.new("b"))
         pause.connect("activate", lambda _a, value: self._set_paused(value.get_boolean()))
         self.add_action(pause)

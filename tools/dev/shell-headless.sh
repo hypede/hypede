@@ -1,11 +1,5 @@
 #!/bin/bash
-# Запускает GNOME Shell с HypeDE без экрана (виртуальный монитор) — для
-# проверки расширения и скриншотов в контейнере или по SSH.
-#
-#   tools/dev/shell-headless.sh start [WxH[,WxH…]] — запустить (несколько мониторов через запятую)
-#   tools/dev/shell-headless.sh shot FILE     — снимок экрана
-#   tools/dev/shell-headless.sh eval 'JS'     — выполнить JS в оболочке
-#   tools/dev/shell-headless.sh stop
+# Запускает GNOME Shell с HypeDE без экрана
 set -euo pipefail
 
 STATE=${HYPEDE_DEV_STATE:-/tmp/hypede-dev}
@@ -20,21 +14,14 @@ bus() {
 case "${1:-}" in
 start)
     size=${2:-1600x900}
-    # Файл-предохранитель остаётся после аварийного выхода и выключает
-    # расширения при следующем запуске — для отладки он только мешает.
     rm -f "$XDG_RUNTIME_DIR/gnome-shell-disable-extensions"
     dbus-daemon --session --fork --print-address=1 --print-pid=1 > "$STATE/dbus.out"
     head -1 "$STATE/dbus.out" > "$STATE/bus"
     export DBUS_SESSION_BUS_ADDRESS=$(cat "$STATE/bus")
     export XDG_CURRENT_DESKTOP=HypeDE:GNOME XDG_SESSION_TYPE=wayland
-    # Как в настоящем сеансе (см. session/hypede-session.in): своя база
-    # настроек и каталог оболочки HypeDE.
     export DCONF_PROFILE=hypede HYPEDE_SESSION=1
     export XDG_DATA_DIRS=/usr/share/hypede/shell:/usr/local/share:/usr/share
-    # Как делает hypede-session: службы шины (порталы) получают окружение
-    # HypeDE, иначе приложения GTK берут настройки обычного GNOME.
     dbus-update-activation-environment DCONF_PROFILE HYPEDE_SESSION XDG_CURRENT_DESKTOP XDG_DATA_DIRS
-    # Несколько мониторов — через запятую: 1920x1080,1280x1024.
     monitors=()
     for one in ${size//,/ }; do
         monitors+=(--virtual-monitor "$one")
@@ -55,7 +42,6 @@ start)
     exit 1
     ;;
 shot)
-    # Снимок через Eval: D-Bus-метод Screenshot запрещён на экране блокировки.
     bus gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
         --method org.gnome.Shell.Eval "(async () => {
             const file = imports.gi.Gio.File.new_for_path('$2');
@@ -73,7 +59,6 @@ run)
     shift
     export DBUS_SESSION_BUS_ADDRESS=$(cat "$STATE/bus") WAYLAND_DISPLAY=wayland-0
     export XDG_CURRENT_DESKTOP=HypeDE:GNOME XDG_SESSION_TYPE=wayland GDK_BACKEND=wayland QT_QPA_PLATFORM=wayland
-    # Предупреждения Qt — в журнал приложения, а не в journald.
     export QT_FORCE_STDERR_LOGGING=1
     export DCONF_PROFILE=hypede HYPEDE_SESSION=1
     nohup "$@" > "$STATE/app-$(basename "$1").log" 2>&1 &

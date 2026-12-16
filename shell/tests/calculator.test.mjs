@@ -1,4 +1,4 @@
-// Тесты калькулятора лаунчера: node shell/tests/calculator.test.mjs
+// Тесты калькулятора лаунчера
 import assert from 'node:assert/strict';
 import {evaluate, looksLikeMath} from '../extension/hypede-shell@hypede.dev/calculator.js';
 

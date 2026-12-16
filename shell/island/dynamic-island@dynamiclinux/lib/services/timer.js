@@ -1,4 +1,4 @@
-// Таймер, секундомер и помодоро.
+// Таймер, секундомер и помодоро
 
 import {Emitter, Timers} from '../utils.js';
 
@@ -6,11 +6,8 @@ export class TimerService extends Emitter {
     constructor() {
         super();
         this._timers = new Timers();
-        // Таймер обратного отсчёта
         this.timer = {running: false, end: 0, total: 0, remaining: 0, label: ''};
-        // Секундомер
         this.stopwatch = {running: false, start: 0, acc: 0, laps: []};
-        // Помодоро
         this.pomodoro = {active: false, phase: 'work', round: 1, work: 25, rest: 5, longRest: 15};
         this._tickId = 0;
     }
@@ -46,10 +43,7 @@ export class TimerService extends Emitter {
         this.emit('tick');
     }
 
-    /**
-     * @param {number} seconds
-     * @param {string} [label]
-     */
+    // @param {number} seconds @param {string} [label]
     startTimer(seconds, label = '') {
         this.timer = {running: true, end: Date.now() + seconds * 1000, total: seconds, remaining: seconds, label};
         this._ensureTick();
@@ -87,7 +81,7 @@ export class TimerService extends Emitter {
         this.emit('changed');
     }
 
-    // ---------------------------------------------------------------- секундомер
+    // секундомер
 
     get stopwatchTime() {
         const s = this.stopwatch;
@@ -118,7 +112,7 @@ export class TimerService extends Emitter {
         this.emit('changed');
     }
 
-    // ---------------------------------------------------------------- помодоро
+    // помодоро
 
     startPomodoro() {
         this.pomodoro.active = true;

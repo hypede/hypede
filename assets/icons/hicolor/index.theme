@@ -1,7 +1,7 @@
 [Icon Theme]
 Name=Hicolor
 Comment=Значки приложений HypeDE, встроенные в запасную тему
-Directories=scalable/apps,256x256/apps,128x128/apps,64x64/apps,48x48/apps,32x32/apps
+Directories=scalable/apps,256x256/apps,128x128/apps,64x64/apps,48x48/apps,32x32/apps,24x24/apps,16x16/apps
 
 [scalable/apps]
 Size=48
@@ -32,5 +32,15 @@ Context=Applications
 
 [32x32/apps]
 Size=32
+Type=Fixed
+Context=Applications
+
+[24x24/apps]
+Size=24
+Type=Fixed
+Context=Applications
+
+[16x16/apps]
+Size=16
 Type=Fixed
 Context=Applications

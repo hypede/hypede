@@ -1,7 +1,6 @@
 import QtQuick
 
-// Кнопка-«пилюля». filled — основное действие (залита акцентом), иначе
-// тональная; flat — только текст (например, «Отмена» в диалоге).
+// Кнопка-«пилюля»
 Rectangle {
     id: button
     property alias text: label.text
@@ -18,7 +17,7 @@ Rectangle {
     opacity: enabled ? 1 : 0.38
     activeFocusOnTab: true
 
-    // Слой состояния: наведение и нажатие чуть меняют тон кнопки.
+    // Слой состояния
     Rectangle {
         anchors.fill: parent
         radius: parent.radius

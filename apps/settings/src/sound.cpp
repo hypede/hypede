@@ -8,7 +8,7 @@
 namespace
 {
 
-// Средняя громкость по каналам, 1 — 100 %.
+// Средняя громкость по каналам
 double volumeOf(const QJsonObject &item)
 {
     const QJsonObject channels = item.value(QLatin1String("volume")).toObject();
@@ -23,7 +23,7 @@ QJsonArray parse(const QByteArray &json)
     return QJsonDocument::fromJson(json).array();
 }
 
-} // namespace
+}
 
 Sound::Sound(QObject *parent)
     : QObject(parent)
@@ -47,13 +47,11 @@ Sound *Sound::create(QQmlEngine *, QJSEngine *)
 
 void Sound::subscribe()
 {
-    // Каждая строка «Event 'change' on sink #45» — повод перечитать список.
     connect(&m_subscribe, &QProcess::readyReadStandardOutput, this, [this] {
         m_subscribe.readAllStandardOutput();
         if (!m_timer.isActive())
             m_timer.start();
     });
-    // Звуковой сервер перезапустился — подписываемся заново.
     connect(&m_subscribe, &QProcess::finished, this, [this] {
         QTimer::singleShot(2000, this, [this] {
             m_subscribe.start(QStringLiteral("pactl"), {QStringLiteral("subscribe")});
@@ -67,7 +65,6 @@ void Sound::refresh()
 {
     if (m_reader)
         return;
-    // Одна оболочка на все четыре запроса — разделитель между ответами.
     m_reader = new QProcess(this);
     const QString script = QStringLiteral(
         "pactl -f json info; echo @@HYPEDE@@; pactl -f json list sinks; echo @@HYPEDE@@;"
@@ -103,7 +100,6 @@ void Sound::refresh()
         m_inputs.clear();
         for (const QJsonValue &v : parse(blocks.at(2))) {
             const QJsonObject o = v.toObject();
-            // «Монитор» выхода — не микрофон.
             if (!o.value(QLatin1String("monitor_of_sink")).toString().isEmpty()
                 && o.value(QLatin1String("monitor_of_sink")).toString() != QLatin1String("n/a"))
                 continue;
@@ -123,7 +119,6 @@ void Sound::refresh()
             QString name = props.value(QLatin1String("application.name")).toString();
             if (name.isEmpty())
                 name = props.value(QLatin1String("media.name")).toString();
-            // Звуки событий (щелчки, уведомления) — не программа.
             if (props.value(QLatin1String("media.role")).toString() == QLatin1String("event"))
                 continue;
             m_apps << QVariantMap{{QStringLiteral("index"), QString::number(o.value(QLatin1String("index")).toInt())},
