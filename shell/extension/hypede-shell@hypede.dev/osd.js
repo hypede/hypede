@@ -70,7 +70,6 @@ export class OsdBubble {
         if ('overdrive_start' in this._slider)
             this._slider.overdrive_start = 1;
         const value = Math.min(level, max);
-        this._place();
 
         const actor = this.actor;
         if (!actor.visible) {
@@ -81,6 +80,7 @@ export class OsdBubble {
         } else {
             this._slider.ease_property('value', value, {duration: 100, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         }
+        this._place();
 
         if (this._hideId)
             GLib.source_remove(this._hideId);

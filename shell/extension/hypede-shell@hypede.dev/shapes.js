@@ -49,6 +49,7 @@ class ShapeLoader extends St.DrawingArea {
         this._palette = palette;
         this._timeline = new Clutter.Timeline({actor: this, duration: STEP * SHAPES.length * 25, repeat_count: -1});
         this._timeline.connect('new-frame', () => this.queue_repaint());
+        this.connect('destroy', () => this._timeline.stop());
         if (!still)
             this.connect('notify::mapped', () => this.mapped ? this._timeline.start() : this._timeline.stop());
     }
@@ -58,10 +59,5 @@ class ShapeLoader extends St.DrawingArea {
         const [w, h] = this.get_surface_size();
         drawShape(cr, Math.min(w, h), this._timeline.get_elapsed_time(), this._palette);
         cr.$dispose();
-    }
-
-    vfunc_destroy() {
-        this._timeline.stop();
-        super.vfunc_destroy();
     }
 });

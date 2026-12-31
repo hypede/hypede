@@ -231,7 +231,26 @@ def assistant(cr, w, h, t, c):
     fill(cr, c["accent"], 0.9 * slide)
 
 
+def account(cr, w, h, t, c):
+    t = t % 5.0
+    x, y, sw, sh = screen(cr, w, h, c)
+    shelf(cr, x, y, sw, sh, c)
+    cx, cy, show = x + sw / 2, y + sh * 0.42, phase(t, 0.2, 0.5)
+    cr.arc(cx, cy, sh * 0.2 * show, 0, 2 * math.pi)
+    fill(cr, c["accent"])
+    cr.arc(cx, cy - sh * 0.05 * show, sh * 0.065 * show, 0, 2 * math.pi)
+    cr.new_sub_path()
+    cr.arc(cx, cy + sh * 0.12 * show, sh * 0.11 * show, math.pi, 2 * math.pi)
+    fill(cr, c["on_accent"])
+    for n, side in enumerate((-1, 1)):
+        k = phase(t, 0.9 + n * 0.5, 0.4)
+        rounded(cr, cx + side * sw * 0.27 - sw * 0.08, cy - sh * 0.08 - (1 - k) * 10, sw * 0.16, sh * 0.16, 10)
+        fill(cr, c["surface"], 0.95 * k)
+        cr.arc(cx + side * sw * 0.27, cy - (1 - k) * 10, sh * 0.035, 0, 2 * math.pi)
+        fill(cr, c["apps"][n + 1], k)
+
+
 SCENES = {
     "hello": hello, "launcher": launcher, "windows": windows, "island": island,
-    "personalize": personalize, "assistant": assistant,
+    "personalize": personalize, "assistant": assistant, "account": account,
 }

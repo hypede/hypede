@@ -1,6 +1,7 @@
 pragma Singleton
 
 import QtQuick
+import "SearchEngine.js" as Engine
 
 // Каталог «Настроек»
 QtObject {
@@ -29,8 +30,6 @@ QtObject {
                       title: qsTr("Advanced connection settings"), icon: "network-wired-symbolic",
                       subtitle: qsTr("IP addresses, VPN import, enterprise Wi‑Fi, mobile networks"),
                       keywords: "ethernet vpn wireguard openvpn password пароль подключения" },
-                ] },
-                { title: qsTr("Proxy"), rows: [
                     { type: "combo", schema: "org.gnome.system.proxy", key: "mode", title: qsTr("Proxy"),
                       keywords: "proxy прокси",
                       options: [ { value: "none", label: qsTr("Off") },
@@ -42,6 +41,8 @@ QtObject {
         {
             id: "bluetooth", title: qsTr("Bluetooth"), subtitle: qsTr("Devices nearby"), icon: "bluetooth-active-symbolic",
             keywords: "bluetooth headphones mouse keyboard наушники блютуз",
+            emptyTitle: qsTr("Bluetooth is unavailable"),
+            emptyText: qsTr("Check that the adapter is plugged in and the bluetooth service is running"),
             sections: [
                 { rows: [
                     { type: "bluetooth", title: qsTr("Bluetooth"), icon: "bluetooth-active-symbolic",
@@ -53,6 +54,11 @@ QtObject {
             id: "devices", title: qsTr("Device"), subtitle: qsTr("Displays, keyboard, mouse"), icon: "hypede-device-symbolic",
             keywords: "device mouse touchpad keyboard display sound printer power storage устройство",
             sections: [
+                { title: qsTr("Hype Connect"), rows: [
+                    { type: "run", program: "hypede-connect", argv: ["hypede-connect"],
+                      title: qsTr("iPhone and iPad"), icon: "phone-symbolic",
+                      keywords: "apple iphone ipad airplay localsend bluetooth wi-fi блютуз usb айфон айпад" },
+                ] },
                 { title: qsTr("Displays"), rows: [
                     { type: "displays", title: qsTr("Displays"), icon: "video-display-symbolic",
                       keywords: "display monitor resolution refresh rate scale rotation arrange mirror multiple экран монитор разрешение частота масштаб поворот расположение зеркало дублировать несколько" },
@@ -166,7 +172,11 @@ QtObject {
             keywords: "avatar photo wallpaper theme dark light accent fonts icons cursor аватар фото обои тема шрифты значки курсор",
             sections: [
                 { title: qsTr("Picture and name"), rows: [ { type: "avatar", title: qsTr("Picture and name"),
-                      keywords: "avatar photo picture user name account аватар фото картинка пользователь имя учётная запись" } ] },
+                      keywords: "avatar photo picture user name account аватар фото картинка пользователь имя учётная запись" },
+                    { type: "run", program: "hypede-account", argv: ["hypede-account"], title: qsTr("HypeDE account"),
+                      subtitle: qsTr("Optional. For HypeDE Cloud, the smarter assistant, and publishing themes from Theme Studio"),
+                      icon: "avatar-default-symbolic",
+                      keywords: "hypede account sign in login cloud limits publish аккаунт вход войти облако лимиты публикация" } ] },
                 { title: qsTr("Themes"), rows: [ { type: "themes", title: qsTr("Themes"),
                       keywords: "theme themes export import json тема темы экспорт импорт" } ] },
                 { title: qsTr("Theme store"), rows: [ { type: "store", title: qsTr("Theme store"),
@@ -306,6 +316,9 @@ QtObject {
                                  { value: "never", label: qsTr("Never") } ] },
                     { type: "slider", schema: shell, key: "snow-amount", from: 20, to: 400, step: 10,
                       unit: "count", integer: true, title: qsTr("Snowflakes") },
+                    { type: "toggle", schema: shell, key: "new-year", title: qsTr("New Year greeting"),
+                      subtitle: qsTr("Fireworks at midnight on January 1"),
+                      keywords: "new year fireworks holiday новый год салют поздравление праздник" },
                     { type: "toggle", schema: shell, key: "liquid-glass", title: qsTr("Liquid Glass"),
                       subtitle: qsTr("Blur everywhere, with light bending at the edges like iOS 27"),
                       keywords: "liquid glass blur transparency стекло размытие прозрачность ios",
@@ -683,6 +696,14 @@ QtObject {
                     { type: "locale", title: qsTr("Formats"),
                       subtitle: qsTr("Dates, numbers and currency"), keywords: "region formats регион форматы" },
                 ] },
+                { title: qsTr("Hints"), rows: [
+                    { type: "toggle", schema: "dev.hypede.settings", key: "search-hints", title: qsTr("Hints in Settings"),
+                      subtitle: qsTr("Suggestions when a setting takes long to find"), icon: "dialog-information-symbolic",
+                      keywords: "hints tips help подсказки советы помощь" },
+                    { type: "toggle", schema: shell, key: "show-hints", title: qsTr("Hints on the desktop"),
+                      subtitle: qsTr("Clipboard history, window layouts. Each hint appears at most once a day"),
+                      keywords: "hints tips nudge подсказки советы" },
+                ] },
                 { title: qsTr("Boot and sign-in"), rows: [ { type: "boot", title: qsTr("Boot splash"),
                       keywords: "plymouth boot splash autologin загрузка заставка автовход" },
                     { type: "kcm", kcm: "kcm_sddm", package: "sddm-kcm", title: qsTr("Login screen (SDDM)"),
@@ -753,7 +774,13 @@ QtObject {
             id: "about", title: qsTr("About HypeDE"), subtitle: qsTr("Updates, help"), icon: "help-about-symbolic",
             keywords: "about version system info о системе версия",
             sections: [
-                { rows: [ { type: "about", title: qsTr("About HypeDE") } ] },
+                { rows: [ { type: "about", title: qsTr("About HypeDE") },
+                    { type: "run", program: "hypede-update", argv: ["hypede-terminal", "-e", "sh", "-c", 'hypede-update; read -r -p "$1" _',
+                                                               "hypede", qsTr("Press Enter to close")],
+                      title: qsTr("Choose a HypeDE version"),
+                      subtitle: qsTr("Release, beta, alpha or an older one. Update, reinstall and remove HypeDE here too"),
+                      icon: "software-update-available-symbolic",
+                      keywords: "version alpha beta release archive downgrade update reinstall uninstall remove версия альфа бета релиз архив откат обновить переустановить удалить" } ] },
                 { title: qsTr("System information"), rows: [
                     { type: "kcm", kcm: "kcm_about-distro", package: "kinfocenter", title: qsTr("Detailed system information"),
                       icon: "hypede-device-symbolic", keywords: "cpu memory hardware железо" },
@@ -782,30 +809,50 @@ QtObject {
         return pages[0]
     }
 
-    // Плоский индекс всех строк
+    // Советы для поиска: как сделать то, чего нет в строках настроек
+    readonly property var tips: [
+        { title: qsTr("Screenshot and screen recording"), icon: "camera-photo-symbolic", target: "shortcuts",
+          text: qsTr("Press PrtSc, then choose an area, a window or the whole screen. The camera switch records video"),
+          keywords: "screenshot print screen capture record video снимок скриншот скрин запись видео знімок запис bildschirmfoto aufnahme" },
+        { title: qsTr("Clipboard history"), icon: "edit-paste-symbolic", target: "shortcuts",
+          text: qsTr("Press Super+V to paste one of the last things you copied"),
+          keywords: "clipboard copy paste буфер обмена копировать вставить буфер обміну копіювати zwischenablage kopieren" },
+        { title: qsTr("All keyboard shortcuts"), icon: "input-keyboard-symbolic", target: "shortcuts",
+          text: qsTr("Press Ctrl+Alt+/ to see every shortcut at once"),
+          keywords: "hotkeys keys cheat sheet горячие клавиши шпаргалка гарячі клавіші tastenkürzel" },
+        { title: qsTr("Find a file"), icon: "system-search-symbolic", target: "file-indexer",
+          text: qsTr("Press Super+F and type a part of the name"),
+          keywords: "file search find document файл найти поиск документ знайти пошук datei suchen" },
+        { title: qsTr("Reopen a closed window"), icon: "view-restore-symbolic", target: "shortcuts",
+          text: qsTr("Press Super+Shift+T to bring back the window you have just closed"),
+          keywords: "undo close restore window вернуть закрытое окно повернути вікно wiederherstellen fenster" },
+        { title: qsTr("Install an app"), icon: "system-software-install-symbolic", target: "install",
+          text: qsTr("Open the launcher and type the name of the app. Apps from Arch and Flathub appear in the Install section"),
+          keywords: "install app program software store установить программу приложение магазин встановити програму installieren programm" },
+        { title: qsTr("Screen brightness"), icon: "display-brightness-symbolic", target: "displays",
+          text: qsTr("Open quick settings on the shelf, next to the clock, and move the brightness slider"),
+          keywords: "brightness dim bright яркость темнее ярче яскравість helligkeit" },
+        { title: qsTr("Ask AI about selected text"), icon: "hypede-assistant-symbolic", target: "assistant",
+          text: qsTr("Select text in any app and press Super+A"),
+          keywords: "ai translate explain chatgpt ии перевести объяснить ші перекласти ki übersetzen" },
+    ]
+
+    readonly property var index: Engine.buildIndex(pages, tips)
+
+    // Поиск с опечатками и неверной раскладкой: { results, shown, note }
     function search(text) {
-        const words = text.toLocaleLowerCase().split(/\s+/).filter(w => w.length > 0)
-        if (words.length === 0)
-            return []
-        const results = []
-        const match = haystack => words.every(w => haystack.includes(w))
-        for (const p of pages) {
-            const pageText = (p.title + " " + (p.keywords || "")).toLocaleLowerCase()
-            if (p.kcm && match(pageText))
-                results.push({ page: p.id, kcm: p.kcm, title: p.title, subtitle: "", icon: p.icon })
-            for (const s of (p.sections || [])) {
-                for (const r of s.rows) {
-                    if (r.type === "note")
-                        continue
-                    const text = (r.title + " " + (r.subtitle || "") + " " + (r.keywords || "") + " "
-                                  + (s.title || "")).toLocaleLowerCase()
-                    if (match(text) || match(pageText + " " + text))
-                        results.push({ page: p.id, kcm: r.type === "kcm" ? r.kcm : "", title: r.title,
-                                       subtitle: p.title + (s.title ? " › " + s.title : ""),
-                                       icon: r.icon || p.icon })
-                }
+        return Engine.search(index, text)
+    }
+
+    // Где лежит строка по пункту, ключу или типу: { page, section, row }
+    function locate(target) {
+        for (const p of pages)
+            for (let s = 0; s < (p.sections || []).length; s++) {
+                const rows = p.sections[s].rows
+                for (let r = 0; r < rows.length; r++)
+                    if ([rows[r].item, rows[r].key, rows[r].type].includes(target))
+                        return { page: p.id, section: s, row: r }
             }
-        }
-        return results
+        return null
     }
 }

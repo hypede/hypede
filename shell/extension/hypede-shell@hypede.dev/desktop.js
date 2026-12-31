@@ -156,7 +156,13 @@ export class Desktop {
         for (const win of this._windows)
             win.disconnectObject(this);
         this._stop();
-        this._layer.destroy();
-        this._popups.destroy();
+        // Возврат окон
+        for (const layer of [this._layer, this._popups]) {
+            for (const actor of layer.get_children()) {
+                layer.remove_child(actor);
+                global.window_group.add_child(actor);
+            }
+            layer.destroy();
+        }
     }
 }

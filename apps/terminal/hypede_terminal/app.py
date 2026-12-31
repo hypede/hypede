@@ -22,7 +22,7 @@ gi.require_version("Graphene", "1.0")
 
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango, Vte  # noqa: E402
 
-from . import __version__  # noqa: E402
+from . import __version__, look  # noqa: E402
 from .schemes import SCHEMES, palette  # noqa: E402
 
 APP_ID = "dev.hypede.Terminal"
@@ -36,31 +36,13 @@ PCRE2_CASELESS = 0x00000008
 URL_REGEX = r"(https?|ftp|file)://[^\s<>\"'`]+[^\s<>\"'`.,;:!?)\]]"
 
 CSS = """
-/* Прозрачен только фон под терминалом; шапка и вкладки — обычные. */
+/* Прозрачен только фон под терминалом */
 window.hypede-terminal.see-through { background-color: transparent; }
 window.hypede-terminal.see-through .top-bar { background-color: var(--headerbar-bg-color); }
+.hypede-terminal .hypede-content-card { margin-top: 0; }
+.hypede-terminal.see-through .hypede-content-card { margin: 0; border-radius: 0; background: none; }
+.hypede-content-card vte-terminal { padding: 6px 10px; }
 .hypede-terminal-search { padding: 6px; }
-/* Chrome OS (Material 3): окно и вкладки на фоне с оттенком акцента,
-   терминал — скруглённая карточка, активная вкладка — «пилюля» цвета карточки. */
-window.hypede-terminal {
-  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 14%, white);
-  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 3.5%, white);
-  background-color: var(--hypede-window-bg);
-}
-window.hypede-terminal.hypede-dark {
-  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 5%, #131416);
-  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 10%, #25262a);
-}
-window.hypede-terminal .top-bar, window.hypede-terminal headerbar,
-window.hypede-terminal tabbar .box, window.hypede-terminal searchbar > revealer > box {
-  background: none; box-shadow: none; border: none;
-}
-window.hypede-terminal tabbar tab { border-radius: 999px; margin: 2px 2px 6px 2px; }
-window.hypede-terminal tabbar tab:selected { background-color: var(--hypede-card-bg); }
-window.hypede-terminal tabbar tab:hover:not(:selected) { background-color: alpha(currentColor, 0.06); }
-.hypede-terminal-card { margin: 0 8px 8px 8px; border-radius: 16px; background-color: var(--hypede-card-bg); }
-.hypede-terminal-card vte-terminal { padding: 6px 10px; }
-window.hypede-terminal.see-through .hypede-terminal-card { margin: 0; border-radius: 0; background: none; }
 paned.hypede-terminal-split > separator { min-width: 2px; min-height: 2px; background: alpha(currentColor, 0.15); }
 """
 
@@ -216,7 +198,7 @@ class Window(Adw.ApplicationWindow):
         view.add_top_bar(header)
         view.add_top_bar(bar)
         view.add_top_bar(self.search_bar)
-        card = Gtk.Box(css_classes=["hypede-terminal-card"], overflow=Gtk.Overflow.HIDDEN)
+        card = Gtk.Box(css_classes=["hypede-content-card"], overflow=Gtk.Overflow.HIDDEN)
         self.tabs.set_hexpand(True)
         card.append(self.tabs)
         view.set_content(card)
@@ -518,13 +500,7 @@ class Application(Adw.Application):
         self.interface = Gio.Settings(schema_id="org.gnome.desktop.interface")
         self.interface.connect("changed::monospace-font-name", lambda *_: self.apply_all())
         self.style = Adw.StyleManager.get_default()
-        self.style.connect("notify::dark", lambda *_: self.apply_all())
-        self.style.connect("notify::accent-color-rgba", lambda *_: self.apply_all())
-
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
-                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        look.load(CSS, self.apply_all)
 
         for name, callback in (("new-window", lambda *_: self.new_window()), ("preferences", self._preferences),
                                ("about", self._about), ("quit", lambda *_: self.quit())):
@@ -587,7 +563,6 @@ class Application(Adw.Application):
         self.settings.set_int("zoom", 0 if step == 0 else max(-6, min(20, self.settings.get_int("zoom") + step)))
 
     def apply_window(self, window: Window):
-        (window.add_css_class if self.style.get_dark() else window.remove_css_class)("hypede-dark")
         if self.settings.get_double("opacity") < 1:
             window.add_css_class("see-through")
         else:
@@ -595,7 +570,7 @@ class Application(Adw.Application):
 
     def card_color(self, dark: bool) -> Gdk.RGBA:
         """Фон «HypeDE»-схемы = цвет карточки из CSS, чтобы терминал с ней сливался."""
-        accent = self.style.get_accent_color_rgba()
+        accent = look.accent()
         base, k = ((0x25 / 255, 0x26 / 255, 0x2A / 255), 0.10) if dark else ((1.0, 1.0, 1.0), 0.035)
         color = Gdk.RGBA()
         color.red, color.green, color.blue = (b + (a - b) * k for a, b in

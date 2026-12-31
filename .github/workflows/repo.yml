@@ -76,3 +76,18 @@ jobs:
             while read -r asset; do
               grep -qxF "$asset" <<<"$new" || gh release delete-asset "$TAG" "$asset" -R "$GITHUB_REPOSITORY" -y
             done
+
+  # Готовые «Настройки» для make: файл — в релиз settings, контрольные суммы — в git
+  settings:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Publish the prebuilt Settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/repo/publish-settings.sh out

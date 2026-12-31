@@ -241,9 +241,10 @@ Loader {
             title: loader.row.title
             iconName: loader.row.icon || ""
             subtitle: locale.revision >= 0 && locale.value("region")
-                      ? System.formatSample(locale.value("region")) : qsTr("Same as the language")
+                      ? System.formatSample(locale.value("region")) : ""
             showDivider: !loader.first
             ChromeCombo {
+                width: 240
                 options: [{ value: "", label: qsTr("Same as the language") }].concat(
                     System.locales().map(code => ({ value: code, label: System.localeName(code) })))
                 currentValue: localeItem.locale.revision >= 0 ? localeItem.locale.value("region") : ""

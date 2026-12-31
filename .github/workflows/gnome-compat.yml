@@ -1,0 +1,39 @@
+name: GNOME compatibility
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  push:
+    paths:
+      - "shell/**"
+      - "data/schemas/**"
+      - "tools/dev/**"
+      - ".github/workflows/gnome-compat.yml"
+
+jobs:
+  shell:
+    name: GNOME ${{ matrix.gnome }}
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        gnome: [stable, unstable]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GNOME
+        run: |
+          sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+          if [ "${{ matrix.gnome }}" = unstable ]; then
+            sed -i 's/^\[core\]$/[gnome-unstable]\nInclude = \/etc\/pacman.d\/mirrorlist\n\n[core-testing]\nInclude = \/etc\/pacman.d\/mirrorlist\n\n[core]/' /etc/pacman.conf
+            sed -i 's/^\[extra\]$/[extra-testing]\nInclude = \/etc\/pacman.d\/mirrorlist\n\n[extra]/' /etc/pacman.conf
+          fi
+          pacman -Syu --noconfirm --needed gnome-shell gettext make python mesa ttf-roboto noto-fonts
+      - name: Start HypeDE without a screen
+        run: tools/dev/gnome-compat.sh "$PWD/compat"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gnome-${{ matrix.gnome }}
+          path: compat/

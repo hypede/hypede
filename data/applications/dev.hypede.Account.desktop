@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=HypeDE Account
+Name[ru]=Аккаунт HypeDE
+Name[uk]=Обліковий запис HypeDE
+Name[de]=HypeDE-Konto
+Comment=Sign in for the cloud assistant and theme publishing
+Comment[ru]=Вход для облачного помощника и публикации тем
+Comment[uk]=Вхід для хмарного помічника й публікації тем
+Comment[de]=Anmelden für den Cloud-Assistenten und das Veröffentlichen von Themen
+Icon=dev.hypede.Account
+Exec=hypede-account
+Terminal=false
+Categories=Settings;
+Keywords=account;sign in;login;cloud;
+Keywords[ru]=аккаунт;вход;облако;учётная запись;
+Keywords[uk]=обліковий запис;вхід;хмара;акаунт;
+Keywords[de]=Konto;Anmelden;Cloud;
+StartupNotify=true

@@ -19,7 +19,7 @@ gi.require_version("Secret", "1")
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Secret  # noqa: E402
 
-from . import __version__  # noqa: E402
+from . import __version__, look  # noqa: E402
 
 APP_ID = "dev.hypede.Passwords"
 _ = gettext.gettext
@@ -187,11 +187,6 @@ class Window(Adw.ApplicationWindow):
         self.collection: Secret.Collection | None = None
         self.items: list[Secret.Item] = []
         self._clipboard_id = 0
-        self.add_css_class("hypede-passwords")
-        style = Adw.StyleManager.get_default()
-        sync_dark = lambda *_: (self.add_css_class if style.get_dark() else self.remove_css_class)("hypede-dark")
-        style.connect("notify::dark", sync_dark)
-        sync_dark()
 
         self.toasts = Adw.ToastOverlay()
         self.split = Adw.NavigationSplitView(min_sidebar_width=240, max_sidebar_width=300)
@@ -209,7 +204,7 @@ class Window(Adw.ApplicationWindow):
         sidebar.set_content(Gtk.ScrolledWindow(child=self.keyrings, vexpand=True))
         self.split.set_sidebar(Adw.NavigationPage(title=_("Keyrings"), child=sidebar))
 
-        content = Adw.ToolbarView(css_classes=["hypede-content-card"])
+        content = Adw.ToolbarView()
         header = Adw.HeaderBar()
         self.add_button = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=_("Add password"))
         self.add_button.connect("clicked", lambda *_: ItemDialog(self, None, self.collection).present(self))
@@ -481,48 +476,13 @@ class Window(Adw.ApplicationWindow):
                         license_type=Gtk.License.GPL_3_0).present(self)
 
 
-CSS = """
-/* Chrome OS (Material 3), как «Файлы»: связки ключей на фоне окна с оттенком
-   акцента, пароли — на скруглённой карточке, выбранное — «пилюля» акцента. */
-window.hypede-passwords {
-  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 14%, white);
-  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 3.5%, white);
-  --sidebar-bg-color: var(--hypede-window-bg);
-  --sidebar-backdrop-color: var(--hypede-window-bg);
-  --sidebar-shade-color: transparent;
-  --sidebar-border-color: transparent;
-  background-color: var(--hypede-window-bg);
-}
-window.hypede-passwords.hypede-dark {
-  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 5%, #131416);
-  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 10%, #25262a);
-}
-window.hypede-passwords headerbar, window.hypede-passwords .navigation-sidebar { background: none; box-shadow: none; }
-.hypede-passwords .hypede-content-card { margin: 6px 8px 8px 0; border-radius: 16px; background-color: var(--hypede-card-bg); }
-.hypede-passwords .navigation-sidebar > row { border-radius: 999px; min-height: 40px; }
-.hypede-passwords .navigation-sidebar > row:selected,
-.hypede-passwords .navigation-sidebar > row:selected:hover {
-  background-color: var(--accent-bg-color); color: var(--accent-fg-color);
-}
-.hypede-passwords.hypede-dark .navigation-sidebar > row:selected,
-.hypede-passwords.hypede-dark .navigation-sidebar > row:selected:hover {
-  background-color: color-mix(in srgb, var(--accent-bg-color) 55%, white); color: #131416;
-}
-.hypede-passwords .navigation-sidebar > row:selected .dim-label { color: inherit; opacity: 0.8; }
-.hypede-passwords .boxed-list { box-shadow: 0 0 0 1px alpha(currentColor, 0.06); border-radius: 16px; }
-"""
-
-
 class Application(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
 
     def do_startup(self):
         Adw.Application.do_startup(self)
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
-                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        look.load()
 
     def do_activate(self):
         window = self.get_active_window() or Window(self)

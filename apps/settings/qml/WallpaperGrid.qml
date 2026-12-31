@@ -71,7 +71,7 @@ Item {
         // «Своя картинка»
         Item {
             id: addTile
-            width: (flow.width - 2 * flow.spacing) / 3
+            width: Math.floor((flow.width - 2 * flow.spacing) / 3)
             height: width * 0.62
             Rectangle {
                 anchors.fill: parent
@@ -126,7 +126,7 @@ Item {
                     return grid.currentUri === uri
                         || grid.currentUri === "file://" + modelData.replace(/-light(\.[a-z]+)$/, "-dark$1")
                 }
-                width: (flow.width - 2 * flow.spacing) / 3
+                width: Math.floor((flow.width - 2 * flow.spacing) / 3)
                 height: width * 0.62
                 // Картинку не открыть
                 visible: image.status !== Image.Error

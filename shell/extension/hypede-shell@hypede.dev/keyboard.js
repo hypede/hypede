@@ -12,6 +12,7 @@ import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {placeWindow} from './snaplayouts.js';
+import {showNotificationsNext} from './traycount.js';
 import {isDesktopWindow, maximizeWindow, unmaximizeWindow} from './util.js';
 
 const N_ = s => s;
@@ -86,7 +87,7 @@ function sections() {
             {title: _('Open the launcher'), keys: [['Super']]},
             {title: _('Window overview'), bind: [HYPE, 'overview-key']},
             {title: _('Quick settings'), bind: [HYPE, 'focus-quick-settings']},
-            {title: _('Notifications and calendar'), bind: [HYPE, 'focus-notifications']},
+            {title: _('Notifications'), bind: [HYPE, 'focus-notifications']},
             {title: _('Clipboard history'), bind: [HYPE, 'clipboard-history']},
             {title: _('Find files (Index)'), bind: [HYPE, 'file-index']},
             {title: _('Screenshot'), bind: [SHELL_KEYS, 'show-screenshot-ui']},
@@ -259,7 +260,10 @@ export class KeyboardControl {
         };
         bind('focus-shelf', anywhere, () => this._focusShelf());
         bind('focus-quick-settings', anywhere, () => this._toggle('quickSettings'));
-        bind('focus-notifications', anywhere, () => this._toggle('dateMenu'));
+        bind('focus-notifications', anywhere, () => {
+            showNotificationsNext();
+            this._toggle('dateMenu');
+        });
         bind('snap-left', normal, () => this._snap(-1));
         bind('snap-right', normal, () => this._snap(1));
         bind('toggle-maximize', normal, () => this._toggleMaximize());

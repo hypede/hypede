@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import gettext
 import locale
 import os
@@ -20,7 +21,7 @@ gi.require_version("Gdk", "4.0")
 
 from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
-from . import procs  # noqa: E402
+from . import look, procs  # noqa: E402
 
 APP_ID = "dev.hypede.TaskManager"
 REFRESH_MS = 2000
@@ -38,6 +39,12 @@ def known_program(program: str) -> tuple[str | None, str | None]:
         "gnome-shell": (_("HypeDE shell"), "dev.hypede.Settings"),
         "hypede-desktop": (_("HypeDE desktop"), "dev.hypede.Files"),
     }.get(program, (None, None))
+
+
+@functools.cache
+def commands() -> dict[str, Gio.AppInfo]:
+    """Программы по имени команды."""
+    return {os.path.basename((info.get_commandline() or "").split(" %")[0]): info for info in Gio.AppInfo.get_all()}
 
 
 class TaskRow(GObject.Object):
@@ -68,7 +75,8 @@ class TaskRow(GObject.Object):
                     info = None
                 if info:
                     break
-        self.name = name or (info.get_name() if info and task.app_id else None) or task.program
+        info = info or commands().get(task.program)
+        self.name = name or (info.get_name() if info else task.program)
         self.icon = info.get_icon() if info else None
 
     def update(self, task: procs.Task) -> None:
@@ -81,7 +89,7 @@ class TaskRow(GObject.Object):
 
 class TaskWindow(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application):
-        super().__init__(application=app, title=_("Task Manager"), default_width=640, default_height=560)
+        super().__init__(application=app, title=_("Task Manager"), default_width=720, default_height=600)
         self._rows: dict[str, TaskRow] = {}
         self._previous: dict[int, int] = {}
         self._previous_time = 0.0
@@ -93,8 +101,10 @@ class TaskWindow(Adw.ApplicationWindow):
         header = Adw.HeaderBar()
         toolbar.add_top_bar(header)
 
-        self.summary = Gtk.Label(xalign=0, css_classes=["dim-label"], margin_start=18, margin_end=18,
-                                 margin_top=6, margin_bottom=6)
+        self.cpu, self.memory = self._meter(_("Processor")), self._meter(_("Memory"))
+        meters = Gtk.Box(spacing=8, homogeneous=True, margin_top=6, margin_start=8, margin_end=8)
+        meters.append(self.cpu)
+        meters.append(self.memory)
 
         self.store = Gio.ListStore(item_type=TaskRow)
         self.selection = Gtk.SingleSelection(model=self.store, autoselect=False, can_unselect=True)
@@ -107,21 +117,25 @@ class TaskWindow(Adw.ApplicationWindow):
         self._add_column(view, _("CPU"), self._text_setup, lambda f, i: self._bind_text(i, "cpu-text"), fixed=110)
         self._add_column(view, _("Memory"), self._text_setup, lambda f, i: self._bind_text(i, "memory-text"),
                          fixed=130)
-        scroller = Gtk.ScrolledWindow(child=view, vexpand=True)
+        title = view.get_first_child().get_first_child()
+        while title := title.get_next_sibling():
+            title.get_first_child().set_halign(Gtk.Align.END)
+        scroller = Gtk.ScrolledWindow(child=view, vexpand=True, css_classes=["hypede-content-card"],
+                                      overflow=Gtk.Overflow.HIDDEN)
         self._view = view
         self._vadjustment = scroller.get_vadjustment()
 
         self.end_button = Gtk.Button(label=_("End process"), css_classes=["destructive-action", "pill"],
                                      halign=Gtk.Align.END, sensitive=False)
         self.end_button.connect("clicked", lambda *_: self._end())
-        bottom = Gtk.Box(margin_start=18, margin_end=18, margin_top=10, margin_bottom=14, spacing=12)
+        bottom = Gtk.Box(margin_start=24, margin_end=8, margin_bottom=8, spacing=12)
         hint = Gtk.Label(label=_("CPU is the share of the whole processor: all cores are 100 %."),
                          xalign=0, hexpand=True, wrap=True, css_classes=["dim-label", "caption"])
         bottom.append(hint)
         bottom.append(self.end_button)
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.append(self.summary)
+        box.append(meters)
         box.append(scroller)
         box.append(bottom)
         toolbar.set_content(box)
@@ -136,6 +150,15 @@ class TaskWindow(Adw.ApplicationWindow):
         self._timer = GLib.timeout_add(REFRESH_MS, self._tick)
         self.connect("close-request", self._on_close)
 
+    def _meter(self, title: str) -> Gtk.Box:
+        """Плитка с показателем и полоской."""
+        tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=["card", "hypede-tasks-meter"])
+        tile.value, tile.bar = Gtk.Label(xalign=0, css_classes=["title-4", "numeric"]), Gtk.ProgressBar()
+        tile.append(Gtk.Label(label=title, xalign=0, css_classes=["caption", "dim-label"]))
+        tile.append(tile.value)
+        tile.append(tile.bar)
+        return tile
+
     # Колонки
 
     def _add_column(self, view, title, setup, bind, expand=False, fixed=None):
@@ -149,7 +172,7 @@ class TaskWindow(Adw.ApplicationWindow):
         view.append_column(column)
 
     def _name_setup(self, _factory, item):
-        box = Gtk.Box(spacing=10, margin_top=4, margin_bottom=4)
+        box = Gtk.Box(spacing=12)
         box.image = Gtk.Image(pixel_size=24)
         box.label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, hexpand=True)
         box.append(box.image)
@@ -162,6 +185,7 @@ class TaskWindow(Adw.ApplicationWindow):
             box.image.set_from_gicon(row.icon)
         else:
             box.image.set_from_icon_name("application-x-executable-symbolic")
+        box.image.set_opacity(1 if row.icon else 0.4)
         item.binding = row.bind_property("name", box.label, "label", GObject.BindingFlags.SYNC_CREATE)
 
     def _text_setup(self, _factory, item):
@@ -175,7 +199,6 @@ class TaskWindow(Adw.ApplicationWindow):
         if binding:
             binding.unbind()
             item.binding = None
-
 
     # Данные
 
@@ -219,8 +242,11 @@ class TaskWindow(Adw.ApplicationWindow):
         self._previous_cpu = (busy, total)
         load = 100 * (busy - pb) / (total - pt) if total > pt else 0
         used, mem_total = procs.memory_info()
-        self.summary.set_label(_("Processor: %(cpu)s · Memory: %(used)s of %(total)s") % {
-            "cpu": f"{load:.0f} %", "used": format_bytes(used), "total": format_bytes(mem_total)})
+        self.cpu.value.set_label(f"{load:.0f} %")
+        self.cpu.bar.set_fraction(load / 100)
+        self.memory.value.set_label(_("%(used)s of %(total)s") % {
+            "used": format_bytes(used), "total": format_bytes(mem_total)})
+        self.memory.bar.set_fraction(used / mem_total if mem_total else 0)
 
         if self._want_select:
             self._select_app(self._want_select)
@@ -271,6 +297,10 @@ class Application(Adw.Application):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.add_main_option("select", 0, GLib.OptionFlags.NONE, GLib.OptionArg.STRING,
                              "Program to select (desktop file name without .desktop)", "ID")
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        look.load(".hypede-tasks-meter { padding: 12px 16px 14px; }")
 
     def do_command_line(self, command_line):
         options = command_line.get_options_dict().end().unpack()

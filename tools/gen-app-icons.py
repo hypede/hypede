@@ -86,6 +86,18 @@ APPS["dev.hypede.Passwords"] = icon(
     'fill="url(#y)" fill-rule="evenodd"/></g>',
     defs=grad("k", BLUE_L, BLUE) + grad("y", "#fdd663", "#f9ab00"))
 
+APPS["dev.hypede.Account"] = icon(
+    '<circle cx="64" cy="51" r="14.5" fill="url(#u)"/>'
+    '<path d="M37 87c0-12 12-19 27-19s27 7 27 19a5 5 0 0 1-5 5H42a5 5 0 0 1-5-5Z" fill="url(#u)"/>',
+    defs=grad("u", BLUE_L, BLUE))
+
+APPS["dev.hypede.Connect"] = icon(
+    '<rect x="36" y="33" width="35" height="62" rx="9" fill="url(#d)"/>'
+    '<rect x="41.5" y="41" width="24" height="42" rx="3.5" fill="#e8f0fe"/>'
+    f'<path d="M80 53.5a16 16 0 0 1 0 21M88.5 45a28 28 0 0 1 0 38" fill="none" stroke="{GREEN}" '
+    'stroke-width="6.5" stroke-linecap="round"/>',
+    defs=grad("d", GREY, "#3c4043"))
+
 APPS["dev.hypede.School"] = icon(
     '<path d="M64 44c-9-6-22-7-34-4v46c12-3 25-2 34 4Z" fill="url(#l)"/>'
     '<path d="M64 44c9-6 22-7 34-4v46c-12-3-25-2-34 4Z" fill="url(#r)"/>'

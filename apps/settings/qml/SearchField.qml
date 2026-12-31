@@ -5,6 +5,8 @@ Rectangle {
     id: field
     property alias text: input.text
     signal accepted()
+    signal moved(int step)
+    signal tapped()
 
     implicitHeight: 40
     radius: height / 2
@@ -14,6 +16,10 @@ Rectangle {
     border.color: Theme.accent
 
     function focusField() { input.forceActiveFocus() }
+
+    TapHandler {
+        onTapped: field.tapped()
+    }
 
     SymbolIcon {
         id: icon
@@ -37,6 +43,8 @@ Rectangle {
         clip: true
         onAccepted: field.accepted()
         Keys.onEscapePressed: text = ""
+        Keys.onUpPressed: field.moved(-1)
+        Keys.onDownPressed: field.moved(1)
 
         Text {
             anchors.fill: parent

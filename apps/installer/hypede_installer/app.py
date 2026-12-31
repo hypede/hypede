@@ -15,7 +15,7 @@ gi.require_version("Gdk", "4.0")
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import __version__, logic  # noqa: E402
+from . import __version__, logic, look  # noqa: E402
 from .shapes import ShapeLoader  # noqa: E402
 
 APP_ID = "dev.hypede.Installer"
@@ -30,15 +30,15 @@ def N_(text: str) -> str:  # noqa: N802 — помечает строку для
 
 
 CSS = """
-.installer-hero { font-size: 26pt; font-weight: 800; }
+.installer-hero { font-size: 26pt; font-weight: 600; }
 .installer-warning { padding: 12px 16px; border-radius: 16px;
   background: alpha(@warning_bg_color, 0.18); }
-.installer-done-icon { color: @accent_fg_color; background: @accent_bg_color;
+.installer-done-icon { color: var(--accent-fg-color); background: var(--accent-bg-color);
   border-radius: 999px; padding: 18px; }
 .installer-error-icon { color: @error_fg_color; background: @error_bg_color;
   border-radius: 999px; padding: 18px; }
 .avatar-choice { padding: 3px; border-radius: 999px; }
-.avatar-choice:checked { box-shadow: inset 0 0 0 3px @accent_bg_color; background: none; }
+.avatar-choice:checked { box-shadow: inset 0 0 0 3px var(--accent-bg-color); background: none; }
 """
 
 
@@ -632,14 +632,12 @@ class App(Adw.Application):
         self.activate()
         return 0
 
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        look.load(CSS)
+
     def do_activate(self):
-        window = self.get_active_window()
-        if not window:
-            provider = Gtk.CssProvider()
-            provider.load_from_string(CSS)
-            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
-                                                      Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-            window = Installer(self, self.dry_run)
+        window = self.get_active_window() or Installer(self, self.dry_run)
         window.present()
 
 

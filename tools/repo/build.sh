@@ -29,7 +29,7 @@ if [[ -n ${REPO_GPG_KEY:-} ]]; then
 fi
 
 cd "$src/packaging"
-as_builder env PKGDEST="$out" makepkg --syncdeps --noconfirm --cleanbuild "${sign[@]}"
+as_builder env PKGDEST="$out" PREBUILT=0 makepkg --syncdeps --noconfirm --cleanbuild "${sign[@]}"
 
 cd "$out"
 # С epoch имя пакета

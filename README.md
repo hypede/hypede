@@ -96,9 +96,9 @@ GNOME session keeps working as before.
   <img src="docs/images/shelf-left-dark.png" alt="Shelf on the left" width="760">
 </p>
 
-## Install on Arch Linux and CachyOS
+## Install HypeDE on Arch Linux and CachyOS
 
-HypeDE 1.0.1 runs on Arch Linux, CachyOS and Arch Linux ARM with GNOME Shell
+HypeDE 1.0.3 runs on Arch Linux, CachyOS and Arch Linux ARM with GNOME Shell
 48–51. Build it from the source:
 
 ```bash
@@ -107,20 +107,29 @@ cd hypede/packaging
 makepkg -si
 ```
 
-Or let one command add the HypeDE repository and install it:
+Or run one command and pick what to install: the release, a beta, an alpha or
+an older version.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hypede/hypede/main/install.sh | bash
+curl -fsSL https://hypede.xyz/install.sh | bash
 ```
 
-The same by hand: add this above `[core]` in `/etc/pacman.conf`, then run
-`sudo pacman -Syu hypede-git`.
+The release comes from the HypeDE repository, which the script adds to
+`/etc/pacman.conf`, so HypeDE updates together with the system. Run the command
+again, or `hypede-update` on an installed system, to update HypeDE, go back to
+an older version, reinstall or remove it. There are options for scripts too,
+for example `… | bash -s -- --beta`; `--help` lists them all.
+
+To add the repository by hand, put this at the end of `/etc/pacman.conf`, then
+run `sudo pacman -Syu hypede-git`.
 
 ```ini
 [hypede]
 SigLevel = Optional TrustAll
 Server = https://github.com/hypede/hypede/releases/download/repo-$arch
 ```
+
+Older versions keep their package on the [releases page](https://github.com/hypede/alpha-hypede/releases).
 
 Log out and pick the HypeDE session on the login screen.
 
@@ -162,7 +171,7 @@ password through PAM (`/usr/lib/hypede/hypede-auth`, service
 ```
 shell/extension/   shell: shelf, launcher, quick settings, lock screen
 session/           session startup, systemd units, password check
-apps/settings/     Settings (C++, QML, KCMUtils)
+apps/settings/     Settings (Rust, QML, KCMUtils)
 apps/files/        Files (Python, GTK 4)
 apps/assistant/    AI assistant (Python, WebKitGTK)
 data/              schemas, icons, sounds, wallpapers

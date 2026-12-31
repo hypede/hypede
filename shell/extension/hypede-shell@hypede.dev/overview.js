@@ -8,7 +8,8 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
-import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
+import {InjectionManager, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Backdrop} from './backdrop.js';
 
@@ -21,6 +22,9 @@ class OverviewButton extends PanelMenu.Button {
         super._init(0.5, _('Overview'), true);
         this.add_style_class_name('hypede-overview-button');
         this.add_child(new St.Icon({icon_name: 'view-grid-symbolic', style_class: 'system-status-icon'}));
+        Main.sessionMode.connectObject('updated', () => {
+            this.container.visible = !Main.sessionMode.isLocked;
+        }, this);
         this.connect('button-press-event', () => {
             Main.overview.toggle();
             return Clutter.EVENT_STOP;
@@ -64,6 +68,16 @@ export class OverviewTweaks {
         if (this._overlayHandler)
             GObject.signal_handler_block(global.display, this._overlayHandler);
         global.display.connectObject('overlay-key', () => this._onOverlayKey(), this);
+
+        // Копия обоев растворяется по ходу жеста
+        this._injections = new InjectionManager();
+        this._injections.overrideMethod(Workspace.prototype, '_init', init => function (...args) {
+            init.call(this, ...args);
+            const [,, state] = args;
+            const sync = () => this._background?.set_opacity(settings.get_boolean('lite-mode') ? 255 : 255 * Math.max(0, 1 - state.value));
+            state.connectObject('notify::value', sync, this);
+            sync();
+        });
 
         this._backdrops = [];
         Main.overview.connectObject(
@@ -115,15 +129,16 @@ export class OverviewTweaks {
                 backdrop.set_size(monitor.width, monitor.height);
                 const shade = new St.Widget({style_class: 'hypede-overview-shade', x_expand: true, y_expand: true});
                 shade.add_constraint(new Clutter.BindConstraint({source: backdrop, coordinate: Clutter.BindCoordinate.SIZE}));
+                shade.opacity = 0;
+                backdrop.shade = shade;
                 backdrop.add_child(shade);
-                backdrop.opacity = 0;
                 group.insert_child_at_index(backdrop, 0);
                 backdrop.sync();
                 this._backdrops.push(backdrop);
             }
         }
-        for (const backdrop of this._backdrops) {
-            backdrop.ease({
+        for (const {shade} of this._backdrops) {
+            shade.ease({
                 opacity: show ? 255 : 0,
                 duration: OVERVIEW_FADE,
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
@@ -157,6 +172,7 @@ export class OverviewTweaks {
         Main.wm.removeKeybinding('overview-key');
         this._button?.destroy();
         this._button = null;
+        this._injections.clear();
         this._dropBackdrops();
         if (this._overlayHandler)
             GObject.signal_handler_unblock(global.display, this._overlayHandler);

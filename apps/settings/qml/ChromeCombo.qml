@@ -17,7 +17,7 @@ Item {
         return -1
     }
 
-    implicitWidth: Math.min(280, Math.max(140, labelMetrics.width + 52))
+    implicitWidth: Math.min(280, Math.max(200, labelMetrics.width + 52))
     implicitHeight: 36
     activeFocusOnTab: true
 
@@ -42,11 +42,10 @@ Item {
         border.color: Theme.accent
 
         Text {
-            anchors.left: parent.left
+            anchors.fill: parent
             anchors.leftMargin: 14
-            anchors.right: chevron.left
-            anchors.rightMargin: 4
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.rightMargin: 32
+            verticalAlignment: Text.AlignVCenter
             text: combo.currentIndex >= 0 ? combo.options[combo.currentIndex].label : combo.placeholder
             color: combo.currentIndex >= 0 ? Theme.text : Theme.subtext
             font.pixelSize: 14

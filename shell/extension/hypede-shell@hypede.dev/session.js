@@ -6,7 +6,7 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
-import {InjectionManager, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {InjectionManager, gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {isDesktopWindow, maximizeWindow} from './util.js';
 
@@ -74,7 +74,7 @@ export class SessionKeeper {
         const notification = new MessageTray.Notification({
             source,
             title: _('Restore your windows?'),
-            body: _('%d windows were open when you left').format(windows),
+            body: ngettext('%d window was open when you left', '%d windows were open when you left', windows).format(windows),
             iconName: 'view-restore-symbolic',
         });
         notification.addAction(_('Restore'), () => this.restore());

@@ -19,9 +19,9 @@ gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 gi.require_version("Soup", "3.0")
 
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Soup  # noqa: E402
+from gi.repository import Adw, Gio, GLib, Gtk, Soup  # noqa: E402
 
-from . import __version__  # noqa: E402
+from . import __version__, look  # noqa: E402
 from .shapes import ShapeLoader  # noqa: E402
 
 APP_ID = "dev.hypede.Weather"
@@ -225,11 +225,6 @@ class Window(Adw.ApplicationWindow):
         super().__init__(application=app, title=_("Weather"), default_width=860, default_height=640)
         self.settings = Gio.Settings(schema_id=SCHEMA)
         self.weather = Weather()
-        self.add_css_class("hypede-weather")
-        style = Adw.StyleManager.get_default()
-        sync_dark = lambda *_: (self.add_css_class if style.get_dark() else self.remove_css_class)("hypede-dark")
-        style.connect("notify::dark", sync_dark)
-        sync_dark()
 
         view = Adw.ToolbarView()
         header = Adw.HeaderBar()
@@ -342,6 +337,8 @@ class Window(Adw.ApplicationWindow):
         self.page.append(Gtk.Label(label=_("Next 24 hours"), xalign=0, css_classes=["heading", "hypede-weather-section"]))
         hourly = data["hourly"]
         start = next((i for i, t in enumerate(hourly["time"]) if t >= now["time"][:13]), 0)
+        rain = [p or 0 for p in hourly["precipitation_probability"]]
+        wet = max(rain[start:start + 24], default=0) >= 10
         hours = Gtk.Box(spacing=6)
         for i in range(start, min(start + 24, len(hourly["time"]))):
             cell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=["card", "hypede-weather-hour"])
@@ -350,8 +347,8 @@ class Window(Adw.ApplicationWindow):
             cell.append(Gtk.Image(icon_name=condition(hourly["weather_code"][i], bool(hourly["is_day"][i]))[1],
                                   pixel_size=24))
             cell.append(Gtk.Label(label=f"{round(hourly['temperature_2m'][i])}°", css_classes=["heading"]))
-            rain = hourly["precipitation_probability"][i] or 0
-            cell.append(Gtk.Label(label=f"{rain}%" if rain >= 10 else " ", css_classes=["caption", "accent"]))
+            if wet:
+                cell.append(Gtk.Label(label=f"{rain[i]}%" if rain[i] >= 10 else " ", css_classes=["caption", "accent"]))
             hours.append(cell)
         self.page.append(Gtk.ScrolledWindow(child=hours, vscrollbar_policy=Gtk.PolicyType.NEVER,
                                             css_classes=["undershoot-left"]))
@@ -379,28 +376,11 @@ class Window(Adw.ApplicationWindow):
 
 
 CSS = """
-/* Chrome OS (Material 3): окно с оттенком акцента, светлые карточки,
-   «сейчас» — крупная тональная карточка. */
-window.hypede-weather {
-  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 14%, white);
-  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 3.5%, white);
-  --hypede-hero-bg: color-mix(in srgb, var(--accent-bg-color) 26%, white);
-  background-color: var(--hypede-window-bg);
-}
-window.hypede-weather.hypede-dark {
-  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 5%, #131416);
-  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 10%, #25262a);
-  --hypede-hero-bg: color-mix(in srgb, var(--accent-bg-color) 30%, #25262a);
-}
-window.hypede-weather headerbar { background: none; box-shadow: none; }
-window.hypede-weather .card, window.hypede-weather .boxed-list {
-  background-color: var(--hypede-card-bg); box-shadow: none; border-radius: 20px;
-}
-window.hypede-weather .boxed-list > row { background: none; }
-window.hypede-weather .hypede-weather-section { color: var(--accent-color); }
-.hypede-weather-hero { background-color: var(--hypede-hero-bg); border-radius: 28px; padding: 24px 32px; }
-.hypede-weather-icon { color: var(--accent-color); }
+.hypede-weather-section { color: var(--accent-bg-color); }
+.hypede-weather-hero { background-color: var(--hypede-tonal); border-radius: 24px; padding: 24px 32px; }
+.hypede-weather-icon { color: var(--accent-bg-color); }
 .hypede-weather-temp { font-size: 64px; font-weight: 300; }
+flowbox > flowboxchild { padding: 0; }
 .hypede-weather-fact { padding: 12px; }
 .hypede-weather-hour { padding: 10px 12px; min-width: 52px; }
 """
@@ -412,10 +392,7 @@ class Application(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
-                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        look.load(CSS)
 
     def do_activate(self):
         window = self.get_active_window() or Window(self)

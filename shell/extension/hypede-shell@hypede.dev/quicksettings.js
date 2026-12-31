@@ -19,6 +19,8 @@ export class ChromeQuickSettings {
         if (!this._menu?._grid)
             return;
         this._menu.box.add_style_class_name('hypede-m3');
+        // Без затемнения плиток
+        this._menu._setDimmed = () => {};
         this._arrange();
     }
 
@@ -113,11 +115,13 @@ export class ChromeQuickSettings {
             if (reserve)
                 reserve.height = shutdown.menu.isOpen ? 0 : -1;
         };
-        this._power = {actor, box: shutdown.menu.box, reserve, old: actor.get_constraints(), above,
-            x_expand: actor.x_expand, x_align: actor.x_align, width: actor.width};
+        const header = shutdown.menu._header;
+        header?.hide();
+        this._power = {actor, box: shutdown.menu.box, header, reserve, old: actor.get_constraints(), above,
+            x_align: actor.x_align, width: actor.width};
         actor.clear_constraints();
         actor.add_constraint(above);
-        actor.set({x_expand: false, x_align: Clutter.ActorAlign.START, width: 280 * scale});
+        actor.set({x_align: Clutter.ActorAlign.START, width: 240 * scale});
         shutdown.menu.box.add_style_class_name('hypede-power-menu');
         actor.connectObject('notify::height', sync, this);
         sync();
@@ -126,14 +130,15 @@ export class ChromeQuickSettings {
     _restorePowerMenu() {
         if (!this._power)
             return;
-        const {actor, box, reserve, old, above, x_expand, x_align, width} = this._power;
+        const {actor, box, header, reserve, old, above, x_align, width} = this._power;
+        header?.show();
         actor.disconnectObject(this);
         box.remove_style_class_name('hypede-power-menu');
         if (reserve)
             reserve.height = -1;
         actor.remove_constraint(above);
         old.forEach(c => actor.add_constraint(c));
-        actor.set({x_expand, x_align, width});
+        actor.set({x_align, width});
         this._power = null;
     }
 
@@ -166,6 +171,7 @@ export class ChromeQuickSettings {
 
     destroy() {
         this._menu?.box.remove_style_class_name('hypede-m3');
+        delete this._menu?._setDimmed;
         this._unarrange();
     }
 }

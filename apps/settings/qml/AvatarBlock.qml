@@ -108,15 +108,19 @@ Item {
             }
         }
 
-        Flow {
-            id: flow
+        // Ряды одной длины
+        Grid {
+            id: grid
+            readonly property int count: block.pictures.length + 1
             width: parent.width
-            spacing: 12
+            columns: Math.ceil(count / Math.ceil(count / Math.max(1, Math.floor((width + 6) / 66))))
+            columnSpacing: (width - columns * 60) / Math.max(1, columns - 1)
+            rowSpacing: 12
 
             // «Своё фото…»
             Item {
-                width: 64
-                height: 64
+                width: 60
+                height: 60
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
@@ -150,8 +154,8 @@ Item {
                     id: tile
                     required property string modelData
                     readonly property bool selected: Account.choice === modelData
-                    width: 64
-                    height: 64
+                    width: 60
+                    height: 60
                     Avatar {
                         anchors.fill: parent
                         anchors.margins: tile.selected ? 5 : 0

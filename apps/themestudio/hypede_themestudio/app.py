@@ -20,11 +20,10 @@ gi.require_version("GdkPixbuf", "2.0")
 
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango  # noqa: E402
 
-from . import model  # noqa: E402
+from . import look, model, publish  # noqa: E402
 from .model import ht  # noqa: E402
 
 APP_ID = "dev.hypede.ThemeStudio"
-CATALOG = "https://extensions.hypede.xyz/catalog/#/submit"
 _ = gettext.gettext
 
 
@@ -93,7 +92,7 @@ CHOICES = {
 }
 
 SOUNDS = {
-    "desktop-login": N_("Sign in"), "desktop-logout": N_("Signing out"), "message-new-instant": N_("New message"),
+    "desktop-login": N_("Signing in"), "desktop-logout": N_("Signing out"), "message-new-instant": N_("New message"),
     "bell": N_("Bell"), "dialog-information": N_("Information"), "dialog-warning": N_("Warning"),
     "dialog-error": N_("Error"), "complete": N_("Done"), "device-added": N_("Device connected"),
     "device-removed": N_("Device removed"), "audio-volume-change": N_("Volume change"),
@@ -641,10 +640,11 @@ class Studio(Adw.ApplicationWindow):
         share = Adw.PreferencesGroup(title=_("Share"))
         export = Adw.ButtonRow(title=_("Export to a file…"), start_icon_name="document-save-symbolic")
         export.connect("activated", lambda _r: self.export())
-        publish = Adw.ButtonRow(title=_("Publish on extensions.hypede.xyz"), end_icon_name="adw-external-link-symbolic")
-        publish.connect("activated", lambda _r: Gio.AppInfo.launch_default_for_uri(CATALOG, None))
+        self.publish_row = Adw.ButtonRow(title=_("Publish on extensions.hypede.xyz"),
+                                         start_icon_name="send-to-symbolic")
+        self.publish_row.connect("activated", lambda _r: self.publish())
         share.add(export)
-        share.add(publish)
+        share.add(self.publish_row)
         page.add(share)
         return page
 
@@ -684,6 +684,45 @@ class Studio(Adw.ApplicationWindow):
             self.sidebar.select_row(self.sidebar.get_row_at_index(0))
             return False
         return True
+
+    def publish(self):
+        if not self._ready():
+            return
+        if self.doc.size() > model.CATALOG_LIMIT:
+            return self.say(_("The theme is larger than the 4 MB catalog limit"))
+        if not publish.account.signed_in():
+            dialog = Adw.AlertDialog(heading=_("Sign in to HypeDE"), body=_(
+                "Themes are published from your HypeDE account. Sign in or create one, then press Publish again."))
+            dialog.add_response("cancel", _("Cancel"))
+            dialog.add_response("signin", _("Sign in"))
+            dialog.set_response_appearance("signin", Adw.ResponseAppearance.SUGGESTED)
+            dialog.connect("response", lambda _d, r: r == "signin" and Gio.Subprocess.new(
+                ["hypede-account"], Gio.SubprocessFlags.NONE))
+            return dialog.present(self)
+        name = self.doc.meta("name")
+        again = publish.is_published(name)
+        dialog = Adw.AlertDialog(
+            heading=(_("Send a new version of “{name}”?") if again else _("Publish “{name}”?")).format(name=name),
+            body=_("A moderator checks the theme before it appears in the catalog. By publishing you confirm that "
+                   "you have the right to share everything in it: wallpapers, sounds, icons and fonts."))
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("publish", _("Publish"))
+        dialog.set_response_appearance("publish", Adw.ResponseAppearance.SUGGESTED)
+        dialog.connect("response", lambda _d, r: r == "publish" and self._send())
+        dialog.present(self)
+
+    def _send(self):
+        self.publish_row.set_sensitive(False)
+        doc = model.Document(self.doc.theme)
+
+        def work():
+            try:
+                publish.send(doc)
+                text = _("Sent for review. The theme appears in the catalog once a moderator approves it.")
+            except publish.account.ApiError as e:
+                text = e.explain()
+            GLib.idle_add(lambda: self.publish_row.set_sensitive(True) or self.say(text))
+        threading.Thread(target=work, daemon=True).start()
 
     def save(self):
         if not self._ready():
@@ -779,10 +818,7 @@ class App(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
-        provider = Gtk.CssProvider()
-        provider.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
-                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        look.load(CSS)
         for name, callback in (("from-current", lambda: self.window.load(model.Document.from_current())),
                                ("open", lambda: self.window.open_file()),
                                ("export", lambda: self.window.export()),

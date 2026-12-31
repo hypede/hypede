@@ -39,7 +39,7 @@ Item {
                 required property var modelData
                 readonly property bool isFile: modelData.id === "file"
                 readonly property bool selected: isFile ? block.customFile : block.current === modelData.id
-                width: (flow.width - 2 * flow.spacing) / 3
+                width: Math.floor((flow.width - 2 * flow.spacing) / 3)
                 height: width * 0.56 + 30
 
                 Item {

@@ -27,10 +27,10 @@
   font-weight: 600;
 }
 .hypede-files gridview.hypede-grid .hypede-item-name {
-  font-size: 0.95em;
+  font-size: 0.9em;
 }
 .hypede-files gridview.hypede-grid.zoom-small .hypede-item-name {
-  font-size: 0.9em;
+  font-size: 0.85em;
 }
 .hypede-files .hypede-item-icon.thumbnail {
   -gtk-icon-shadow: 0 1px 3px alpha(black, 0.25);
@@ -44,51 +44,20 @@
   background-color: color-mix(in srgb, var(--accent-bg-color) 18%, transparent);
 }
 
-/* список */
-.hypede-files columnview.hypede-list {
-  background: none;
-}
-.hypede-files columnview.hypede-list > listview > row {
-  border-radius: 10px;
-  margin: 1px 8px;
-}
-.hypede-files columnview.hypede-list > listview > row:selected {
-  background-color: color-mix(in srgb, var(--accent-bg-color) 22%, transparent);
-  color: inherit;
-}
-.hypede-files columnview.hypede-list > header > button {
-  font-weight: 600;
-  padding: 6px 10px;
-}
-
-/* боковая панель */
-.hypede-files .navigation-sidebar > row {
-  border-radius: 10px;
-  min-height: 36px;
-}
-.hypede-files .navigation-sidebar > row:selected {
-  background-color: color-mix(in srgb, var(--accent-bg-color) 20%, transparent);
-  color: var(--accent-color);
-}
-.hypede-files .navigation-sidebar > row:selected image {
-  color: var(--accent-color);
-}
-
 /* строка пути */
 .hypede-files .hypede-crumbs-frame {
-  background-color: alpha(currentColor, 0.06);
-  border-radius: 12px;
   min-height: 34px;
   padding: 0 4px;
 }
 .hypede-files .hypede-crumb {
-  padding: 2px 8px;
+  padding: 2px 6px;
   min-height: 26px;
   border-radius: 8px;
+  font-size: 1.15em;
   font-weight: normal;
 }
 .hypede-files .hypede-crumb.current {
-  font-weight: 700;
+  font-weight: 600;
 }
 .hypede-files .hypede-crumb-sep {
   margin: 0 1px;
@@ -114,64 +83,6 @@
 }
 .hypede-files .hypede-details-preview.thumbnail {
   -gtk-icon-shadow: 0 2px 8px alpha(black, 0.25);
-}
-
-/* Chrome OS Боковая панель лежит прямо на фоне окна, содержимое */
-window.hypede-files {
-  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 14%, white);
-  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 3.5%, white);
-  --sidebar-bg-color: var(--hypede-window-bg);
-  --sidebar-backdrop-color: var(--hypede-window-bg);
-  --sidebar-shade-color: transparent;
-  --sidebar-border-color: transparent;
-  background-color: var(--hypede-window-bg);
-}
-.hypede-files .hypede-sidebar-pane,
-.hypede-files .hypede-sidebar-pane headerbar,
-.hypede-files .navigation-sidebar {
-  background: none;
-  box-shadow: none;
-}
-.hypede-files .hypede-content-card {
-  margin: 6px 8px 8px 0;
-  border-radius: 16px;
-  background-color: var(--hypede-card-bg);
-  box-shadow: none;
-}
-.hypede-files .hypede-content-card headerbar {
-  background: none;
-  box-shadow: none;
-}
-.hypede-files .navigation-sidebar > row {
-  border-radius: 999px;
-  min-height: 40px;
-  padding: 0 14px;
-}
-.hypede-files .navigation-sidebar > row:selected,
-.hypede-files .navigation-sidebar > row:selected:hover {
-  background-color: var(--accent-bg-color);
-  color: var(--accent-fg-color);
-  font-weight: 600;
-}
-/* Тёмная тема Chrome OS */
-window.hypede-files.hypede-dark {
-  --hypede-window-bg: color-mix(in srgb, var(--accent-bg-color) 5%, #131416);
-  --hypede-card-bg: color-mix(in srgb, var(--accent-bg-color) 10%, #25262a);
-}
-.hypede-files.hypede-dark .navigation-sidebar > row:selected,
-.hypede-files.hypede-dark .navigation-sidebar > row:selected:hover {
-  background-color: color-mix(in srgb, var(--accent-bg-color) 55%, white);
-  color: #131416;
-}
-.hypede-files .navigation-sidebar > row:selected image {
-  color: inherit;
-}
-.hypede-files .hypede-crumbs-frame {
-  background: none;
-}
-.hypede-files .hypede-crumb {
-  font-size: 1.15em;
-  padding: 2px 6px;
 }
 
 /* перетаскивание */

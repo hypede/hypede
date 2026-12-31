@@ -233,6 +233,15 @@
       <summary>Предупреждать о программах, которые грузят процессор</summary>
       <description>Если программа в фоне три минуты подряд занимает целое ядро процессора, приходит уведомление: открыть диспетчер задач или завершить её.</description>
     </key>
+    <key name="show-hints" type="b">
+      <default>true</default>
+      <summary>Подсказки на рабочем столе</summary>
+      <description>Короткие советы, как в Chrome OS: про историю буфера обмена, меню раскладки окон. Каждый — не чаще раза в сутки и не больше трёх раз.</description>
+    </key>
+    <key name="hints-shown" type="s">
+      <default>'{}'</default>
+      <summary>Сколько раз и когда показана каждая подсказка (JSON)</summary>
+    </key>
     <key name="dropdown-terminal" type="as">
       <default>['F12']</default>
       <summary>Выпадающий терминал (как Yakuake и Guake)</summary>
@@ -467,6 +476,15 @@
       <range min="20" max="400"/>
       <default>120</default>
       <summary>Сколько снежинок</summary>
+    </key>
+    <key name="new-year" type="b">
+      <default>true</default>
+      <summary>Поздравление с Новым годом</summary>
+      <description>Салют и поздравление в полночь 1 января. Если экран заблокирован или занят полноэкранным окном, поздравление появится позже в тот же день.</description>
+    </key>
+    <key name="new-year-shown" type="i">
+      <default>0</default>
+      <summary>Год, с которым уже поздравили</summary>
     </key>
 
     <key name="launcher-arrange" type="b">
@@ -717,6 +735,10 @@
       <default>true</default>
       <summary>Показывать карточку поддержки проекта</summary>
     </key>
+    <key name="search-hints" type="b">
+      <default>true</default>
+      <summary>Подсказывать, когда настройку долго ищут</summary>
+    </key>
   </schema>
 
   <!-- ИИ-помощник (apps/assistant). Выключен, пока его не включат в
@@ -734,6 +756,7 @@
         <choice value="chatgpt"/>
         <choice value="grok"/>
         <choice value="deepseek"/>
+        <choice value="cloud"/>
         <choice value="local"/>
       </choices>
       <default>'claude'</default>

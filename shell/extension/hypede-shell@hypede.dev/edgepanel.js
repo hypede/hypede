@@ -8,9 +8,12 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Backdrop} from './backdrop.js';
+import {appIcon} from './iconplate.js';
+import {TileLabel} from './launcher.js';
 
 const SLIDE_TIME = 260;
-const MAX_APPS = 10;
+const COLUMNS = 3;
+const MAX_APPS = 4 * COLUMNS;
 
 export class EdgePanel {
     constructor(settings, extras) {
@@ -68,11 +71,13 @@ export class EdgePanel {
         return Shell.AppUsage.get_default().get_most_used().filter(a => a.should_show?.() ?? true).slice(0, MAX_APPS);
     }
 
-    _tile(iconName, label, callback, gicon = null) {
+    _tile(icon, label, callback) {
         const box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class: 'hypede-edge-tile-box'});
-        box.add_child(new St.Icon({style_class: 'hypede-edge-tile-icon', ...(gicon ? {gicon} : {icon_name: iconName})}));
-        box.add_child(new St.Label({text: label, style_class: 'hypede-edge-tile-label', x_align: Clutter.ActorAlign.CENTER}));
-        const button = new St.Button({style_class: 'hypede-edge-tile', child: box, can_focus: true, accessible_name: label});
+        icon.x_align = Clutter.ActorAlign.CENTER;
+        box.add_child(icon);
+        box.add_child(new TileLabel(label, 'hypede-edge-tile-label'));
+        const button = new St.Button({style_class: 'hypede-edge-tile', child: box, can_focus: true, accessible_name: label,
+            y_align: Clutter.ActorAlign.START});
         button.connect('clicked', () => {
             this.close();
             callback();
@@ -84,20 +89,19 @@ export class EdgePanel {
         if (this._panel || !this._handle)
             return;
         const panel = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class: 'hypede-edge-panel', reactive: true});
-        const grid = new St.Widget({layout_manager: new Clutter.GridLayout({orientation: Clutter.Orientation.HORIZONTAL}),
-            style_class: 'hypede-edge-grid'});
-        const layout = grid.layout_manager;
+        const grid = new St.Widget({layout_manager: new Clutter.GridLayout(), style_class: 'hypede-edge-grid'});
         this._apps().forEach((app, i) => {
-            const tile = this._tile(null, app.get_name(), () => app.activate(), app.get_icon());
-            layout.attach(tile, i % 2, Math.floor(i / 2), 1, 1);
+            const tile = this._tile(appIcon(app, 40), app.get_name(), () => app.activate());
+            grid.layout_manager.attach(tile, i % COLUMNS, Math.floor(i / COLUMNS), 1, 1);
         });
         panel.add_child(new St.Label({text: _('Apps'), style_class: 'hypede-edge-title'}));
         panel.add_child(grid);
 
-        const tools = new St.BoxLayout({style_class: 'hypede-edge-tools'});
-        tools.add_child(this._tile('camera-photo-symbolic', _('Screenshot'), () => Main.screenshotUI.open().catch(() => {})));
-        tools.add_child(this._tile('edit-paste-symbolic', _('Clipboard'), () => this._extras?._showClipboard()));
-        tools.add_child(this._tile('folder-symbolic', _('Files'), () =>
+        const tools = new St.BoxLayout();
+        const icon = name => new St.Icon({icon_name: name, style_class: 'hypede-edge-tool-icon'});
+        tools.add_child(this._tile(icon('camera-photo-symbolic'), _('Screenshot'), () => Main.screenshotUI.open().catch(() => {})));
+        tools.add_child(this._tile(icon('edit-paste-symbolic'), _('Clipboard'), () => this._extras?._showClipboard()));
+        tools.add_child(this._tile(icon('folder-symbolic'), _('Files'), () =>
             Shell.AppSystem.get_default().lookup_app('dev.hypede.Files.desktop')?.activate()));
         panel.add_child(new St.Label({text: _('Tools'), style_class: 'hypede-edge-title'}));
         panel.add_child(tools);

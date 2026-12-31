@@ -16,9 +16,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from . import __version__  # noqa: E402
+from . import __version__, look  # noqa: E402
 from .operations import OperationsManager  # noqa: E402
 from .prefs import Preferences  # noqa: E402
 
@@ -140,10 +140,8 @@ class Application(Adw.Application):
         quit_action.connect("activate", lambda *_: self.quit())
         self.add_action(quit_action)
 
-        provider = Gtk.CssProvider()
-        provider.load_from_path(os.path.join(_DATA_DIR, "style.css"))
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
-                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        with open(os.path.join(_DATA_DIR, "style.css"), encoding="utf-8") as css:
+            look.load(css.read())
 
     def do_handle_local_options(self, options):
         if options.contains("version"):

@@ -500,11 +500,10 @@ export class Widgets {
             try {
                 radius = w.get_theme_node().get_border_radius(St.Corner.TOPLEFT);
             } catch {}
-            const [blur, dy, strength] = w.has_style_pseudo_class('drag') ? [28, 10, 0.32] : [20, 5, 0.18];
+            const [blur, dy, strength] = w.has_style_pseudo_class('drag') ? [28, 10, 0.24] : [26, 6, 0.1];
             shadow.style = shadowStyle(radius, blur, dy, strength);
         };
-        w.connectObject('style-changed', sync, shadow);
-        w.connect('destroy', () => shadow.destroy());
+        w.connectObject('style-changed', sync, 'destroy', () => shadow.destroy(), shadow);
         this._layer.insert_child_below(shadow, w);
         sync();
     }

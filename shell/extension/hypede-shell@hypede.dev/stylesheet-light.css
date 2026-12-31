@@ -13,13 +13,13 @@ stage {
   font-weight: normal;
   font-size: 10.5pt;
   color: #1f1f1f;
-  background-color: rgba(242, 244, 248, 0.80);
+  background-color: rgba(226, 234, 246, 0.80);
   box-shadow: none;
   transition-duration: 300ms;
 }
 
 #panel.hypede-shelf:overview {
-  background-color: rgba(242, 244, 248, 0.50);
+  background-color: rgba(226, 234, 246, 0.50);
   transition-duration: 300ms;
 }
 
@@ -32,7 +32,7 @@ stage {
 /* «Островок» */
 #panel.hypede-shelf.floating {
   margin: 8px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
   transition-duration: 300ms;
 }
 
@@ -91,12 +91,12 @@ stage {
 #panel.hypede-shelf .panel-button:hover,
 #panel.hypede-shelf .panel-button:focus {
   box-shadow: none;
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: rgba(31, 31, 31, 0.06);
 }
 #panel.hypede-shelf .panel-button:active,
 #panel.hypede-shelf .panel-button:checked {
   box-shadow: none;
-  background-color: rgba(0, 0, 0, 0.10);
+  background-color: rgba(31, 31, 31, 0.12);
 }
 
 /* Кнопка лаунчера */
@@ -104,7 +104,7 @@ stage {
   margin: 8px 4px 8px 2px;
   -natural-hpadding: 9px;
   -minimum-hpadding: 9px;
-  background-color: rgba(255, 255, 255, 0.6);
+  background-color: rgba(255, 255, 255, 0.60);
 }
 #panel.hypede-shelf .panel-button.hypede-launcher-button:hover {
   background-color: rgba(255, 255, 255, 0.85);
@@ -127,10 +127,10 @@ stage {
 }
 .hypede-shelf-item:hover,
 .hypede-shelf-item:focus {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: rgba(31, 31, 31, 0.06);
 }
 .hypede-shelf-item:checked {
-  background-color: rgba(0, 0, 0, 0.10);
+  background-color: rgba(31, 31, 31, 0.12);
 }
 .hypede-shelf-dot {
   width: 4px;
@@ -189,7 +189,7 @@ stage {
   border-radius: 999px;
   padding: 8px 14px;
   color: #1f1f1f;
-  background-color: rgba(255, 255, 255, 0.6);
+  background-color: rgba(255, 255, 255, 0.60);
   transition-duration: 150ms;
 }
 .hypede-shelf-lock-action:hover,
@@ -219,11 +219,12 @@ stage {
 /* Эскизы окон над значком полки */
 .hypede-window-previews {
   color: #1f1f1f;
-  background-color: rgba(233, 238, 246, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background-color: rgba(226, 234, 246, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.50);
   border-radius: 20px;
   padding: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+  outline: 42px solid transparent;
 }
 .hypede-window-previews-app {
   font-weight: bold;
@@ -240,10 +241,10 @@ stage {
 }
 .hypede-window-preview:hover,
 .hypede-window-preview:focus {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: rgba(31, 31, 31, 0.06);
 }
 .hypede-window-preview:active {
-  background-color: rgba(0, 0, 0, 0.10);
+  background-color: rgba(31, 31, 31, 0.12);
 }
 .hypede-window-preview-box {
   spacing: 6px;
@@ -269,7 +270,7 @@ stage {
 /* Трей */
 #panel.hypede-shelf .panel-button.hypede-tray-date-button,
 #panel.hypede-shelf .panel-button.hypede-tray-status {
-  background-color: rgba(255, 255, 255, 0.6);
+  background-color: rgba(255, 255, 255, 0.60);
   -natural-hpadding: 14px;
   -minimum-hpadding: 10px;
   transition-duration: 150ms;
@@ -282,8 +283,8 @@ stage {
 #panel.hypede-shelf .panel-button.hypede-tray-status:active,
 #panel.hypede-shelf .panel-button.hypede-tray-date-button:checked,
 #panel.hypede-shelf .panel-button.hypede-tray-status:checked {
-  background-color: st-mix(-st-accent-color, #000000, 85%);
-  color: #ffffff;
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
+  color: st-mix(-st-accent-color, #000000, 25%);
 }
 /* Дата и статус */
 #panel.hypede-shelf .panel-button.hypede-tray-date-button:ltr { border-radius: 16px 4px 4px 16px; margin-right: 2px; }
@@ -312,7 +313,7 @@ stage {
 #panel.hypede-shelf .panel-button:checked .hypede-tray-clock,
 #panel.hypede-shelf .panel-button.hypede-tray-status:active .system-status-icon,
 #panel.hypede-shelf .panel-button.hypede-tray-status:checked .system-status-icon {
-  color: #ffffff;
+  color: st-mix(-st-accent-color, #000000, 25%);
 }
 #panel.hypede-shelf .panel-button .system-status-icon {
   icon-size: 20px;
@@ -323,26 +324,31 @@ stage {
   spacing: 6px;
 }
 
-/* Всплывающие «пузыри» */
+/* Всплывающие «пузыри». Место под тень GNOME считает меньше самой тени и срезает
+   её край, прозрачная обводка это место расширяет. */
 
 .popup-menu-boxpointer {
   -arrow-rise: 8px;
   -arrow-base: 0;
   -arrow-border-radius: 0;
 }
-.popup-menu.panel-menu {
-  margin-bottom: 0;
-  margin-top: 24px;
+/* У быстрых настроек panel-menu на родителе. Зазор отсчитывается
+   от кнопки в сторону открытия меню при любом положении полки. */
+.popup-menu.panel-menu,
+.panel-menu > .popup-menu-boxpointer {
+  margin: 0;
+  -boxpointer-gap: 8px;
 }
 .popup-menu {
   color: #1f1f1f;
 }
 .popup-menu-content {
-  background-color: rgba(233, 238, 246, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background-color: rgba(226, 234, 246, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.50);
   border-radius: 20px;
   padding: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+  outline: 42px solid transparent;
   transition-duration: 200ms;
 }
 .popup-menu-item {
@@ -353,10 +359,10 @@ stage {
 .popup-menu-item:hover,
 .popup-menu-item:focus,
 .popup-menu-item:selected {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: rgba(31, 31, 31, 0.06);
 }
 .popup-separator-menu-item .popup-separator-menu-item-separator {
-  background-color: rgba(0, 0, 0, 0.10);
+  background-color: rgba(31, 31, 31, 0.10);
 }
 
 /* Быстрые настройки */
@@ -382,80 +388,82 @@ stage {
 }
 .quick-toggle {
   color: #1f1f1f;
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.60);
   box-shadow: none;
   transition-duration: 200ms;
 }
 .quick-toggle:hover {
-  background-color: rgba(255, 255, 255, 1.0);
+  background-color: rgba(255, 255, 255, 0.90);
 }
 .quick-toggle:checked {
-  color: #ffffff;
-  background-color: st-mix(-st-accent-color, #000000, 85%);
+  color: st-mix(-st-accent-color, #000000, 25%);
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
 }
 .quick-toggle:checked:hover {
-  background-color: st-mix(-st-accent-color, #000000, 78%);
+  background-color: st-mix(-st-accent-color, #ffffff, 36%);
 }
-.quick-toggle-has-menu .quick-toggle:ltr { border-radius: 20px 0 0 20px; }
-.quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 20px 20px 0; }
+.quick-toggle-has-menu .quick-toggle:ltr { border-radius: 16px 0 0 16px; }
+.quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 16px 16px 0; }
 .quick-toggle-has-menu .quick-toggle:ltr:last-child,
-.quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 20px; }
-.quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 20px 20px 0; }
-.quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 20px 0 0 20px; }
+.quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 16px; }
+.quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 16px 16px 0; }
+.quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 16px 0 0 16px; }
 .quick-toggle-has-menu .quick-toggle-menu-button {
   color: #1f1f1f;
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.60);
   transition-duration: 200ms;
 }
 .quick-toggle-has-menu .quick-toggle-menu-button:hover {
-  background-color: rgba(255, 255, 255, 1.0);
+  background-color: rgba(255, 255, 255, 0.90);
 }
 .quick-toggle-has-menu .quick-toggle-menu-button:checked {
-  color: #ffffff;
-  background-color: st-mix(-st-accent-color, #000000, 85%);
+  color: st-mix(-st-accent-color, #000000, 25%);
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
 }
 .quick-toggle-menu {
   border-radius: 20px;
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: rgba(31, 31, 31, 0.04);
   transition-duration: 150ms;
 }
 /* Меню выключения над кнопкой питания */
 .quick-toggle-menu.hypede-power-menu {
-  background-color: rgba(233, 238, 246, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  background-color: rgba(226, 234, 246, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.50);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+  outline: 42px solid transparent;
 }
 .quick-slider .slider {
-  color: st-mix(-st-accent-color, #000000, 85%);
+  color: st-mix(-st-accent-color, #ffffff, 42%);
   -slider-height: 6px;
-  -slider-background-color: rgba(0, 0, 0, 0.12);
-  -slider-active-background-color: st-mix(-st-accent-color, #000000, 85%);
+  -slider-background-color: rgba(255, 255, 255, 0.60);
+  -slider-active-background-color: st-mix(-st-accent-color, #ffffff, 42%);
   -slider-handle-radius: 9px;
   -barlevel-height: 6px;
-  -barlevel-background-color: rgba(0, 0, 0, 0.12);
-  -barlevel-active-background-color: st-mix(-st-accent-color, #000000, 85%);
+  -barlevel-background-color: rgba(255, 255, 255, 0.60);
+  -barlevel-active-background-color: st-mix(-st-accent-color, #ffffff, 42%);
   transition-duration: 200ms;
 }
 .quick-settings .icon-button,
 .quick-settings .button {
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.60);
   color: #1f1f1f;
   transition-duration: 150ms;
 }
 .quick-settings .icon-button:hover,
 .quick-settings .button:hover {
-  background-color: rgba(255, 255, 255, 1.0);
+  background-color: rgba(255, 255, 255, 0.90);
 }
 
 /* Меню раскладок у кнопки «во весь экран» */
 .hypede-snap-menu {
-  background-color: rgba(233, 238, 246, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background-color: rgba(226, 234, 246, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.50);
   border-radius: 24px;
   padding: 14px;
   spacing: 10px;
   color: #1f1f1f;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.30);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+  outline: 42px solid transparent;
   margin-top: 4px;
 }
 .hypede-snap-title {
@@ -471,26 +479,26 @@ stage {
   spacing: 8px;
 }
 .hypede-snap-card {
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.60);
   border-radius: 12px;
 }
 .hypede-snap-zone {
-  background-color: rgba(0, 0, 0, 0.12);
+  background-color: rgba(31, 31, 31, 0.12);
   border-radius: 7px;
   transition-duration: 120ms;
 }
 .hypede-snap-zone:hover,
 .hypede-snap-zone:focus {
-  background-color: st-mix(-st-accent-color, #000000, 85%);
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
 }
 .hypede-snap-zone:active {
-  background-color: st-mix(-st-accent-color, #000000, 78%);
+  background-color: st-mix(-st-accent-color, #ffffff, 36%);
 }
 .hypede-snap-actions {
   spacing: 8px;
 }
 .hypede-snap-action {
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.60);
   color: #1f1f1f;
   border-radius: 999px;
   padding: 9px 14px;
@@ -498,11 +506,11 @@ stage {
 }
 .hypede-snap-action:hover,
 .hypede-snap-action:focus {
-  background-color: rgba(255, 255, 255, 1.0);
+  background-color: rgba(255, 255, 255, 0.90);
 }
 .hypede-snap-action:active {
-  background-color: st-mix(-st-accent-color, #000000, 85%);
-  color: #ffffff;
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
+  color: st-mix(-st-accent-color, #000000, 25%);
 }
 .hypede-snap-action-box {
   spacing: 8px;
@@ -520,13 +528,38 @@ stage {
   transition-duration: 150ms;
 }
 .hypede-launcher-ask:hover {
-  background-color: rgba(0, 0, 0, 0.08);
+  background-color: rgba(255, 255, 255, 0.90);
+}
+
+.quick-toggle-has-menu .quick-toggle-separator,
+.quick-toggle-has-menu:checked .quick-toggle-separator {
+  background-color: transparent;
+}
+
+/* Полосы прокрутки */
+StScrollView StScrollBar {
+  min-width: 4px;
+  padding: 2px 3px;
+}
+StScrollBar > .vhandle {
+  border: none;
+  border-radius: 2px;
+  background-color: rgba(31, 31, 31, 0.22);
+}
+StScrollBar > .vhandle:hover,
+StScrollBar > .vhandle:active {
+  background-color: #444746;
 }
 
 /* Календарь и центр уведомлений */
 .datemenu-popover,
 #calendarArea {
   border-radius: 20px;
+}
+.datemenu-calendar-column:ltr,
+.datemenu-calendar-column:rtl {
+  margin-left: 0;
+  margin-right: 0;
 }
 .calendar,
 .datemenu-today-button,
@@ -538,8 +571,8 @@ stage {
 }
 .calendar-day:selected,
 .calendar-today:selected {
-  color: #ffffff;
-  background-color: st-mix(-st-accent-color, #000000, 85%);
+  color: st-mix(-st-accent-color, #000000, 25%);
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
 }
 /* Без событий GNOME выключает дни, но они должны читаться */
 .calendar .calendar-day,
@@ -548,7 +581,7 @@ stage {
   background-color: transparent;
 }
 .calendar .calendar-day:hover {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: rgba(31, 31, 31, 0.06);
 }
 .calendar .calendar-day.calendar-weekend:insensitive {
   color: #444746;
@@ -559,8 +592,8 @@ stage {
 }
 .calendar .calendar-day.calendar-today,
 .calendar .calendar-day.calendar-today:insensitive {
-  color: #ffffff;
-  background-color: st-mix(-st-accent-color, #000000, 85%);
+  color: st-mix(-st-accent-color, #000000, 25%);
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
 }
 .calendar .calendar-day-heading {
   color: #444746;
@@ -568,11 +601,29 @@ stage {
 }
 .calendar .calendar-month-header .calendar-month-label,
 .calendar .calendar-month-header .pager-button {
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: transparent;
 }
 .calendar .calendar-month-header .calendar-month-label:hover,
 .calendar .calendar-month-header .pager-button:hover {
-  background-color: rgba(0, 0, 0, 0.08);
+  background-color: rgba(31, 31, 31, 0.06);
+}
+.calendar .calendar-month-header .calendar-month-label {
+  font-size: 11.5pt;
+  font-weight: 500;
+}
+.calendar .calendar-day {
+  font-weight: normal;
+}
+.calendar .calendar-day.calendar-today,
+.calendar .calendar-day-heading {
+  font-weight: 500;
+}
+.datemenu-today-button .day-label {
+  font-weight: normal;
+}
+.datemenu-today-button .date-label {
+  font-size: 14pt;
+  font-weight: 500;
 }
 .datemenu-today-button:insensitive,
 .datemenu-today-button:insensitive .date-label {
@@ -582,34 +633,75 @@ stage {
   color: #444746;
 }
 
+/* Уведомления открываются отдельно от календаря, и черта между ними не нужна */
+.message-list:ltr,
+.message-list:rtl {
+  width: 376px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.message-list .message-list-placeholder {
+  font-size: 11.5pt;
+  font-weight: 500;
+  color: #444746;
+  padding: 36px 0;
+}
+.message-list .message-list-placeholder > StIcon {
+  icon-size: 40px;
+}
+.message .message-header {
+  color: #444746;
+}
+.message .message-header .message-header-content .message-source-title {
+  font-weight: 500;
+}
+.message .message-header .message-expand-button,
+.message .message-header .message-close-button {
+  color: #444746;
+  background-color: transparent;
+}
+.message .message-header .message-expand-button:hover,
+.message .message-header .message-close-button:hover {
+  color: #1f1f1f;
+  background-color: rgba(31, 31, 31, 0.06);
+}
+.message .message-box .message-content .message-title {
+  font-weight: 500;
+}
+.notification-banner {
+  width: 400px;
+}
+
 /* Баннеры уведомлений — в правом нижнем углу */
 #notification-container {
   margin: 8px 8px 8px 8px;
 }
 #notification-container .message {
-  background-color: rgba(233, 238, 246, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  background-color: rgba(226, 234, 246, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.50);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+  outline: 42px solid transparent;
   transition-duration: 200ms;
 }
 
-/* Лаунчер */
-
 /* Боковая панель */
 .hypede-edge-handle {
-  width: 7px;
-  height: 84px;
-  border-radius: 4px 0 0 4px;
-  background-color: rgba(31, 31, 31, 0.45);
+  width: 4px;
+  height: 56px;
+  margin-right: 3px;
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.60);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.30);
   transition-duration: 150ms;
 }
 .hypede-edge-handle:hover {
-  width: 10px;
-  background-color: -st-accent-color;
+  width: 6px;
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
 }
 .hypede-edge-panel {
-  background-color: rgba(233, 238, 246, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background-color: rgba(226, 234, 246, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.50);
   border-radius: 28px;
   padding: 14px 10px;
   spacing: 6px;
@@ -620,25 +712,26 @@ stage {
   font-size: 9pt;
   font-weight: 600;
   color: #444746;
-  padding: 4px 10px 0;
+  padding: 6px 14px 0;
 }
-.hypede-edge-tools { spacing: 2px; }
 .hypede-edge-tile {
   border-radius: 18px;
   padding: 8px 4px;
   width: 88px;
 }
 .hypede-edge-tile:hover,
-.hypede-edge-tile:focus { background-color: rgba(0, 0, 0, 0.06); }
-.hypede-edge-tile:active { background-color: rgba(0, 0, 0, 0.10); }
+.hypede-edge-tile:focus { background-color: rgba(31, 31, 31, 0.06); }
+.hypede-edge-tile:active { background-color: rgba(31, 31, 31, 0.12); }
 .hypede-edge-tile-box { spacing: 6px; }
-.hypede-edge-tile-icon { icon-size: 40px; }
-.hypede-edge-tools .hypede-edge-tile-icon { icon-size: 22px; padding: 9px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.6); }
-.hypede-edge-tile-label { font-size: 9pt; max-width: 84px; }
+.hypede-edge-tool-icon { icon-size: 20px; padding: 10px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.60); }
+.hypede-edge-tile-label { font-size: 9pt; width: 80px; max-height: 2.5em; text-align: center; }
 
 /* Обзор окон */
+#overviewGroup {
+  background-color: rgba(226, 234, 246, 0.96);
+}
 .hypede-overview-shade {
-  background-color: rgba(0, 0, 0, 0.28);
+  background-color: rgba(0, 0, 0, 0.10);
 }
 
 .hypede-launcher-menu .popup-menu-content {
@@ -661,70 +754,76 @@ stage {
   padding: 56px 48px 24px 48px;
   spacing: 28px;
 }
-.hypede-launcher.fullscreen .hypede-launcher-search {
-  width: 600px;
-  min-height: 48px;
-  font-size: 12pt;
-}
 .hypede-launcher {
-  width: 640px;
-  padding: 16px 12px 12px 12px;
-  spacing: 12px;
+  padding: 4px 4px 8px 4px;
+  spacing: 8px;
+}
+.hypede-launcher-search-bin,
+.hypede-launcher-page {
+  padding: 0 12px;
 }
 .hypede-launcher-search {
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 52px;
+  padding: 0 12px;
   border-radius: 999px;
   border: none;
-  font-size: 11pt;
+  font-size: 11.5pt;
   color: #1f1f1f;
-  background-color: rgba(0, 0, 0, 0.05);
-  selection-background-color: st-mix(-st-accent-color, #000000, 85%);
-  selected-color: #ffffff;
-  caret-color: #1f1f1f;
+  background-color: transparent;
+  selection-background-color: st-mix(-st-accent-color, #ffffff, 42%);
+  selected-color: st-mix(-st-accent-color, #000000, 25%);
+  caret-color: st-mix(-st-accent-color, #000000, 80%);
   box-shadow: none;
   transition-duration: 200ms;
 }
-.hypede-launcher-search:focus {
-  background-color: rgba(0, 0, 0, 0.04);
-  box-shadow: inset 0 0 0 2px st-mix(-st-accent-color, #000000, 80%);
+.hypede-launcher.fullscreen .hypede-launcher-search {
+  width: 600px;
+  padding: 0 20px;
+  font-size: 12pt;
+  background-color: rgba(255, 255, 255, 0.60);
 }
 .hypede-launcher-search StLabel.hint-text {
   color: #444746;
 }
 .hypede-launcher-search-icon {
-  icon-size: 18px;
+  icon-size: 20px;
   color: #444746;
-  padding-right: 10px;
+  padding-right: 12px;
 }
-
+.hypede-launcher-search-line,
+.hypede-launcher-separator {
+  height: 1px;
+  background-color: rgba(31, 31, 31, 0.10);
+}
+.hypede-launcher-search-line {
+  margin: 0 12px;
+}
+.hypede-launcher-separator {
+  margin: 12px 0;
+}
 .hypede-launcher-scroll {
-  padding: 0 4px;
+  -st-vfade-offset: 24px;
 }
 .hypede-launcher-section {
-  spacing: 2px;
   padding-bottom: 8px;
 }
 .hypede-launcher-section-title {
   font-size: 9.5pt;
   font-weight: 500;
   color: #444746;
-  padding: 6px 12px 6px 12px;
+  padding: 8px 12px;
 }
 
 /* «Продолжить с того же места» */
-.hypede-launcher-continue {
-  padding: 0 4px 4px 4px;
-}
 .hypede-launcher-chip {
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 10px 12px;
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: rgba(255, 255, 255, 0.60);
   transition-duration: 150ms;
 }
 .hypede-launcher-chip:hover,
 .hypede-launcher-chip:focus {
-  background-color: rgba(0, 0, 0, 0.08);
+  background-color: rgba(255, 255, 255, 0.90);
 }
 .hypede-launcher-chip-box {
   spacing: 12px;
@@ -740,64 +839,45 @@ stage {
   font-size: 9pt;
   color: #444746;
 }
-.hypede-launcher-separator {
-  height: 1px;
-  margin: 8px 12px 12px 12px;
-  background-color: rgba(0, 0, 0, 0.10);
-}
 
 /* Сетка приложений */
 .hypede-launcher-grid {
-  padding: 0 0 8px 0;
+  padding-bottom: 8px;
 }
 .hypede-launcher-app {
   width: 112px;
-  padding: 10px 4px 8px 4px;
+  padding: 10px 4px;
   border-radius: 16px;
   transition-duration: 150ms;
 }
 .hypede-launcher-app:hover {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: rgba(31, 31, 31, 0.06);
 }
 .hypede-launcher-app:focus {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: rgba(31, 31, 31, 0.06);
   box-shadow: inset 0 0 0 2px st-mix(-st-accent-color, #000000, 80%);
+}
+.hypede-launcher-app:active {
+  background-color: rgba(31, 31, 31, 0.12);
 }
 .hypede-launcher-app-icon {
   padding-bottom: 8px;
 }
 /* «По папкам» */
-.hypede-launcher-arrange {
-  margin: 0 12px 10px 12px;
-  padding: 3px;
-  border-radius: 99px;
-  background-color: rgba(0, 0, 0, 0.04);
-}
-.hypede-launcher-arrange-button {
-  padding: 5px 16px;
-  border-radius: 99px;
-  font-size: 9.5pt;
-  font-weight: 500;
-  transition-duration: 200ms;
-}
-.hypede-launcher-arrange-button:checked {
-  background-color: -st-accent-color;
-  color: -st-accent-fg-color;
-}
 .hypede-launcher-folder-icon {
   padding: 6px;
   spacing: 4px;
   border-radius: 18px;
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: rgba(255, 255, 255, 0.60);
 }
 .hypede-launcher-folder-header {
-  margin: 0 12px 8px 12px;
+  margin: 0 0 8px 0;
   padding: 6px 12px;
   border-radius: 99px;
   font-weight: 600;
 }
 .hypede-launcher-folder-header:hover {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: rgba(31, 31, 31, 0.06);
 }
 .hypede-launcher-app.no-label .hypede-launcher-app-icon {
   padding-bottom: 0;
@@ -807,7 +887,8 @@ stage {
 }
 .hypede-launcher-app-label {
   font-size: 9.5pt;
-  max-width: 100px;
+  width: 104px;
+  max-height: 2.5em;
   text-align: center;
   color: #1f1f1f;
 }
@@ -819,11 +900,11 @@ stage {
   transition-duration: 100ms;
 }
 .hypede-launcher-result:hover {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: rgba(31, 31, 31, 0.06);
 }
 .hypede-launcher-result:selected,
 .hypede-launcher-result:focus {
-  background-color: rgba(0, 0, 0, 0.07);
+  background-color: rgba(255, 255, 255, 0.60);
 }
 .hypede-launcher-result-box {
   spacing: 14px;
@@ -872,14 +953,35 @@ stage {
 }
 
 /* Тост громкости и яркости над треем */
+/* Подсказка на рабочем столе */
+.hypede-hint {
+  border-radius: 20px;
+  padding: 12px 18px 12px 14px;
+  background-color: rgba(226, 234, 246, 0.96);
+  color: #1f1f1f;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
+  outline: 20px solid transparent;
+}
+.hypede-hint StBoxLayout {
+  spacing: 12px;
+}
+.hypede-hint StIcon {
+  icon-size: 20px;
+  color: -st-accent-color;
+}
+.hypede-hint StLabel {
+  max-width: 480px;
+  font-size: 10.5pt;
+}
 .hypede-osd-bubble {
   border-radius: 28px;
   padding: 8px 16px 8px 12px;
   spacing: 12px;
   min-width: 300px;
-  background-color: rgba(233, 238, 246, 0.94);
+  background-color: rgba(226, 234, 246, 0.96);
   color: #1f1f1f;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
+  outline: 20px solid transparent;
 }
 .hypede-osd-bubble StIcon {
   icon-size: 20px;
@@ -887,9 +989,9 @@ stage {
 .hypede-osd-bubble .slider {
   -barlevel-height: 32px;
   -slider-handle-radius: 16px;
-  -barlevel-background-color: rgba(0, 0, 0, 0.12);
-  -barlevel-active-background-color: st-mix(-st-accent-color, #000000, 85%);
-  color: st-mix(-st-accent-color, #000000, 85%);
+  -barlevel-background-color: rgba(255, 255, 255, 0.60);
+  -barlevel-active-background-color: st-mix(-st-accent-color, #ffffff, 42%);
+  color: st-mix(-st-accent-color, #ffffff, 42%);
   min-width: 220px;
 }
 
@@ -899,8 +1001,8 @@ stage {
   height: 20px;
   padding: 0 6px;
   border-radius: 10px;
-  background-color: st-mix(-st-accent-color, #000000, 85%);
-  color: #ffffff;
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
+  color: st-mix(-st-accent-color, #000000, 25%);
   font-size: 11px;
   font-weight: 500;
   text-align: center;
@@ -918,15 +1020,16 @@ stage {
 .hypede-icon-plate {
   border-radius: 999px;
   background-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.30);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
 }
 
 /* OSD громкости и яркости */
 .osd-window {
   border-radius: 999px;
-  background-color: rgba(233, 238, 246, 0.94);
+  background-color: rgba(226, 234, 246, 0.96);
   color: #1f1f1f;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+  outline: 42px solid transparent;
   transition-duration: 200ms;
 }
 
@@ -1119,6 +1222,16 @@ stage {
   font-size: 10.5pt;
 }
 
+/* Поздравление с Новым годом */
+.hypede-new-year {
+  color: #ffffff;
+  background-color: rgba(10, 12, 30, 0.92);
+}
+.hypede-new-year-date {
+  font-size: 120pt;
+  font-weight: 700;
+}
+
 .hypede-lock-message {
   margin-top: 10px;
   font-size: 13pt;
@@ -1132,22 +1245,22 @@ stage {
 .hypede-clipboard-empty { color: #444746; padding: 12px 0; }
 .hypede-clipboard-scroll { max-height: 420px; width: 460px; }
 .hypede-clipboard-list { spacing: 4px; }
-.hypede-clipboard-item { padding: 10px 14px; border-radius: 12px; background-color: rgba(0, 0, 0, 0.04); text-align: left; }
-.hypede-clipboard-item:hover, .hypede-clipboard-item:focus { background-color: rgba(0, 0, 0, 0.08); }
+.hypede-clipboard-item { padding: 10px 14px; border-radius: 12px; background-color: rgba(255, 255, 255, 0.60); text-align: left; }
+.hypede-clipboard-item:hover, .hypede-clipboard-item:focus { background-color: rgba(255, 255, 255, 0.90); }
 
 /* Index — поиск файлов по Super+F */
 .hypede-index .modal-dialog-content-box { padding: 18px 18px 10px 18px; spacing: 10px; width: 620px; }
 .hypede-index-entry { padding: 10px 16px; border-radius: 22px; font-size: 13pt; }
 .hypede-index-entry-icon { icon-size: 18px; padding-right: 8px; }
 .hypede-index-chips { spacing: 6px; }
-.hypede-index-chip { padding: 5px 12px; border-radius: 16px; background-color: rgba(0, 0, 0, 0.04); font-size: 10pt; }
-.hypede-index-chip:hover, .hypede-index-chip:focus { background-color: rgba(0, 0, 0, 0.08); }
+.hypede-index-chip { padding: 5px 12px; border-radius: 16px; background-color: rgba(255, 255, 255, 0.60); font-size: 10pt; }
+.hypede-index-chip:hover, .hypede-index-chip:focus { background-color: rgba(255, 255, 255, 0.90); }
 .hypede-index-chip:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }
 .hypede-index-chip-icon { icon-size: 14px; padding-right: 6px; }
 .hypede-index-scroll { max-height: 440px; }
 .hypede-index-list { spacing: 2px; }
 .hypede-index-row { padding: 8px 12px; border-radius: 12px; text-align: left; }
-.hypede-index-row:hover, .hypede-index-row:focus, .hypede-index-row:selected { background-color: rgba(0, 0, 0, 0.08); }
+.hypede-index-row:hover, .hypede-index-row:focus, .hypede-index-row:selected { background-color: rgba(255, 255, 255, 0.90); }
 .hypede-index-row-icon { icon-size: 28px; padding-right: 12px; }
 .hypede-index-row-name { font-weight: 500; }
 .hypede-index-row-path { color: #444746; font-size: 9pt; }
@@ -1164,7 +1277,7 @@ stage {
 .hypede-shortcuts-section { spacing: 2px; }
 .hypede-shortcuts-section-title { font-size: 10pt; font-weight: 600; color: st-mix(-st-accent-color, #000000, 80%); padding: 0 8px 4px 8px; }
 .hypede-shortcuts-row { padding: 6px 8px; border-radius: 10px; spacing: 12px; font-size: 10.5pt; }
-.hypede-shortcuts-row:hover { background-color: rgba(0, 0, 0, 0.04); }
+.hypede-shortcuts-row:hover { background-color: rgba(255, 255, 255, 0.60); }
 .hypede-shortcuts-keys { spacing: 4px; }
 .hypede-keycap {
   font-size: 9pt;
@@ -1173,9 +1286,9 @@ stage {
   min-width: 14px;
   text-align: center;
   border-radius: 7px;
-  background-color: rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(0, 0, 0, 0.10);
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.10);
+  background-color: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(31, 31, 31, 0.10);
+  box-shadow: inset 0 -1px 0 rgba(31, 31, 31, 0.10);
 }
 .hypede-shortcuts-or { color: #444746; font-size: 9pt; padding: 0 2px; }
 .hypede-shortcuts-empty { color: #444746; padding: 24px 0; text-align: center; }
@@ -1183,32 +1296,30 @@ stage {
 /* Виджеты на рабочем столе */
 .hypede-widget {
   color: #1f1f1f;
-  background-color: rgba(242, 244, 248, 0.80);
+  background-color: rgba(226, 234, 246, 0.80);
   border-radius: 24px;
   padding: 18px 20px;
   spacing: 6px;
   min-width: 220px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
 }
-.hypede-widget:drag { box-shadow: 0 14px 40px rgba(0, 0, 0, 0.32); }
 .hypede-widget-time { font-size: 34pt; font-weight: 300; }
 .hypede-widget-date { font-size: 12pt; font-weight: 500; }
 .hypede-widget-title { font-size: 11pt; font-weight: 600; margin-bottom: 4px; }
 .hypede-widget-caption { font-size: 10pt; color: #444746; }
 .hypede-widget-value { font-size: 10pt; font-weight: 500; }
 .hypede-widget-row { spacing: 4px; margin-top: 4px; }
-.hypede-widget-bar { height: 6px; border-radius: 3px; background-color: rgba(0, 0, 0, 0.12); }
-.hypede-widget-bar-fill { border-radius: 3px; background-color: st-mix(-st-accent-color, #000000, 85%); }
+.hypede-widget-bar { height: 6px; border-radius: 3px; background-color: rgba(31, 31, 31, 0.10); }
+.hypede-widget-bar-fill { border-radius: 3px; background-color: st-mix(-st-accent-color, #000000, 80%); }
 .hypede-widget-weather { spacing: 12px; }
 .hypede-widget-weather-icon { icon-size: 44px; }
 .hypede-widget-calendar { padding: 10px 12px; }
 .hypede-widget-calendar .calendar { background-color: transparent; margin: 0; padding: 0; }
 .hypede-widget-media { spacing: 12px; }
-.hypede-widget-cover { icon-size: 52px; border-radius: 12px; background-color: rgba(0, 0, 0, 0.04); padding: 0; }
+.hypede-widget-cover { icon-size: 52px; border-radius: 12px; background-color: rgba(255, 255, 255, 0.60); padding: 0; }
 .hypede-widget-song { font-size: 11pt; font-weight: 600; }
 .hypede-widget-controls { spacing: 10px; margin-top: 6px; }
-.hypede-widget-button { padding: 8px; border-radius: 999px; background-color: rgba(0, 0, 0, 0.04); }
-.hypede-widget-button:hover { background-color: rgba(0, 0, 0, 0.08); }
+.hypede-widget-button { padding: 8px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.60); }
+.hypede-widget-button:hover { background-color: rgba(255, 255, 255, 0.90); }
 .hypede-widget-dots { color: #1f1f1f; margin: 6px 0 10px; }
 .hypede-widget-dots-date { letter-spacing: 2px; }
 .hypede-widget-custom-head { spacing: 8px; }
@@ -1229,28 +1340,28 @@ stage {
 }
 .quick-settings.hypede-m3 .quick-toggle,
 .quick-settings.hypede-m3 .quick-toggle-has-menu {
-  min-height: 72px;
-  border-radius: 20px;
+  min-height: 64px;
+  border-radius: 16px;
 }
 .quick-settings.hypede-m3 .quick-toggle {
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.60);
   color: #1f1f1f;
 }
 .quick-settings.hypede-m3 .quick-toggle:hover {
-  background-color: rgba(255, 255, 255, 1.0);
+  background-color: rgba(255, 255, 255, 0.90);
 }
 /* Включённая плитка */
 .quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked {
-  background-color: st-mix(-st-accent-color, #000000, 85%);
-  color: #ffffff;
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
+  color: st-mix(-st-accent-color, #000000, 25%);
 }
 .quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked:hover {
-  background-color: st-mix(-st-accent-color, #000000, 78%);
+  background-color: st-mix(-st-accent-color, #ffffff, 36%);
 }
 .quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked .quick-toggle-title,
 .quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked .quick-toggle-subtitle,
 .quick-settings.hypede-m3 .quick-toggle.quick-toggle:checked .quick-toggle-icon {
-  color: #ffffff;
+  color: st-mix(-st-accent-color, #000000, 25%);
 }
 .quick-settings.hypede-m3 .quick-toggle > StBoxLayout {
   spacing: 12px;
@@ -1265,62 +1376,35 @@ stage {
 .quick-settings.hypede-m3 .quick-toggle .quick-toggle-subtitle {
   font-size: 12px;
 }
-.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:ltr { border-radius: 20px 0 0 20px; }
-.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 20px 20px 0; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:ltr { border-radius: 16px 0 0 16px; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 16px 16px 0; }
 .quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:ltr:last-child,
-.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 20px; }
-.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 20px 20px 0; }
-.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 20px 0 0 20px; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 16px; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 16px 16px 0; }
+.quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 16px 0 0 16px; }
 .quick-settings.hypede-m3 .quick-toggle-has-menu .quick-toggle-menu-button {
   color: #1f1f1f;
 }
 .quick-settings.hypede-m3 .quick-toggle-has-menu.quick-toggle-has-menu:checked .quick-toggle-menu-button {
-  background-color: st-mix(-st-accent-color, #000000, 85%);
-  color: #ffffff;
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
+  color: st-mix(-st-accent-color, #000000, 25%);
 }
 
 /* Ползунки-«пилюли» 32 px */
 .quick-settings.hypede-m3 .slider {
   -barlevel-height: 32px;
   -slider-handle-radius: 16px;
-  -barlevel-background-color: rgba(0, 0, 0, 0.12);
-  -barlevel-active-background-color: st-mix(-st-accent-color, #000000, 85%);
-  color: st-mix(-st-accent-color, #000000, 85%);
-}
-
-/* Лаунчер */
-.hypede-launcher {
-  padding: 4px 12px 12px 12px;
-}
-.hypede-launcher-search-bin {
-  padding: 4px 4px 4px 4px;
-}
-.hypede-launcher-search-line {
-  height: 1px;
-  margin: 0 4px 4px 4px;
-  background-color: rgba(0, 0, 0, 0.10);
-}
-.hypede-launcher-search,
-.hypede-launcher-search:focus,
-.hypede-launcher-search:hover {
-  min-height: 48px;
-  padding: 0 8px;
-  background-color: transparent;
-  box-shadow: none;
-  font-size: 11.5pt;
-}
-.hypede-launcher.fullscreen .hypede-launcher-search {
-  padding: 0 16px;
-  border-radius: 999px;
-  background-color: rgba(0, 0, 0, 0.05);
+  -barlevel-background-color: rgba(255, 255, 255, 0.60);
+  -barlevel-active-background-color: st-mix(-st-accent-color, #ffffff, 42%);
+  color: st-mix(-st-accent-color, #ffffff, 42%);
 }
 
 /* Кнопка лаунчера на полке */
 #panel.hypede-shelf .panel-button.hypede-launcher-button:active,
 #panel.hypede-shelf .panel-button.hypede-launcher-button:checked {
-  background-color: st-mix(-st-accent-color, #000000, 85%);
+  background-color: st-mix(-st-accent-color, #ffffff, 42%);
 }
 #panel.hypede-shelf .panel-button.hypede-launcher-button:active .hypede-launcher-ring,
 #panel.hypede-shelf .panel-button.hypede-launcher-button:checked .hypede-launcher-ring {
-  border-color: #ffffff;
+  border-color: st-mix(-st-accent-color, #000000, 25%);
 }

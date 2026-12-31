@@ -11,7 +11,7 @@ const MARGIN = 8;
 // Те же провайдеры, что в apps/assistant/hypede_assistant/providers.py
 const PROVIDER_NAMES = {
     claude: 'Claude', gemini: 'Gemini', mistral: 'Mistral',
-    chatgpt: 'ChatGPT', grok: 'Grok', deepseek: 'DeepSeek', local: 'HypeDE AI',
+    chatgpt: 'ChatGPT', grok: 'Grok', deepseek: 'DeepSeek', cloud: 'HypeDE Cloud', local: 'HypeDE AI',
 };
 
 let instance = null;

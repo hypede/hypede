@@ -89,7 +89,7 @@ Item {
 
     Row {
         id: trailingRow
-        x: Math.max(row.textLeft, row.trailingRight - width)
+        x: Math.max(row.textLeft, Math.floor(row.trailingRight - width))
         y: row.stacked ? texts.y + texts.height + 10 : Math.round((row.height - height) / 2)
         spacing: 12
     }

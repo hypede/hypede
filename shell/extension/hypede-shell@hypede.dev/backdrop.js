@@ -107,8 +107,11 @@ class Wallpaper {
         else
             h = Math.round(w / aspect);
         const cropped = pixbuf.new_subpixbuf(Math.floor((pixbuf.width - w) / 2), Math.floor((pixbuf.height - h) / 2), w, h);
-        const small = cropped.scale_simple(SMALL, Math.max(1, Math.round(SMALL / aspect)), GdkPixbuf.InterpType.HYPER)
+        let small = cropped.scale_simple(SMALL, Math.max(1, Math.round(SMALL / aspect)), GdkPixbuf.InterpType.HYPER)
             .add_alpha(false, 0, 0, 0);
+        // Плавное увеличение
+        for (let i = 0; i < 3; i++)
+            small = small.scale_simple(small.width * 2, small.height * 2, GdkPixbuf.InterpType.BILINEAR);
         const content = St.ImageContent.new_with_preferred_size(small.width, small.height);
         content.set_bytes(global.stage.context.get_backend().get_cogl_context(), small.read_pixel_bytes(),
             Cogl.PixelFormat.RGBA_8888, small.width, small.height, small.rowstride);

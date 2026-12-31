@@ -619,7 +619,7 @@ class HypeLockDecoration {
             this._clock.ease({
                 scale_x: 1, scale_y: 1,
                 duration: REVEAL_TIME + 200,
-                mode: Clutter.AnimationMode.EASE_OUT_BACK,
+                mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
             });
             this._layer.ease({
                 opacity: 255,
@@ -664,7 +664,7 @@ class HypeLockDecoration {
                 scale_x: 0.6,
                 scale_y: 0.6,
                 duration: UNLOCK_TIME * 0.8,
-                mode: Clutter.AnimationMode.EASE_IN_BACK,
+                mode: Clutter.AnimationMode.EASE_IN_CUBIC,
             });
             actor.ease({
                 opacity: 0,
@@ -790,7 +790,7 @@ export class LockScreen {
                     scale_x: 0.92,
                     scale_y: 0.92,
                     duration: UNLOCK_TIME,
-                    mode: Clutter.AnimationMode.EASE_IN_BACK,
+                    mode: Clutter.AnimationMode.EASE_IN_CUBIC,
                     onComplete: () => {
                         group.set_scale(1, 1);
                         group.opacity = 255;

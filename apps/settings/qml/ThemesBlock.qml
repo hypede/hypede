@@ -95,7 +95,7 @@ Item {
                                                      : (block.gnomeAccents[modelData.gnomeAccent] || "#3584e4")
                     readonly property color shelf: modelData.shelf || (dark ? "#121315" : "#f2f4f8")
                     readonly property color menus: modelData.menus || (dark ? "#202124" : "#f8fafd")
-                    width: (flow.width - 2 * flow.spacing) / 3
+                    width: Math.floor((flow.width - 2 * flow.spacing) / 3)
                     height: preview.height + 34
 
                     Item {

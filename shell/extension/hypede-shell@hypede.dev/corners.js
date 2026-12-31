@@ -138,7 +138,7 @@ class WindowShadow extends St.Widget {
         this._focused = focused;
         this._square = square;
         const k = focused ? 1 : 0.5;
-        this.style = square ? null : shadowStyle(radius, [[3, 1, 0.3 * k], [10, 4, 0.16 * k]]);
+        this.style = square ? null : shadowStyle(radius, [[2, 0, 0.1 * k], [28, 8, 0.2 * k]]);
     }
 });
 

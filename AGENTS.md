@@ -40,8 +40,13 @@ Linux, CachyOS и Arch Linux ARM. Это отдельный сеанс рядо�
   `assistant`, `tasks`, `welcome`, `weather`, `passwords`, `desktop`, `theme`,
   `installer` (установщик с ISO), `school` (Школа Linux), `typofix`
   (исправление опечаток в командах терминала), `themestudio` («Студия тем»,
-  `hypede-theme-studio`).
-- **`apps/settings/`** — «Настройки» на C++, Qt6 и QML с модулями KDE.
+  `hypede-theme-studio`), `connect` (Hype Connect для iPhone и iPad, `hypede-connect`).
+  Цвета, карточки, списки и кнопки у всех общие — `apps/common/look.py` (ссылка на него
+  лежит в каждой программе): в `do_startup` вызовите `look.load(CSS)`, в своём CSS оставляйте
+  только то, чего нет ни у кого другого.
+- **`apps/settings/`** — «Настройки» на Rust (cxx-qt) и QML. На C++ — только окно и
+  модули KDE (`app.cpp`, `mainwindow.cpp`, `kcmhost.cpp`). Строки для перевода из
+  Rust записывайте ещё в `src/messages.h`: lupdate не читает Rust. Обновить .ts — `make settings-ts`.
   Страницы и поиск по ним — в `qml/Catalog.qml`.
 - **`data/schemas/dev.hypede.shell.gschema.xml`** — все ключи GSettings
   (`dev.hypede.shell`, `.session`, `.assistant`…). Новый ключ: схема, затем
@@ -102,12 +107,17 @@ tools/dev/shell-headless.sh shot /tmp/shot.png
   как `2:0.9.0ALPHA.rN.gHASH`. Двоеточие не принимают ни артефакты, ни релизы
   GitHub, поэтому `tools/repo/build.sh` переименовывает файл (`:` → `.`) до
   `repo-add`.
+- **Готовые «Настройки».** `make` скачивает их через `tools/settings-prebuilt.sh`.
+  Задание `settings` в `repo.yml` на `main` выкладывает их в релиз `settings` и
+  само коммитит `packaging/settings.sha256`, поэтому перед работой обновите `main`.
+  CI собирает пакет из исходников (`PREBUILT=0`).
 - **`iso.yml`** (ISO для x86_64) и **`touch.yml`** (образы UTM для aarch64)
   запускаются, только когда меняются их скрипты.
 - **`alpha-release.yml`** — версия альфы в своём релизе `vX.Y.Z-alpha`: ISO,
   пакет и `SHA256SUMS`, чтобы можно было откатиться. Запуск — тег
   `v*-alpha` или вручную с полным хешем коммита и номером версии.
-  Версия — `HYPEDE_RELEASE` в `apps/settings/CMakeLists.txt`, `pkgver` в
+  Бету (`1.0.2-beta`) запускайте вручную, без ISO — ключ `iso`.
+  Версия — `HYPEDE_RELEASE` в `apps/settings/src/main.rs`, `pkgver` в
   PKGBUILD и `__version__` программ; 8.0.0ALPHA теперь называется 0.8.
 - **Установка новой версии у пользователя.** Репозиторий закрытый, поэтому
   нужен `gh auth login`, затем:
@@ -116,6 +126,17 @@ tools/dev/shell-headless.sh shot /tmp/shot.png
   sudo pacman -U hypede-git-*.pkg.tar.zst
   ```
   После этого — выйти из сеанса и войти снова.
+- **Установщик.** `install.sh` (в системе — `hypede-update`, в «Настройках» —
+  «О HypeDE») открывает меню: релиз, бета, альфа, старая версия, обновление,
+  переустановка, удержание версии и удаление; ключи — `--help`. Релиз ставит
+  pacman из репозитория `hypede/hypede`, остальные версии — пакет из релизов
+  `v*` публичного `hypede/alpha-hypede` со сверкой SHA256SUMS. Черновики не
+  видны, поэтому бета появится в меню после публикации. Версия старше релиза
+  удерживается строкой `IgnorePkg`. На сайте лежит точная копия
+  (`hypede.github.io/install.sh`), меняйте обе. `update.sh` — старое имя.
+  Запасной список — `https://archive.hypede.xyz/releases.json`. Сам архив
+  (Cloudflare Worker) лежит в `hypede.github.io/archive/`, выкладка —
+  `tools/deploy-archive.py`.
 
 ## Сайт (`hypede.github.io`)
 
@@ -163,7 +184,7 @@ tools/dev/shell-headless.sh shot /tmp/shot.png
   имя, время и кнопки на полке (`ChromeLockDecoration` в `lockscreen.js`);
 - «Фото и имя» в начале «Персонализации»: 20 своих аватаров
   (`data/avatars`, `tools/gen-avatars.py`) и своё фото, через AccountsService
-  (`apps/settings/src/account.cpp`, `qml/AvatarBlock.qml`);
+  (`apps/settings/src/account.rs`, `qml/AvatarBlock.qml`);
 - графический установщик на ISO: `apps/installer` (GTK4, libadwaita), движок —
   `tools/iso/airootfs/usr/local/bin/hypede-install --batch`; проверка без
   дисков — `hypede-installer --dry-run`;
@@ -179,6 +200,31 @@ PR #6 — локальный ИИ: понятные ошибки установ�
 (`apps/assistant/hypede_assistant/localai.py`, тур `apps/welcome`, чат
 `apps/assistant/local/chat.html`); служба больше не перезапускается без
 конца. Проверьте, слит ли он.
+
+Декабрь 2026, ветка `pycodder/brave-ptolemy-jrwvtx` — ещё ближе к Chrome OS:
+
+- поиск в «Настройках» выпадает под строкой, понимает опечатки и неверную
+  раскладку (`qml/SearchEngine.js`, тест в `apps/settings/tests`), находит
+  советы и ведёт прямо к строке; `hypede-settings --search текст`;
+- подсказка, когда настройку ищут долго (`qml/SearchCoach.qml`, ключ
+  `search-hints`), и подсказки на рабочем столе (`hints.js`, ключи
+  `show-hints` и `hints-shown`): каждая не чаще раза в сутки и не больше трёх;
+- «Настройки» в HypeDE — с одним заголовком, навигация и карточки как в
+  Chrome OS;
+- дата на полке открывает только календарь, счётчик — только уведомления
+  (`traycount.js`);
+- лаунчер: меню на пустом месте (папки и сортировка), «Удалить» у программ из
+  pacman и Flatpak, поиск в неверной раскладке.
+- **аккаунт HypeDE** (`apps/account`, `hypede-account`) — тот же аккаунт, что
+  на extensions.hypede.xyz. Необязательный, вход предлагает тур
+  (страница `account`). Токен входа живёт год (`"device": true`) и лежит в
+  связке ключей (или в файле 0600), профиль — `~/.local/share/hypede/account.json`;
+- **HypeDE Cloud** — облачный помощник (провайдер `cloud`): `local/chat.html?cloud=1`,
+  запросы идут через мост и `hypede_assistant/cloud.py` на
+  `/api/ai/chat` сервера каталога (`hypede/extensions`, `server/hypede_store/cloudai.py`).
+  Ключ monorouter.xyz (`MONOROUTER_API_KEY`) и лимиты (`HYPEDE_AI_*`) — только на сервере;
+- «Студия тем» публикует тему в каталог сама (`hypede_themestudio/publish.py`),
+  повторная отправка — новая версия.
 
 ## Открытые задачи
 

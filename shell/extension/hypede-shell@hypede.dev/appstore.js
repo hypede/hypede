@@ -122,10 +122,7 @@ export async function searchApps(query, cancellable) {
         .slice(0, MAX_RESULTS);
 }
 
-export function installApp(app) {
-    const [script, args] = app.source === 'flatpak'
-        ? ['flatpak install -y "$2" "$3"', [app.remote, app.id]]
-        : ['sudo pacman -S --needed "$2"', [app.pkg]];
+function inTerminal(script, args) {
     try {
         Gio.Subprocess.new(['hypede-terminal', '-e', 'sh', '-c', `${script}; echo; read -r -p "$1" _`,
             'hypede', _('Press Enter to close'), ...args], Gio.SubprocessFlags.NONE);
@@ -133,4 +130,25 @@ export function installApp(app) {
     } catch {
         return false;
     }
+}
+
+export function installApp(app) {
+    return app.source === 'flatpak'
+        ? inTerminal('flatpak install -y "$2" "$3"', [app.remote, app.id])
+        : inTerminal('sudo pacman -S --needed "$2"', [app.pkg]);
+}
+
+// Откуда установлена программа: Flatpak или пакет pacman. Сам HypeDE не удаляется
+export async function installedFrom(app, cancellable = null) {
+    const path = app.get_app_info()?.get_filename() ?? '';
+    if (path.includes('/flatpak/exports/'))
+        return {source: 'flatpak', id: app.get_id().replace(/\.desktop$/, '')};
+    const pkg = path && GLib.find_program_in_path('pacman') ? (await run(['pacman', '-Qoq', path], cancellable)).trim() : '';
+    return pkg && !pkg.startsWith('hypede') ? {source: 'pacman', pkg} : null;
+}
+
+export function uninstallApp(target) {
+    return target.source === 'flatpak'
+        ? inTerminal('flatpak uninstall "$2"', [target.id])
+        : inTerminal('sudo pacman -Rns "$2"', [target.pkg]);
 }

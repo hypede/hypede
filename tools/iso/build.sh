@@ -41,9 +41,10 @@ sed -i '/^virtualbox-guest-utils-nox$/d; /^cloud-init$/d' "$profile/packages.x86
 # Сборка берёт HypeDE из локального репозитория
 sed -i '/^\[core\]/i [hypede]\nSigLevel = Optional TrustAll\nServer = file://'"$repo"'\n' "$profile/pacman.conf"
 mkdir -p "$profile/airootfs/etc"
-# Адрес — тот репозиторий, где идёт сборка
-sed '/^\[core\]/i [hypede]\nSigLevel = Optional TrustAll\nServer = https://github.com/'"${GITHUB_REPOSITORY:-hypede/hypede}"'/releases/download/repo-$arch\n' \
-    /etc/pacman.conf | sed '/^DisableSandbox/d' > "$profile/airootfs/etc/pacman.conf"
+# Адрес — тот репозиторий, где идёт сборка. Последним, чтобы не подменял пакеты системы
+{ sed '/^DisableSandbox/d' /etc/pacman.conf
+  printf '\n[hypede]\nSigLevel = Optional TrustAll\nServer = https://github.com/%s/releases/download/repo-$arch\n' "${GITHUB_REPOSITORY:-hypede/hypede}"
+} > "$profile/airootfs/etc/pacman.conf"
 
 # Сеть в baseline
 a=$profile/airootfs
@@ -57,7 +58,7 @@ ln -s /dev/null "$a/etc/systemd/system/systemd-networkd.service"
 ln -s /dev/null "$a/etc/systemd/system/systemd-networkd.socket"
 cp -r "$here/airootfs/." "$a/"
 # Имя системы — HypeOS
-version=$(grep -m1 -o 'HYPEDE_RELEASE "[^"]*"' "$here/../../apps/settings/CMakeLists.txt" | cut -d'"' -f2)
+version=$(grep -m1 -o 'HYPEDE_RELEASE.*"[^"]*"' "$here/../../apps/settings/src/main.rs" | cut -d'"' -f2)
 cat > "$a/etc/os-release" <<OSRELEASE
 NAME="HypeOS"
 PRETTY_NAME="HypeOS ${version}"

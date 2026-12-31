@@ -27,6 +27,11 @@ function mix(a, b, t) {
     return a.map((v, i) => v + (b[i] - v) * t);
 }
 
+export function userName() {
+    const realName = GLib.get_real_name();
+    return (realName && realName !== 'Unknown' ? realName : GLib.get_user_name()).split(' ')[0];
+}
+
 function playSound(name) {
     global.display.get_sound_player().play_from_theme(name, name, null);
 }
@@ -95,10 +100,9 @@ export class Greeting {
     }
 
     _text() {
-        const realName = GLib.get_real_name();
-        const name = (realName && realName !== 'Unknown' ? realName : GLib.get_user_name()).split(' ')[0];
         if (this._first)
             return _('Welcome to HypeDE');
+        const name = userName();
         const hour = GLib.DateTime.new_now_local().get_hour();
         if (hour < 5)
             return _('Good night, %s').format(name);

@@ -166,21 +166,29 @@ class FileIndex {
         if (!query || query.includes('\n'))
             return [];
         const packed = this._packed;
-        const best = new Map();
-        let first = 0;
+        // Записи идут по порядку, поэтому из каждой группы нужны только первые limit
+        const groups = [[], [], []];
+        const flush = (i, score) => i >= 0 && groups[score].length < limit && groups[score].push(i);
+        let last = -1, best = 2, end = 0;
         for (let pos = packed.names.indexOf(query, 1); pos >= 0; pos = packed.names.indexOf(query, pos + 1)) {
-            const i = packed.entryAt(pos);
-            if (pos + query.length >= packed.nameStarts[i + 1])
-                continue;
-            const at = pos - packed.nameStarts[i];
-            const score = at === 0 ? 0 : WORD_BREAK.has(packed.names[pos - 1]) ? 1 : 2;
-            if (!best.has(i) || score < best.get(i))
-                best.set(i, score);
-            if (score === 0 && ++first > limit * 50)
-                break;
+            if (pos >= end) {
+                flush(last, best);
+                if (groups[0].length >= limit)
+                    break;
+                last = packed.entryAt(pos);
+                best = 2;
+                end = packed.nameStarts[last + 1];
+            }
+            if (pos === packed.nameStarts[last])
+                best = 0;
+            else if (best > 1 && WORD_BREAK.has(packed.names[pos - 1]))
+                best = 1;
+            // Лучше в этом имени уже не будет
+            if (best < 2)
+                pos = end - 1;
         }
-        return [...best].sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, limit)
-            .map(([i]) => ({path: packed.path(i), isDir: packed.dirs[i] === 1}));
+        flush(last, best);
+        return groups.flat().slice(0, limit).map(i => ({path: packed.path(i), isDir: packed.dirs[i] === 1}));
     }
 
     destroy() {

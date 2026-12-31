@@ -12,7 +12,7 @@ class MainWindow : public QWidget
     Q_PROPERTY(bool frameless READ frameless CONSTANT)
 
 public:
-    MainWindow(const QString &page, const QString &kcm, QWidget *parent = nullptr);
+    MainWindow(const QString &page, const QString &kcm, const QString &search, QWidget *parent = nullptr);
 
     bool isMaximizedState() const { return isMaximized(); }
     bool frameless() const { return m_frameless; }
@@ -25,10 +25,12 @@ public:
 
     // Вызывается из D-Bus, когда «Настройки» запускают повторно
     void activatePage(const QString &page, const QString &kcm);
+    void activateSearch(const QString &text);
 
 Q_SIGNALS:
     void maximizedChanged();
     void pageRequested(const QString &page, const QString &kcm);
+    void searchRequested(const QString &text);
 
 protected:
     void changeEvent(QEvent *event) override;

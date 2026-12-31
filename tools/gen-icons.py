@@ -226,6 +226,7 @@ ICONS = {
     "hypede-laptop": "laptop_chromebook",
     "hypede-widgets": "widgets",
     "hypede-edge": "view_carousel",
+    "hypede-hint": "lightbulb",
     "hypede-filetype-pdf": "picture_as_pdf",
     "hypede-filetype-document": "description",
     "hypede-filetype-spreadsheet": "table",

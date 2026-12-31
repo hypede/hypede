@@ -18,9 +18,11 @@ Item {
         { id: "chatgpt", name: "ChatGPT", maker: "OpenAI", color: "#10a37f" },
         { id: "grok", name: "Grok", maker: "xAI", color: "#3c3c3c" },
         { id: "deepseek", name: "DeepSeek", maker: "DeepSeek", color: "#4d6bfe" },
+        { id: "cloud", name: "HypeDE Cloud", maker: qsTr("HypeDE account"), color: "#0b57d0" },
         { id: "local", name: qsTr("On this computer"), maker: "Gemma · llama.cpp", color: "#34a853" },
     ]
     readonly property bool local: provider === "local"
+    readonly property bool cloud: provider === "cloud"
     readonly property string providerName: {
         for (const p of providers)
             if (p.id === provider)
@@ -134,7 +136,9 @@ Item {
                                     return
                                 }
                                 block.settings.setValue("provider", card.modelData.id)
-                                if (changed)
+                                if (card.modelData.id === "cloud")
+                                    System.run(["hypede-account"])
+                                else if (changed)
                                     block.signIn()
                             }
                         }
@@ -144,7 +148,16 @@ Item {
         }
 
         SettingRow {
-            visible: block.isOn && !block.local
+            visible: block.isOn && block.cloud
+            title: qsTr("HypeDE account")
+            subtitle: qsTr("The cloud assistant needs a sign-in. Messages, question and answer length are limited per day.")
+            ChromeButton {
+                text: qsTr("Open")
+                onClicked: System.run(["hypede-account"])
+            }
+        }
+        SettingRow {
+            visible: block.isOn && !block.local && !block.cloud
             title: qsTr("Sign in to %1").arg(block.providerName)
             subtitle: qsTr("Use your own account on the provider's website. HypeDE does not see your password.")
             ChromeButton {
@@ -164,6 +177,8 @@ Item {
             title: qsTr("What the assistant can do")
             subtitle: block.local
                       ? qsTr("Works offline and knows HypeDE. It reads (never changes) the files and folders you name, like ~/Documents, and finds files by name.")
+                      : block.cloud
+                      ? qsTr("Smarter than the model on this computer and knows HypeDE. It reads the files you name and sends them with your question to the HypeDE server, monorouter.xyz and DeepSeek.")
                       : qsTr("Only chat. It cannot run commands or read your files: it sees just the text and files you send with an “Ask” button.")
         }
     }

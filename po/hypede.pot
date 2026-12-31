@@ -9,7 +9,7 @@ msgstr ""
 "#-#-#-#-#  files.pot (PACKAGE VERSION)  #-#-#-#-#\n"
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 10:12+0000\n"
+"POT-Creation-Date: 2026-12-24 21:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,7 +21,7 @@ msgstr ""
 "#-#-#-#-#  shell.pot (PACKAGE VERSION)  #-#-#-#-#\n"
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 13:43+0000\n"
+"POT-Creation-Date: 2026-12-29 10:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,7 +31,182 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: apps/files/hypede_files/details.py:54 apps/files/hypede_files/window.py:525
+#: apps/connect/connect.py:78
+msgid "Bluetooth device"
+msgstr ""
+
+#: apps/connect/connect.py:105
+msgid "Refresh devices"
+msgstr ""
+
+#: apps/connect/connect.py:110
+msgid "On the same Wi-Fi network"
+msgstr ""
+
+#: apps/connect/connect.py:113
+msgid "LocalSend"
+msgstr ""
+
+#: apps/connect/connect.py:113
+msgid "Send and receive files with LocalSend on both devices."
+msgstr ""
+
+#: apps/connect/connect.py:114
+msgid "Install LocalSend on both devices to exchange files."
+msgstr ""
+
+#: apps/connect/connect.py:115
+msgid "Open LocalSend"
+msgstr ""
+
+#: apps/connect/connect.py:117
+msgid "AirPlay"
+msgstr ""
+
+#: apps/connect/connect.py:117 apps/connect/connect.py:314
+msgid "Start mirroring"
+msgstr ""
+
+#: apps/connect/connect.py:119
+msgid "iPhone and iPad · Wi-Fi"
+msgstr ""
+
+#: apps/connect/connect.py:121
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:57
+msgid "Bluetooth"
+msgstr ""
+
+#: apps/connect/connect.py:124
+msgid "Paired devices"
+msgstr ""
+
+#: apps/connect/connect.py:124 apps/connect/connect.py:225
+#: apps/connect/connect.py:226
+msgid "Looking for devices…"
+msgstr ""
+
+#: apps/connect/connect.py:124
+msgid "Pair device"
+msgstr ""
+
+#: apps/connect/connect.py:127
+msgid "iPhone and iPad · USB"
+msgstr ""
+
+#: apps/connect/connect.py:158 apps/connect/connect.py:183
+msgid "Bluetooth unavailable. Check BlueZ and the adapter."
+msgstr ""
+
+#: apps/connect/connect.py:185
+msgid "Turn on Bluetooth in Settings."
+msgstr ""
+
+#: apps/connect/connect.py:187
+msgid "Pair in Settings. Use LocalSend over Wi-Fi for files."
+msgstr ""
+
+#: apps/connect/connect.py:190
+msgid "Connected"
+msgstr ""
+
+#: apps/connect/connect.py:190
+msgid "Disconnected"
+msgstr ""
+
+#: apps/connect/connect.py:192 apps/connect/connect.py:250
+#: apps/connect/connect.py:268
+#, python-format
+msgid "Battery · %s%%"
+msgstr ""
+
+#: apps/connect/connect.py:195
+msgid "Disconnect"
+msgstr ""
+
+#: apps/connect/connect.py:195
+msgid "Connect"
+msgstr ""
+
+#: apps/connect/connect.py:216
+msgid "Bluetooth connection failed. Check the device and supported profiles."
+msgstr ""
+
+#: apps/connect/connect.py:243
+msgid ""
+"Wi-Fi discovery unavailable. Check libimobiledevice and the network "
+"multiplexer."
+msgstr ""
+
+#: apps/connect/connect.py:245
+msgid ""
+"No devices found. Battery over Wi-Fi requires USB pairing, Wi-Fi sync and a "
+"service such as netmuxd."
+msgstr ""
+
+#: apps/connect/connect.py:247
+msgid "Refresh to update battery levels."
+msgstr ""
+
+#: apps/connect/connect.py:250 apps/connect/connect.py:266
+msgid "Battery level unavailable"
+msgstr ""
+
+#: apps/connect/connect.py:252
+msgid "Check pairing and unlock the device."
+msgstr ""
+
+#: apps/connect/connect.py:253 apps/connect/connect.py:270
+msgid "Apple device"
+msgstr ""
+
+#: apps/connect/connect.py:256
+msgid "USB unavailable. Check libimobiledevice and usbmuxd, then refresh."
+msgstr ""
+
+#: apps/connect/connect.py:258
+msgid "Connect by USB, unlock the device and tap Trust. Then refresh."
+msgstr ""
+
+#: apps/connect/connect.py:260
+msgid ""
+"Only documents shared by apps are accessible. Refresh to update the battery."
+msgstr ""
+
+#: apps/connect/connect.py:264
+msgid "Unlock the device, tap Trust and refresh."
+msgstr ""
+
+#: apps/connect/connect.py:271 apps/themestudio/hypede_themestudio/app.py:74
+#: shell/extension/hypede-shell@hypede.dev/index.js:21
+msgid "Documents"
+msgstr ""
+
+#: apps/connect/connect.py:296
+msgid "Could not open. Check the device and required apps."
+msgstr ""
+
+#: apps/connect/connect.py:315
+msgid "Start the receiver, then choose Hype Connect in Screen Mirroring."
+msgstr ""
+
+#: apps/connect/connect.py:316
+msgid "Install UxPlay and enable avahi-daemon to mirror the screen."
+msgstr ""
+
+#: apps/connect/connect.py:337
+msgid "Stop mirroring"
+msgstr ""
+
+#: apps/connect/connect.py:338
+#, python-format
+msgid "Choose Hype Connect in Screen Mirroring. PIN · %s"
+msgstr ""
+
+#: apps/connect/connect.py:345
+msgid "Receiver stopped. Check Avahi and GStreamer."
+msgstr ""
+
+#: apps/files/hypede_files/details.py:54 apps/files/hypede_files/window.py:522
 #: apps/desktop/hypede_desktop/view.py:536
 msgid "Open"
 msgstr ""
@@ -59,7 +234,7 @@ msgstr[1] ""
 #: apps/files/hypede_files/details.py:103
 #: apps/files/hypede_files/details.py:149
 #: apps/files/hypede_files/folder_view.py:471
-#: apps/files/hypede_files/window.py:107
+#: apps/files/hypede_files/window.py:104
 msgid "Size"
 msgstr ""
 
@@ -105,12 +280,13 @@ msgstr ""
 
 #: apps/files/hypede_files/folder_view.py:468
 #: apps/passwords/hypede_passwords/app.py:97
-#: apps/passwords/hypede_passwords/app.py:418
+#: apps/passwords/hypede_passwords/app.py:413
+#: apps/account/hypede_account/app.py:102
 msgid "Name"
 msgstr ""
 
 #: apps/files/hypede_files/folder_view.py:472
-#: apps/files/hypede_files/window.py:108
+#: apps/files/hypede_files/window.py:105
 msgid "Type"
 msgstr ""
 
@@ -219,19 +395,19 @@ msgid "Enter a location"
 msgstr ""
 
 #: apps/files/hypede_files/pathbar.py:99 apps/files/hypede_files/sidebar.py:137
-#: apps/files/hypede_files/window.py:174 apps/files/hypede_files/window.py:291
+#: apps/files/hypede_files/window.py:171 apps/files/hypede_files/window.py:288
 #: apps/desktop/hypede_desktop/items.py:53
-#: apps/themestudio/hypede_themestudio/app.py:64
+#: apps/themestudio/hypede_themestudio/app.py:63
 msgid "Trash"
 msgstr ""
 
 #: apps/files/hypede_files/pathbar.py:101
-#: apps/files/hypede_files/sidebar.py:128 apps/files/hypede_files/window.py:293
+#: apps/files/hypede_files/sidebar.py:128 apps/files/hypede_files/window.py:290
 msgid "Recent"
 msgstr ""
 
 #: apps/files/hypede_files/pathbar.py:119
-#: apps/files/hypede_files/sidebar.py:129 apps/files/hypede_files/window.py:296
+#: apps/files/hypede_files/sidebar.py:129 apps/files/hypede_files/window.py:293
 #: apps/desktop/hypede_desktop/items.py:51
 msgid "Home"
 msgstr ""
@@ -254,17 +430,19 @@ msgstr ""
 
 #: apps/files/hypede_files/programs.py:64
 #: apps/files/hypede_files/programs.py:145
-#: apps/files/hypede_files/window.py:222 apps/files/hypede_files/window.py:867
-#: apps/files/hypede_files/window.py:882
-#: apps/assistant/hypede_assistant/app.py:282
-#: apps/assistant/hypede_assistant/app.py:351
+#: apps/files/hypede_files/window.py:219 apps/files/hypede_files/window.py:864
+#: apps/files/hypede_files/window.py:879
+#: apps/assistant/hypede_assistant/app.py:304
+#: apps/assistant/hypede_assistant/app.py:373
 #: apps/desktop/hypede_desktop/view.py:604
 #: apps/passwords/hypede_passwords/app.py:87
 #: apps/passwords/hypede_passwords/app.py:164
-#: apps/passwords/hypede_passwords/app.py:422
-#: apps/passwords/hypede_passwords/app.py:459
+#: apps/passwords/hypede_passwords/app.py:417
+#: apps/passwords/hypede_passwords/app.py:454
 #: apps/installer/hypede_installer/app.py:446
-#: apps/school/hypede_school/app.py:309
+#: apps/school/hypede_school/app.py:311
+#: apps/themestudio/hypede_themestudio/app.py:696
+#: apps/themestudio/hypede_themestudio/app.py:708
 msgid "Cancel"
 msgstr ""
 
@@ -301,7 +479,7 @@ msgstr ""
 msgid "Eject"
 msgstr ""
 
-#: apps/files/hypede_files/sidebar.py:164 apps/files/hypede_files/window.py:298
+#: apps/files/hypede_files/sidebar.py:164 apps/files/hypede_files/window.py:295
 msgid "File System"
 msgstr ""
 
@@ -319,7 +497,7 @@ msgid ""
 "off Fast Startup in Windows to write to it."
 msgstr ""
 
-#: apps/files/hypede_files/sidebar.py:294 apps/files/hypede_files/window.py:527
+#: apps/files/hypede_files/sidebar.py:294 apps/files/hypede_files/window.py:524
 msgid "Open in New Tab"
 msgstr ""
 
@@ -335,11 +513,11 @@ msgstr ""
 msgid "kB"
 msgstr ""
 
-#: apps/files/hypede_files/util.py:15 apps/tasks/hypede_tasks/app.py:32
+#: apps/files/hypede_files/util.py:15 apps/tasks/hypede_tasks/app.py:33
 msgid "MB"
 msgstr ""
 
-#: apps/files/hypede_files/util.py:15 apps/tasks/hypede_tasks/app.py:31
+#: apps/files/hypede_files/util.py:15 apps/tasks/hypede_tasks/app.py:32
 #: shell/extension/hypede-shell@hypede.dev/widgets.js:282
 msgid "GB"
 msgstr ""
@@ -383,128 +561,128 @@ msgstr ""
 msgid "The name is too long"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:65
+#: apps/files/hypede_files/window.py:62
 msgid "New Window"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:66 apps/files/hypede_files/window.py:1037
+#: apps/files/hypede_files/window.py:63 apps/files/hypede_files/window.py:1034
 msgid "New Tab"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:69 apps/files/hypede_files/window.py:575
-#: apps/files/hypede_files/window.py:1045
+#: apps/files/hypede_files/window.py:66 apps/files/hypede_files/window.py:572
+#: apps/files/hypede_files/window.py:1042
 msgid "Show Hidden Files"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:70 apps/files/hypede_files/window.py:1045
+#: apps/files/hypede_files/window.py:67 apps/files/hypede_files/window.py:1042
 msgid "Show Details Pane"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:71
+#: apps/files/hypede_files/window.py:68
 msgid "Sort Folders Before Files"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:74
+#: apps/files/hypede_files/window.py:71
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:75
+#: apps/files/hypede_files/window.py:72
 msgid "About Files"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:78 apps/files/hypede_files/window.py:1022
-#: apps/files/hypede_files/window.py:1039
+#: apps/files/hypede_files/window.py:75 apps/files/hypede_files/window.py:1019
+#: apps/files/hypede_files/window.py:1036
 #: shell/extension/hypede-shell@hypede.dev/actions.js:202
-#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:100
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:1013
+#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:104
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1040
 msgid "Files"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:80
+#: apps/files/hypede_files/window.py:77
 msgid "Main Menu"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:85
+#: apps/files/hypede_files/window.py:82
 msgid "Show Sidebar"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:90 apps/files/hypede_files/window.py:1034
-#: apps/welcome/hypede_welcome/app.py:103 apps/school/hypede_school/app.py:93
+#: apps/files/hypede_files/window.py:87 apps/files/hypede_files/window.py:1031
+#: apps/welcome/hypede_welcome/app.py:100 apps/school/hypede_school/app.py:95
 msgid "Back"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:92 apps/files/hypede_files/window.py:1034
+#: apps/files/hypede_files/window.py:89 apps/files/hypede_files/window.py:1031
 msgid "Forward"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:105
+#: apps/files/hypede_files/window.py:102
 msgid "A–Z"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:106
+#: apps/files/hypede_files/window.py:103
 msgid "Last Modified"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:109
+#: apps/files/hypede_files/window.py:106
 msgid "Sort"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:111
+#: apps/files/hypede_files/window.py:108
 msgid "Reversed Order"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:122 apps/files/hypede_files/window.py:1044
+#: apps/files/hypede_files/window.py:119 apps/files/hypede_files/window.py:1041
 msgid "Zoom Out"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:124
+#: apps/files/hypede_files/window.py:121
 msgid "Reset Zoom"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:126 apps/files/hypede_files/window.py:1044
+#: apps/files/hypede_files/window.py:123 apps/files/hypede_files/window.py:1041
 msgid "Zoom In"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:130 apps/files/hypede_files/window.py:1043
+#: apps/files/hypede_files/window.py:127 apps/files/hypede_files/window.py:1040
 msgid "Grid View"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:131 apps/files/hypede_files/window.py:1043
+#: apps/files/hypede_files/window.py:128 apps/files/hypede_files/window.py:1040
 msgid "List View"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:137
+#: apps/files/hypede_files/window.py:134
 msgid "View Options"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:139 apps/files/hypede_files/window.py:1035
+#: apps/files/hypede_files/window.py:136 apps/files/hypede_files/window.py:1032
 msgid "Search"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:151
+#: apps/files/hypede_files/window.py:148
 msgid "File Operations"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:163
+#: apps/files/hypede_files/window.py:160
 msgid "Search files and folders"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:174 apps/files/hypede_files/window.py:565
+#: apps/files/hypede_files/window.py:171 apps/files/hypede_files/window.py:562
 msgid "Empty Trash…"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:349
+#: apps/files/hypede_files/window.py:346
 #, python-format
 msgid "Ask %s about the selected files"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:358
+#: apps/files/hypede_files/window.py:355
 msgid "Question about this file: "
 msgid_plural "Question about these files: "
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/files/hypede_files/window.py:373
+#: apps/files/hypede_files/window.py:370
 #, python-format
 msgid ""
 "Folder “%s” contains:\n"
@@ -513,279 +691,279 @@ msgid ""
 "Question: "
 msgstr ""
 
-#: apps/files/hypede_files/window.py:455
+#: apps/files/hypede_files/window.py:452
 msgid "Restore the file from the trash to open it"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:486
+#: apps/files/hypede_files/window.py:483
 #, python-format
 msgid "Could not open “%s”: %s"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:528 apps/files/hypede_files/window.py:573
+#: apps/files/hypede_files/window.py:525 apps/files/hypede_files/window.py:570
 msgid "Open in Terminal"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:530
+#: apps/files/hypede_files/window.py:527
 msgid "Open With…"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:535
+#: apps/files/hypede_files/window.py:532
 msgid "Restore From Trash"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:536
+#: apps/files/hypede_files/window.py:533
 msgid "Delete Permanently…"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:540 apps/files/hypede_files/window.py:1041
+#: apps/files/hypede_files/window.py:537 apps/files/hypede_files/window.py:1038
 #: apps/desktop/hypede_desktop/view.py:542
 msgid "Cut"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:541 apps/files/hypede_files/window.py:1041
+#: apps/files/hypede_files/window.py:538 apps/files/hypede_files/window.py:1038
 #: apps/desktop/hypede_desktop/view.py:543
 #: apps/passwords/hypede_passwords/app.py:109
-#: apps/terminal/hypede_terminal/app.py:458
-#: apps/terminal/hypede_terminal/app.py:481
-#: apps/school/hypede_school/app.py:131
+#: apps/terminal/hypede_terminal/app.py:440
+#: apps/terminal/hypede_terminal/app.py:463
+#: apps/school/hypede_school/app.py:133
 msgid "Copy"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:543
+#: apps/files/hypede_files/window.py:540
 msgid "Paste Into Folder"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:547
+#: apps/files/hypede_files/window.py:544
 msgid "Extract Here"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:550
+#: apps/files/hypede_files/window.py:547
 #: apps/desktop/hypede_desktop/view.py:545
 msgid "Rename…"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:551 apps/files/hypede_files/window.py:1040
+#: apps/files/hypede_files/window.py:548 apps/files/hypede_files/window.py:1037
 #: apps/desktop/hypede_desktop/view.py:550
 msgid "Move to Trash"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:555
+#: apps/files/hypede_files/window.py:552
 msgid "Copy Path"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:557 apps/files/hypede_files/window.py:574
+#: apps/files/hypede_files/window.py:554 apps/files/hypede_files/window.py:571
 msgid "Add to Bookmarks"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:558
+#: apps/files/hypede_files/window.py:555
 msgid "Show Details"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:568
+#: apps/files/hypede_files/window.py:565
 msgid "New Folder…"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:569 apps/files/hypede_files/window.py:1041
+#: apps/files/hypede_files/window.py:566 apps/files/hypede_files/window.py:1038
 #: apps/desktop/hypede_desktop/view.py:564
-#: apps/terminal/hypede_terminal/app.py:459
-#: apps/terminal/hypede_terminal/app.py:481
+#: apps/terminal/hypede_terminal/app.py:441
+#: apps/terminal/hypede_terminal/app.py:463
 msgid "Paste"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:570 apps/files/hypede_files/window.py:1042
+#: apps/files/hypede_files/window.py:567 apps/files/hypede_files/window.py:1039
 #: apps/desktop/hypede_desktop/view.py:568
 msgid "Select All"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:729
+#: apps/files/hypede_files/window.py:726
 #, python-format
 msgid "%d item cut"
 msgid_plural "%d items cut"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/files/hypede_files/window.py:730
+#: apps/files/hypede_files/window.py:727
 #, python-format
 msgid "%d item copied"
 msgid_plural "%d items copied"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/files/hypede_files/window.py:749
+#: apps/files/hypede_files/window.py:746
 msgid "Nothing to paste"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:778
+#: apps/files/hypede_files/window.py:775
 #, python-format
 msgid "Copied to “%s”"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:778
+#: apps/files/hypede_files/window.py:775
 #, python-format
 msgid "Moved to “%s”"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:792
+#: apps/files/hypede_files/window.py:789
 #, python-format
 msgid "“%s” moved to the trash"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:794
+#: apps/files/hypede_files/window.py:791
 #, python-format
 msgid "%d item moved to the trash"
 msgid_plural "%d items moved to the trash"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/files/hypede_files/window.py:802
+#: apps/files/hypede_files/window.py:799
 #, python-format
 msgid "%d item restored"
 msgid_plural "%d items restored"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/files/hypede_files/window.py:810
+#: apps/files/hypede_files/window.py:807
 #, python-format
 msgid "Permanently delete “%s”?"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:811
+#: apps/files/hypede_files/window.py:808
 #, python-format
 msgid "Permanently delete %d item?"
 msgid_plural "Permanently delete %d items?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/files/hypede_files/window.py:812
+#: apps/files/hypede_files/window.py:809
 msgid "Deleted items cannot be restored."
 msgstr ""
 
-#: apps/files/hypede_files/window.py:812
+#: apps/files/hypede_files/window.py:809
 #: apps/passwords/hypede_passwords/app.py:165
-#: apps/passwords/hypede_passwords/app.py:460
+#: apps/passwords/hypede_passwords/app.py:455
 msgid "Delete"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:827
+#: apps/files/hypede_files/window.py:824
 msgid "Empty all items from the trash?"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:827
+#: apps/files/hypede_files/window.py:824
 msgid "All items in the trash will be permanently deleted."
 msgstr ""
 
-#: apps/files/hypede_files/window.py:828
+#: apps/files/hypede_files/window.py:825
 #: apps/desktop/hypede_desktop/view.py:554
 msgid "Empty Trash"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:840 apps/files/hypede_files/window.py:947
-#: apps/assistant/hypede_assistant/app.py:361
+#: apps/files/hypede_files/window.py:837 apps/files/hypede_files/window.py:944
+#: apps/assistant/hypede_assistant/app.py:383
 msgid "Undo"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:915
+#: apps/files/hypede_files/window.py:912
 msgid "Untitled Folder"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:927 apps/files/hypede_files/window.py:1039
+#: apps/files/hypede_files/window.py:924 apps/files/hypede_files/window.py:1036
 #: apps/desktop/hypede_desktop/view.py:562
 #: apps/desktop/hypede_desktop/view.py:688
 msgid "New Folder"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:927
-#: apps/passwords/hypede_passwords/app.py:423
+#: apps/files/hypede_files/window.py:924
+#: apps/passwords/hypede_passwords/app.py:418
 msgid "Create"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:947
+#: apps/files/hypede_files/window.py:944
 #, python-format
 msgid "Renamed to “%s”"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:958
+#: apps/files/hypede_files/window.py:955
 msgid "Rename Folder"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:958
+#: apps/files/hypede_files/window.py:955
 msgid "Rename File"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:959 apps/files/hypede_files/window.py:1039
+#: apps/files/hypede_files/window.py:956 apps/files/hypede_files/window.py:1036
 msgid "Rename"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:966
+#: apps/files/hypede_files/window.py:963
 msgid "Archive extracted"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:967
+#: apps/files/hypede_files/window.py:964
 #, python-format
 msgid "%d archive extracted"
 msgid_plural "%d archives extracted"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/files/hypede_files/window.py:974
+#: apps/files/hypede_files/window.py:971
 msgid "Path copied"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:978
+#: apps/files/hypede_files/window.py:975
 #, python-format
 msgid "“%s” added to bookmarks"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:980
+#: apps/files/hypede_files/window.py:977
 msgid "Already in bookmarks"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:985
+#: apps/files/hypede_files/window.py:982
 msgid "Only local folders can be opened in a terminal"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:989
+#: apps/files/hypede_files/window.py:986
 msgid "No terminal found"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1028
+#: apps/files/hypede_files/window.py:1025
 msgid "File manager of HypeDE: tabs, a details pane and quick search."
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1034
+#: apps/files/hypede_files/window.py:1031
 msgid "Navigation"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1034
+#: apps/files/hypede_files/window.py:1031
 msgid "Parent Folder"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1035
+#: apps/files/hypede_files/window.py:1032
 msgid "Enter Location"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1036
+#: apps/files/hypede_files/window.py:1033
 msgid "Toggle Sidebar"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1037
+#: apps/files/hypede_files/window.py:1034
 msgid "Tabs"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1037
+#: apps/files/hypede_files/window.py:1034
 msgid "Close Tab"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1038
+#: apps/files/hypede_files/window.py:1035
 msgid "Next Tab"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1040
+#: apps/files/hypede_files/window.py:1037
 msgid "Delete Permanently"
 msgstr ""
 
-#: apps/files/hypede_files/window.py:1043
+#: apps/files/hypede_files/window.py:1040
 msgid "View"
 msgstr ""
 
@@ -794,7 +972,7 @@ msgid "New chat"
 msgstr ""
 
 #: apps/assistant/hypede_assistant/app.py:161
-#: apps/assistant/hypede_assistant/app.py:277
+#: apps/assistant/hypede_assistant/app.py:299
 msgid "Customize HypeDE"
 msgstr ""
 
@@ -830,77 +1008,77 @@ msgstr ""
 msgid "Open Settings"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:230
+#: apps/assistant/hypede_assistant/app.py:232
 msgid "Apply in HypeDE"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:278
+#: apps/assistant/hypede_assistant/app.py:300
 msgid ""
 "Say what to change, for example: “dark style and the shelf on the left”, "
 "“make it look like macOS”, “bigger text”. You confirm every change."
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:280
+#: apps/assistant/hypede_assistant/app.py:302
 msgid "What should change?"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:283
+#: apps/assistant/hypede_assistant/app.py:305
 #: apps/installer/hypede_installer/app.py:162
 #: apps/installer/hypede_installer/app.py:246
 #: apps/installer/hypede_installer/app.py:378
-#: apps/school/hypede_school/app.py:95 apps/school/hypede_school/app.py:115
+#: apps/school/hypede_school/app.py:97 apps/school/hypede_school/app.py:117
 msgid "Continue"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:294
-#: apps/assistant/hypede_assistant/app.py:325
+#: apps/assistant/hypede_assistant/app.py:316
+#: apps/assistant/hypede_assistant/app.py:347
 msgid "Changing settings is turned off in Settings → AI assistant"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:305
+#: apps/assistant/hypede_assistant/app.py:327
 msgid ""
 "The local model understands simple requests like “dark style” or “shelf on "
 "the left”"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:330
+#: apps/assistant/hypede_assistant/app.py:352
 msgid "The assistant suggested something HypeDE does not understand"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:342
+#: apps/assistant/hypede_assistant/app.py:364
 msgid "Nothing to change — it is already set this way"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:349
+#: apps/assistant/hypede_assistant/app.py:371
 msgid "Skipped:"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:350
+#: apps/assistant/hypede_assistant/app.py:372
 msgid "Change HypeDE settings?"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:352
+#: apps/assistant/hypede_assistant/app.py:374
 msgid "Apply"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:361
+#: apps/assistant/hypede_assistant/app.py:383
 msgid "HypeDE settings changed"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:392
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:72
+#: apps/assistant/hypede_assistant/app.py:414
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:71
 msgid "AI assistant"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:470
+#: apps/assistant/hypede_assistant/app.py:492
 msgid "Could not reach the chat box — sign in first"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:473
+#: apps/assistant/hypede_assistant/app.py:495
 msgid "If the files did not attach, drag them from the bar above into the chat"
 msgstr ""
 
-#: apps/assistant/hypede_assistant/app.py:482
+#: apps/assistant/hypede_assistant/app.py:504
 msgid "Drag into the chat"
 msgstr ""
 
@@ -974,6 +1152,7 @@ msgstr ""
 #: apps/passwords/hypede_passwords/app.py:104
 #: apps/passwords/hypede_passwords/app.py:138
 #: apps/installer/hypede_installer/app.py:214
+#: apps/account/hypede_account/app.py:82
 #: shell/extension/hypede-shell@hypede.dev/locker.js:66
 msgid "Password"
 msgstr ""
@@ -992,7 +1171,7 @@ msgid "New password"
 msgstr ""
 
 #: apps/passwords/hypede_passwords/app.py:90
-#: apps/themestudio/hypede_themestudio/app.py:397
+#: apps/themestudio/hypede_themestudio/app.py:396
 msgid "Save"
 msgstr ""
 
@@ -1023,113 +1202,113 @@ msgid "Apps that use this password will ask for it again."
 msgstr ""
 
 #: apps/passwords/hypede_passwords/app.py:185
-#: apps/passwords/hypede_passwords/app.py:249
-#: apps/passwords/hypede_passwords/app.py:316
-#: apps/passwords/hypede_passwords/app.py:477
+#: apps/passwords/hypede_passwords/app.py:244
+#: apps/passwords/hypede_passwords/app.py:311
+#: apps/passwords/hypede_passwords/app.py:472
 msgid "Passwords"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:203
-#: apps/passwords/hypede_passwords/app.py:416
+#: apps/passwords/hypede_passwords/app.py:198
+#: apps/passwords/hypede_passwords/app.py:411
 msgid "New keyring"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:210
+#: apps/passwords/hypede_passwords/app.py:205
 msgid "Keyrings"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:214
+#: apps/passwords/hypede_passwords/app.py:209
 msgid "Add password"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:217
-#: apps/passwords/hypede_passwords/app.py:326
-#: shell/extension/hypede-shell@hypede.dev/quicksettings.js:92
+#: apps/passwords/hypede_passwords/app.py:212
+#: apps/passwords/hypede_passwords/app.py:321
+#: shell/extension/hypede-shell@hypede.dev/quicksettings.js:94
 msgid "Lock"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:221
+#: apps/passwords/hypede_passwords/app.py:216
 msgid "Use for new passwords"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:222
+#: apps/passwords/hypede_passwords/app.py:217
 msgid "Delete keyring…"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:223
+#: apps/passwords/hypede_passwords/app.py:218
 msgid "About Passwords"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:225
+#: apps/passwords/hypede_passwords/app.py:220
 msgid "Search passwords"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:238
-#: apps/passwords/hypede_passwords/app.py:326
+#: apps/passwords/hypede_passwords/app.py:233
+#: apps/passwords/hypede_passwords/app.py:321
 msgid "Unlock"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:240
+#: apps/passwords/hypede_passwords/app.py:235
 msgid "Keyring is locked"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:241
+#: apps/passwords/hypede_passwords/app.py:236
 msgid "Unlock it to see the passwords inside."
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:243
+#: apps/passwords/hypede_passwords/app.py:238
 msgid "No passwords"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:244
+#: apps/passwords/hypede_passwords/app.py:239
 msgid "Passwords that apps save appear here."
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:245
+#: apps/passwords/hypede_passwords/app.py:240
 msgid "No keyring service"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:246
+#: apps/passwords/hypede_passwords/app.py:241
 msgid ""
 "Install GNOME Keyring, or turn on Secret Service in KeePassXC or KWallet."
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:296
-#: apps/passwords/hypede_passwords/app.py:339
+#: apps/passwords/hypede_passwords/app.py:291
+#: apps/passwords/hypede_passwords/app.py:334
 msgid "Unnamed"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:298
+#: apps/passwords/hypede_passwords/app.py:293
 msgid "This session"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:301
+#: apps/passwords/hypede_passwords/app.py:296
 msgid "Default"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:344
+#: apps/passwords/hypede_passwords/app.py:339
 msgid "Copy password"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:378
+#: apps/passwords/hypede_passwords/app.py:373
 #, python-format
 msgid "Password copied. It is cleared from the clipboard in %d seconds."
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:417
+#: apps/passwords/hypede_passwords/app.py:412
 msgid "The keyring service asks for a password to protect it."
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:457
+#: apps/passwords/hypede_passwords/app.py:452
 #, python-format
 msgid "Delete keyring “%s”?"
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:458
+#: apps/passwords/hypede_passwords/app.py:453
 msgid "All passwords in it are deleted. Apps will ask for them again."
 msgstr ""
 
-#: apps/passwords/hypede_passwords/app.py:479
+#: apps/passwords/hypede_passwords/app.py:474
 msgid ""
 "Keyrings and saved passwords. Works with GNOME Keyring, KeePassXC and "
 "KWallet through Secret Service."
@@ -1257,7 +1436,7 @@ msgid "Unknown"
 msgstr ""
 
 #: apps/weather/hypede_weather/app.py:136
-#: apps/weather/hypede_weather/app.py:236
+#: apps/weather/hypede_weather/app.py:231
 msgid "Places"
 msgstr ""
 
@@ -1266,13 +1445,13 @@ msgid "Search for a city"
 msgstr ""
 
 #: apps/weather/hypede_weather/app.py:168
-#: apps/themestudio/hypede_themestudio/app.py:475
+#: apps/themestudio/hypede_themestudio/app.py:474
 msgid "Remove"
 msgstr ""
 
 #: apps/weather/hypede_weather/app.py:200
 #: shell/extension/hypede-shell@hypede.dev/index.js:157
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:210
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:211
 msgid "Nothing found"
 msgstr ""
 
@@ -1281,297 +1460,303 @@ msgstr ""
 msgid "Weather"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:239
+#: apps/weather/hypede_weather/app.py:234
 msgid "Refresh"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:242
+#: apps/weather/hypede_weather/app.py:237
 msgid "Units"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:248
+#: apps/weather/hypede_weather/app.py:243
 msgid "Choose a city"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:250
+#: apps/weather/hypede_weather/app.py:245
 msgid "Where are you?"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:251
+#: apps/weather/hypede_weather/app.py:246
 msgid "Choose a city to see its weather here and in the desktop widget."
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:254
+#: apps/weather/hypede_weather/app.py:249
 msgid "Try again"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:256
+#: apps/weather/hypede_weather/app.py:251
 msgid "No connection"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:257
+#: apps/weather/hypede_weather/app.py:252
 msgid "The forecast could not be loaded."
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:327
+#: apps/weather/hypede_weather/app.py:322
 msgid "Feels like"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:328
+#: apps/weather/hypede_weather/app.py:323
 msgid "Humidity"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:329
+#: apps/weather/hypede_weather/app.py:324
 msgid "Wind"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:329
+#: apps/weather/hypede_weather/app.py:324
 #, python-format
 msgid "%d km/h"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:330
+#: apps/weather/hypede_weather/app.py:325
 msgid "Sunrise"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:331
+#: apps/weather/hypede_weather/app.py:326
 msgid "Sunset"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:342
+#: apps/weather/hypede_weather/app.py:337
 msgid "Next 24 hours"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:348
+#: apps/weather/hypede_weather/app.py:345
 msgid "Now"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:359
+#: apps/weather/hypede_weather/app.py:356
 msgid "7 days"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:364
+#: apps/weather/hypede_weather/app.py:361
 #: shell/extension/hypede-shell@hypede.dev/lockscreen.js:372
 msgid "Today"
 msgstr ""
 
-#: apps/weather/hypede_weather/app.py:377
+#: apps/weather/hypede_weather/app.py:374
 msgid "Forecast: Open-Meteo.com"
 msgstr ""
 
-#: apps/tasks/hypede_tasks/app.py:38
+#: apps/tasks/hypede_tasks/app.py:39
 msgid "HypeDE shell"
 msgstr ""
 
-#: apps/tasks/hypede_tasks/app.py:39
+#: apps/tasks/hypede_tasks/app.py:40
 msgid "HypeDE desktop"
 msgstr ""
 
-#: apps/tasks/hypede_tasks/app.py:84
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:94
+#: apps/tasks/hypede_tasks/app.py:92
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:95
 #: shell/extension/hypede-shell@hypede.dev/tasks.js:171
 msgid "Task Manager"
 msgstr ""
 
-#: apps/tasks/hypede_tasks/app.py:106
-msgid "Task"
+#: apps/tasks/hypede_tasks/app.py:104
+#: shell/extension/hypede-shell@hypede.dev/lockscreen.js:319
+#: shell/extension/hypede-shell@hypede.dev/widgets.js:253
+msgid "Processor"
 msgstr ""
 
-#: apps/tasks/hypede_tasks/app.py:107
-msgid "CPU"
-msgstr ""
-
-#: apps/tasks/hypede_tasks/app.py:108
+#: apps/tasks/hypede_tasks/app.py:104 apps/tasks/hypede_tasks/app.py:118
 #: shell/extension/hypede-shell@hypede.dev/lockscreen.js:320
 #: shell/extension/hypede-shell@hypede.dev/widgets.js:254
 msgid "Memory"
 msgstr ""
 
-#: apps/tasks/hypede_tasks/app.py:114
+#: apps/tasks/hypede_tasks/app.py:116
+msgid "Task"
+msgstr ""
+
+#: apps/tasks/hypede_tasks/app.py:117
+msgid "CPU"
+msgstr ""
+
+#: apps/tasks/hypede_tasks/app.py:128
 msgid "End process"
 msgstr ""
 
-#: apps/tasks/hypede_tasks/app.py:118
+#: apps/tasks/hypede_tasks/app.py:132
 msgid "CPU is the share of the whole processor: all cores are 100 %."
 msgstr ""
 
-#: apps/tasks/hypede_tasks/app.py:222
+#: apps/tasks/hypede_tasks/app.py:247
 #, python-format
-msgid "Processor: %(cpu)s · Memory: %(used)s of %(total)s"
+msgid "%(used)s of %(total)s"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:168
-#: apps/terminal/hypede_terminal/app.py:265
-#: apps/terminal/hypede_terminal/app.py:388
-#: apps/terminal/hypede_terminal/app.py:690
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:131
+#: apps/terminal/hypede_terminal/app.py:150
+#: apps/terminal/hypede_terminal/app.py:247
+#: apps/terminal/hypede_terminal/app.py:370
+#: apps/terminal/hypede_terminal/app.py:665
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:132
 msgid "Terminal"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:180
+#: apps/terminal/hypede_terminal/app.py:162
 msgid "New tab (Ctrl+Shift+T)"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:185
-#: apps/terminal/hypede_terminal/app.py:477
+#: apps/terminal/hypede_terminal/app.py:167
+#: apps/terminal/hypede_terminal/app.py:459
 msgid "New window"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:186
-#: apps/terminal/hypede_terminal/app.py:463
-#: apps/terminal/hypede_terminal/app.py:478
+#: apps/terminal/hypede_terminal/app.py:168
+#: apps/terminal/hypede_terminal/app.py:445
+#: apps/terminal/hypede_terminal/app.py:460
 msgid "Split side by side"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:187
-#: apps/terminal/hypede_terminal/app.py:464
-#: apps/terminal/hypede_terminal/app.py:479
+#: apps/terminal/hypede_terminal/app.py:169
+#: apps/terminal/hypede_terminal/app.py:446
+#: apps/terminal/hypede_terminal/app.py:461
 msgid "Split top and bottom"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:190
-#: apps/terminal/hypede_terminal/app.py:481
+#: apps/terminal/hypede_terminal/app.py:172
+#: apps/terminal/hypede_terminal/app.py:463
 msgid "Find…"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:191
-#: apps/terminal/hypede_terminal/app.py:634
+#: apps/terminal/hypede_terminal/app.py:173
+#: apps/terminal/hypede_terminal/app.py:609
 msgid "Preferences"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:192
-#: apps/terminal/hypede_terminal/app.py:484
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:96
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:166
+#: apps/terminal/hypede_terminal/app.py:174
+#: apps/terminal/hypede_terminal/app.py:466
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:97
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:167
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:193
+#: apps/terminal/hypede_terminal/app.py:175
 msgid "About Terminal"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:196
-#: apps/terminal/hypede_terminal/app.py:480
+#: apps/terminal/hypede_terminal/app.py:178
+#: apps/terminal/hypede_terminal/app.py:462
 msgid "All tabs"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:200
+#: apps/terminal/hypede_terminal/app.py:182
 msgid "Find in terminal"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:204
+#: apps/terminal/hypede_terminal/app.py:186
 msgid "Previous"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:206
-#: apps/welcome/hypede_welcome/app.py:105
-#: apps/welcome/hypede_welcome/app.py:367
+#: apps/terminal/hypede_terminal/app.py:188
+#: apps/welcome/hypede_welcome/app.py:102
+#: apps/welcome/hypede_welcome/app.py:398
 msgid "Next"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:454
+#: apps/terminal/hypede_terminal/app.py:436
 msgid "Open link"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:455
+#: apps/terminal/hypede_terminal/app.py:437
 msgid "Copy link"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:460
+#: apps/terminal/hypede_terminal/app.py:442
 msgid "Select all"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:465
+#: apps/terminal/hypede_terminal/app.py:447
 msgid "Close pane"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:477
+#: apps/terminal/hypede_terminal/app.py:459
 msgid "New tab"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:478
+#: apps/terminal/hypede_terminal/app.py:460
 msgid "Close pane or tab"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:479
+#: apps/terminal/hypede_terminal/app.py:461
 msgid "Move between panes"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:480
+#: apps/terminal/hypede_terminal/app.py:462
 msgid "Next or previous tab"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:482
+#: apps/terminal/hypede_terminal/app.py:464
 msgid "Larger or smaller text"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:482
+#: apps/terminal/hypede_terminal/app.py:464
 msgid "Open a link"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:482
+#: apps/terminal/hypede_terminal/app.py:464
 msgid "Ctrl+click"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:635
-#: apps/terminal/hypede_terminal/app.py:636
+#: apps/terminal/hypede_terminal/app.py:610
+#: apps/terminal/hypede_terminal/app.py:611
 msgid "Appearance"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:639
+#: apps/terminal/hypede_terminal/app.py:614
 msgid "Color scheme"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:645
+#: apps/terminal/hypede_terminal/app.py:620
 msgid "Font"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:652
+#: apps/terminal/hypede_terminal/app.py:627
 msgid "System font"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:659
+#: apps/terminal/hypede_terminal/app.py:634
 msgid "Background opacity"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:660
+#: apps/terminal/hypede_terminal/app.py:635
 msgid "Below 100% the desktop shows through"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:666
-#: apps/themestudio/hypede_themestudio/app.py:77
+#: apps/terminal/hypede_terminal/app.py:641
+#: apps/themestudio/hypede_themestudio/app.py:76
 msgid "Cursor"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:666
+#: apps/terminal/hypede_terminal/app.py:641
 msgid "Block"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:666
+#: apps/terminal/hypede_terminal/app.py:641
 msgid "I-beam"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:666
+#: apps/terminal/hypede_terminal/app.py:641
 msgid "Underline"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:671
+#: apps/terminal/hypede_terminal/app.py:646
 msgid "Blinking cursor"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:676
+#: apps/terminal/hypede_terminal/app.py:651
 msgid "Behavior"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:677
+#: apps/terminal/hypede_terminal/app.py:652
 msgid "Unlimited scrollback"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:682
+#: apps/terminal/hypede_terminal/app.py:657
 msgid "Terminal bell sound"
 msgstr ""
 
-#: apps/terminal/hypede_terminal/app.py:692
+#: apps/terminal/hypede_terminal/app.py:667
 msgid ""
 "Tabs like Konsole, panes like kitty, a see-through background like Alacritty "
 "and a quick start like foot."
@@ -1605,214 +1790,246 @@ msgstr ""
 msgid "Solarized"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:90 apps/welcome/hypede_welcome/app.py:113
-#: shell/extension/hypede-shell@hypede.dev/greeting.js:101
+#: apps/welcome/hypede_welcome/app.py:92 apps/welcome/hypede_welcome/app.py:110
+#: shell/extension/hypede-shell@hypede.dev/greeting.js:104
 msgid "Welcome to HypeDE"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:114
+#: apps/welcome/hypede_welcome/app.py:111
 msgid ""
 "A Chrome OS-style desktop for Linux: simple, quick and pretty. This short "
 "tour shows the main things in a minute."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:116
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:64
+#: apps/welcome/hypede_welcome/app.py:114
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:63
 msgid "Shelf and launcher"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:117
+#: apps/welcome/hypede_welcome/app.py:115
 msgid ""
 "Press Super (the Windows key) or the circle on the shelf: apps, files, "
 "settings and a calculator in one search box. Right-click an icon to pin it "
 "to the shelf."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:119
+#: apps/welcome/hypede_welcome/app.py:117
 msgid "Windows and desks"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:120
+#: apps/welcome/hypede_welcome/app.py:118
 msgid ""
 "Drag a window to an edge to fill half the screen. Super+W shows every window "
 "and desk; three fingers on the touchpad do the same."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:122
+#: apps/welcome/hypede_welcome/app.py:120
 msgid "Dynamic Island"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:123
+#: apps/welcome/hypede_welcome/app.py:121
 msgid ""
 "The capsule on the shelf shows music, downloads and timers. Click it for a "
 "file shelf, notes, timers and quick tools."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:125
+#: apps/welcome/hypede_welcome/app.py:123
 msgid "Make it yours"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:126
+#: apps/welcome/hypede_welcome/app.py:124
 msgid ""
 "Themes, accent colors, wallpapers that change with the dark style, live "
 "wallpapers and desktop widgets."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:130
+#: apps/welcome/hypede_welcome/app.py:128
 msgid "Themes and wallpaper"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:135
+#: apps/welcome/hypede_welcome/app.py:133
 msgid "You are all set"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:136
+#: apps/welcome/hypede_welcome/app.py:134
 msgid ""
-"Super opens the launcher, Super+W the overview, Super+V notifications. "
+"Super opens the launcher, Super+W the overview, Super+M notifications. "
 "Settings has everything else — and the assistant knows where."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:170
-#: apps/themestudio/hypede_themestudio/app.py:82
+#: apps/welcome/hypede_welcome/app.py:168
+#: apps/themestudio/hypede_themestudio/app.py:81
 msgid "Light"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:170
-#: apps/themestudio/hypede_themestudio/app.py:82
+#: apps/welcome/hypede_welcome/app.py:168
+#: apps/themestudio/hypede_themestudio/app.py:81
 msgid "Dark"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:172
-#: apps/themestudio/hypede_themestudio/app.py:281
+#: apps/welcome/hypede_welcome/app.py:170
+#: apps/themestudio/hypede_themestudio/app.py:280
 msgid "Auto"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:202
+#: apps/welcome/hypede_welcome/app.py:195 apps/account/hypede_account/app.py:49
+#: apps/account/hypede_account/client.py:102
+msgid "HypeDE account"
+msgstr ""
+
+#: apps/welcome/hypede_welcome/app.py:196
+msgid ""
+"Optional. With an account you can publish themes from Theme Studio straight "
+"to the catalog and use HypeDE Cloud, the smarter assistant. You can sign in "
+"later in Settings."
+msgstr ""
+
+#: apps/welcome/hypede_welcome/app.py:199
+#: apps/themestudio/hypede_themestudio/app.py:697
+#: apps/account/hypede_account/app.py:86
+msgid "Sign in"
+msgstr ""
+
+#: apps/welcome/hypede_welcome/app.py:200 apps/account/hypede_account/app.py:88
+#: apps/account/hypede_account/app.py:106
+msgid "Create an account"
+msgstr ""
+
+#: apps/welcome/hypede_welcome/app.py:220
+#, python-brace-format
+msgid "Signed in as {name}"
+msgstr ""
+
+#: apps/welcome/hypede_welcome/app.py:231
 msgid "Your AI assistant"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:203
+#: apps/welcome/hypede_welcome/app.py:232
 msgid ""
 "A small Gemma model that runs on this computer, offline. It knows HypeDE, "
 "tells you where every setting is and can read your files when you ask."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:211
+#: apps/welcome/hypede_welcome/app.py:240
 msgid "Install the small model"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:211
+#: apps/welcome/hypede_welcome/app.py:240
 msgid "Gemma 3 270M · 290 MB · runs on any computer"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:212
+#: apps/welcome/hypede_welcome/app.py:241
 msgid "Install the smarter model"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:212
+#: apps/welcome/hypede_welcome/app.py:241
 msgid "Gemma 3 1B · 800 MB · needs 4 GB of memory"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:213
+#: apps/welcome/hypede_welcome/app.py:242
 msgid "Use an online assistant"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:213
+#: apps/welcome/hypede_welcome/app.py:242
 msgid "Claude, Gemini, ChatGPT and others in Settings"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:214
+#: apps/welcome/hypede_welcome/app.py:243
 msgid "Not now"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:214
+#: apps/welcome/hypede_welcome/app.py:243
 msgid "You can install it later in Settings → AI assistant"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:228
+#: apps/welcome/hypede_welcome/app.py:257
 msgid "Update the system"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:232
+#: apps/welcome/hypede_welcome/app.py:261
 msgid "Press Enter to close, then press Install again"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:246
+#: apps/welcome/hypede_welcome/app.py:275
 #, python-format
 msgid "%s is installed and works on this computer."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:270
+#: apps/welcome/hypede_welcome/app.py:299
 msgid "Installing llama.cpp… (asks for your password)"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:297
+#: apps/welcome/hypede_welcome/app.py:326
 #, python-format
 msgid "Downloading the model: %d%%"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:298
+#: apps/welcome/hypede_welcome/app.py:327
 #, python-format
 msgid "%(done)d of %(total)d MB"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:303
+#: apps/welcome/hypede_welcome/app.py:332
 msgid "Starting the assistant…"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:320
+#: apps/welcome/hypede_welcome/app.py:349
 #: apps/installer/hypede_installer/app.py:475
 #: apps/installer/hypede_installer/app.py:595
-#: apps/school/hypede_school/app.py:293
-#: apps/themestudio/hypede_themestudio/app.py:98
+#: apps/school/hypede_school/app.py:295
+#: apps/themestudio/hypede_themestudio/app.py:97
 msgid "Done"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:321
+#: apps/welcome/hypede_welcome/app.py:350
 msgid "The assistant is ready: Super+A, or the Ask button in the launcher."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:328
+#: apps/welcome/hypede_welcome/app.py:357
 msgid ""
 "The system needs an update first: packages and their keys are out of date. "
 "Update it, then press Install again."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:330
+#: apps/welcome/hypede_welcome/app.py:359
 msgid ""
 "Could not download it. Check the internet connection and press Install again."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:331
+#: apps/welcome/hypede_welcome/app.py:360
 msgid ""
 "Another program is installing packages right now. Wait for it to finish and "
 "press Install again."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:333
+#: apps/welcome/hypede_welcome/app.py:362
 msgid "The password was not entered, nothing was installed."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:334
+#: apps/welcome/hypede_welcome/app.py:363
 msgid "llama.cpp is not in this system's package repositories."
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:336
+#: apps/welcome/hypede_welcome/app.py:365
 #, python-format
 msgid "Could not install: %s"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:336
+#: apps/welcome/hypede_welcome/app.py:365
 msgid "unknown error"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:363
+#: apps/welcome/hypede_welcome/app.py:392
 msgid "Start"
 msgstr ""
 
-#: apps/welcome/hypede_welcome/app.py:365
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:833
+#: apps/welcome/hypede_welcome/app.py:394
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:860
 msgid "Install"
+msgstr ""
+
+#: apps/welcome/hypede_welcome/app.py:396
+msgid "Skip"
 msgstr ""
 
 #: apps/installer/hypede_installer/app.py:47
@@ -2196,7 +2413,7 @@ msgid "Back to the start"
 msgstr ""
 
 #: apps/installer/hypede_installer/app.py:620
-#: apps/themestudio/hypede_themestudio/app.py:98
+#: apps/themestudio/hypede_themestudio/app.py:97
 msgid "Error"
 msgstr ""
 
@@ -2220,770 +2437,766 @@ msgstr ""
 msgid "“%s” isn't installed. Install it now (%s)? [y/N] "
 msgstr ""
 
-#: apps/school/hypede_school/app.py:109
+#: apps/school/hypede_school/app.py:111
 #, python-format
 msgid "Lesson %d · step %d of %d"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:115
+#: apps/school/hypede_school/app.py:117
 msgid "Finish lesson"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:127
+#: apps/school/hypede_school/app.py:129
 msgid "Command"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:137
+#: apps/school/hypede_school/app.py:139
 msgid "Try in Terminal"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:141
+#: apps/school/hypede_school/app.py:143
 msgid ""
 "This command changes files or the system, so try it only when you need it."
 msgstr ""
 
-#: apps/school/hypede_school/app.py:145
+#: apps/school/hypede_school/app.py:147
 msgid "Your turn"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:147
+#: apps/school/hypede_school/app.py:149
 msgid "Type the command"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:149
+#: apps/school/hypede_school/app.py:151
 msgid "Show the answer"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:151
+#: apps/school/hypede_school/app.py:153
 msgid "Check"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:156
+#: apps/school/hypede_school/app.py:158
 msgid "Correct! 🎉"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:162
+#: apps/school/hypede_school/app.py:164
 #, python-format
 msgid "Not quite. Hint: %s"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:183
+#: apps/school/hypede_school/app.py:185
 msgid "Question"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:198
+#: apps/school/hypede_school/app.py:200
 msgid "Right! "
 msgstr ""
 
-#: apps/school/hypede_school/app.py:198
+#: apps/school/hypede_school/app.py:200
 msgid "Not this one. "
 msgstr ""
 
-#: apps/school/hypede_school/app.py:215
+#: apps/school/hypede_school/app.py:217
 msgid "Copied"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:233 apps/school/hypede_school/app.py:263
-#: apps/school/hypede_school/app.py:279
+#: apps/school/hypede_school/app.py:235 apps/school/hypede_school/app.py:265
+#: apps/school/hypede_school/app.py:281
 msgid "Linux School"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:251 apps/school/hypede_school/app.py:310
+#: apps/school/hypede_school/app.py:253 apps/school/hypede_school/app.py:312
 msgid "Start over"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:252
+#: apps/school/hypede_school/app.py:254
 msgid "Menu"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:264
+#: apps/school/hypede_school/app.py:266
 msgid ""
 "Short lessons about the terminal: moving around folders, files, installing "
 "programs and getting help. About five minutes each."
 msgstr ""
 
-#: apps/school/hypede_school/app.py:287
+#: apps/school/hypede_school/app.py:289
 #, python-format
 msgid "%d of %d lessons done"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:295
+#: apps/school/hypede_school/app.py:297
 #, python-format
 msgid "Step %d of %d"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:307
+#: apps/school/hypede_school/app.py:309
 msgid "Start over?"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:308
+#: apps/school/hypede_school/app.py:310
 msgid "Your progress in every lesson will be cleared."
 msgstr ""
 
-#: apps/school/hypede_school/app.py:323 apps/school/hypede_school/app.py:338
+#: apps/school/hypede_school/app.py:325 apps/school/hypede_school/app.py:340
 msgid "Lesson complete!"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:328
+#: apps/school/hypede_school/app.py:330
 #, python-format
 msgid "Next lesson: %s"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:332
+#: apps/school/hypede_school/app.py:334
 msgid "That was the last lesson. You know the basics of the Linux terminal!"
 msgstr ""
 
-#: apps/school/hypede_school/app.py:333
+#: apps/school/hypede_school/app.py:335
 msgid "All lessons"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:37
+#: apps/themestudio/hypede_themestudio/app.py:36
 msgid "Colors"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:38
-#: apps/themestudio/hypede_themestudio/app.py:72
+#: apps/themestudio/hypede_themestudio/app.py:37
+#: apps/themestudio/hypede_themestudio/app.py:71
 msgid "Wallpaper"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:39
-#: apps/themestudio/hypede_themestudio/app.py:106
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:113
-#: shell/extension/hypede-shell@hypede.dev/shelf.js:867
+#: apps/themestudio/hypede_themestudio/app.py:38
+#: apps/themestudio/hypede_themestudio/app.py:105
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:114
+#: shell/extension/hypede-shell@hypede.dev/shelf.js:871
 msgid "Shelf"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:40
-#: apps/themestudio/hypede_themestudio/app.py:108
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:1126
+#: apps/themestudio/hypede_themestudio/app.py:39
+#: apps/themestudio/hypede_themestudio/app.py:107
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1153
 msgid "Launcher"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:41
+#: apps/themestudio/hypede_themestudio/app.py:40
 msgid "Desktop"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:42
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:98
+#: apps/themestudio/hypede_themestudio/app.py:41
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:99
 msgid "Windows"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:43
+#: apps/themestudio/hypede_themestudio/app.py:42
 msgid "The lock screen"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:44
+#: apps/themestudio/hypede_themestudio/app.py:43
 msgid "Fonts"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:45
+#: apps/themestudio/hypede_themestudio/app.py:44
 msgid "Icon and cursor themes"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:46
-#: apps/themestudio/hypede_themestudio/app.py:78
+#: apps/themestudio/hypede_themestudio/app.py:45
+#: apps/themestudio/hypede_themestudio/app.py:77
 msgid "Sound theme"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:50
-#: apps/themestudio/hypede_themestudio/app.py:56
-#: apps/themestudio/hypede_themestudio/app.py:60
-#: apps/themestudio/hypede_themestudio/app.py:70
+#: apps/themestudio/hypede_themestudio/app.py:49
+#: apps/themestudio/hypede_themestudio/app.py:55
+#: apps/themestudio/hypede_themestudio/app.py:59
+#: apps/themestudio/hypede_themestudio/app.py:69
 msgid "Style"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:50
+#: apps/themestudio/hypede_themestudio/app.py:49
 msgid "Accent color"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:51
+#: apps/themestudio/hypede_themestudio/app.py:50
 msgid "Accent for apps"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:51
+#: apps/themestudio/hypede_themestudio/app.py:50
 msgid "Shelf color"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:52
+#: apps/themestudio/hypede_themestudio/app.py:51
 msgid "Launcher and menu color"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:53
+#: apps/themestudio/hypede_themestudio/app.py:52
 msgid "Light wallpaper"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:53
+#: apps/themestudio/hypede_themestudio/app.py:52
 msgid "Dark wallpaper"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:54
+#: apps/themestudio/hypede_themestudio/app.py:53
 msgid "Fit"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:54
+#: apps/themestudio/hypede_themestudio/app.py:53
 msgid "Background color"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:55
+#: apps/themestudio/hypede_themestudio/app.py:54
 msgid "Live wallpaper"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:55
+#: apps/themestudio/hypede_themestudio/app.py:54
 msgid "Live wallpaper speed"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:56
+#: apps/themestudio/hypede_themestudio/app.py:55
 msgid "Position"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:56
+#: apps/themestudio/hypede_themestudio/app.py:55
 msgid "App position"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:57
+#: apps/themestudio/hypede_themestudio/app.py:56
 msgid "Shelf size"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:57
-#: apps/themestudio/hypede_themestudio/app.py:61
-#: apps/themestudio/hypede_themestudio/app.py:63
+#: apps/themestudio/hypede_themestudio/app.py:56
+#: apps/themestudio/hypede_themestudio/app.py:60
+#: apps/themestudio/hypede_themestudio/app.py:62
 msgid "Icon size"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:57
-#: apps/themestudio/hypede_themestudio/app.py:62
+#: apps/themestudio/hypede_themestudio/app.py:56
+#: apps/themestudio/hypede_themestudio/app.py:61
 msgid "Opacity"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:58
-#: apps/themestudio/hypede_themestudio/app.py:62
+#: apps/themestudio/hypede_themestudio/app.py:57
+#: apps/themestudio/hypede_themestudio/app.py:61
 msgid "Blur"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:58
+#: apps/themestudio/hypede_themestudio/app.py:57
 msgid "Running app indicator"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:59
+#: apps/themestudio/hypede_themestudio/app.py:58
 msgid "Magnify icon under pointer"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:59
+#: apps/themestudio/hypede_themestudio/app.py:58
 msgid "Show date"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:60
+#: apps/themestudio/hypede_themestudio/app.py:59
 msgid "Apps per row"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:61
+#: apps/themestudio/hypede_themestudio/app.py:60
 msgid "App names under icons"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:63
+#: apps/themestudio/hypede_themestudio/app.py:62
 msgid "Icons on the desktop"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:64
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:132
+#: apps/themestudio/hypede_themestudio/app.py:63
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:133
 msgid "Home folder"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:65
+#: apps/themestudio/hypede_themestudio/app.py:64
 msgid "Corner radius of menus"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:65
+#: apps/themestudio/hypede_themestudio/app.py:64
 msgid "Round window corners"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:66
+#: apps/themestudio/hypede_themestudio/app.py:65
 msgid "Window corner radius"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:66
+#: apps/themestudio/hypede_themestudio/app.py:65
 msgid "Window animations"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:67
+#: apps/themestudio/hypede_themestudio/app.py:66
 msgid "Animation speed"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:67
+#: apps/themestudio/hypede_themestudio/app.py:66
 msgid "Genie minimize"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:68
+#: apps/themestudio/hypede_themestudio/app.py:67
 msgid "Jelly windows"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:68
+#: apps/themestudio/hypede_themestudio/app.py:67
 msgid "Title bar buttons"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:69
-#: apps/themestudio/hypede_themestudio/app.py:114
+#: apps/themestudio/hypede_themestudio/app.py:68
+#: apps/themestudio/hypede_themestudio/app.py:113
 #: shell/extension/hypede-shell@hypede.dev/actions.js:170
-#: shell/extension/hypede-shell@hypede.dev/traycount.js:69
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:90
+#: shell/extension/hypede-shell@hypede.dev/traycount.js:114
 msgid "Notifications"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:69
+#: apps/themestudio/hypede_themestudio/app.py:68
 msgid "Greeting"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:70
+#: apps/themestudio/hypede_themestudio/app.py:69
 #: shell/extension/hypede-shell@hypede.dev/widgets.js:51
 msgid "Clock"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:71
+#: apps/themestudio/hypede_themestudio/app.py:70
 msgid "Clock color"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:71
+#: apps/themestudio/hypede_themestudio/app.py:70
 msgid "Clock size"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:72
+#: apps/themestudio/hypede_themestudio/app.py:71
 msgid "Message"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:73
+#: apps/themestudio/hypede_themestudio/app.py:72
 msgid "Wallpaper blur"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:73
+#: apps/themestudio/hypede_themestudio/app.py:72
 msgid "Wallpaper dimming"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:74
+#: apps/themestudio/hypede_themestudio/app.py:73
 msgid "Waves when locking"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:74
+#: apps/themestudio/hypede_themestudio/app.py:73
 msgid "Cards"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:75
+#: apps/themestudio/hypede_themestudio/app.py:74
 msgid "Interface"
 msgstr ""
 
 #: apps/themestudio/hypede_themestudio/app.py:75
-#: shell/extension/hypede-shell@hypede.dev/index.js:21
-msgid "Documents"
-msgstr ""
-
-#: apps/themestudio/hypede_themestudio/app.py:76
 msgid "Monospace"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:77
+#: apps/themestudio/hypede_themestudio/app.py:76
 msgid "Icons"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:77
+#: apps/themestudio/hypede_themestudio/app.py:76
 msgid "Cursor size"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:82
+#: apps/themestudio/hypede_themestudio/app.py:81
 msgid "System default"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:83
+#: apps/themestudio/hypede_themestudio/app.py:82
 msgid "Bottom"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:83
+#: apps/themestudio/hypede_themestudio/app.py:82
 msgid "Top"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:83
+#: apps/themestudio/hypede_themestudio/app.py:82
 msgid "Left"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:83
+#: apps/themestudio/hypede_themestudio/app.py:82
 msgid "Right"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:84
+#: apps/themestudio/hypede_themestudio/app.py:83
 msgid "Centered"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:84
+#: apps/themestudio/hypede_themestudio/app.py:83
 msgid "At the start"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:84
+#: apps/themestudio/hypede_themestudio/app.py:83
 msgid "Full width"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:84
+#: apps/themestudio/hypede_themestudio/app.py:83
 msgid "Floating"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:85
+#: apps/themestudio/hypede_themestudio/app.py:84
 msgid "Bubble"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:85
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:109
+#: apps/themestudio/hypede_themestudio/app.py:84
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:110
 #: shell/extension/hypede-shell@hypede.dev/snaplayouts.js:141
 msgid "Full screen"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:85
+#: apps/themestudio/hypede_themestudio/app.py:84
 msgid "Dot"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:85
+#: apps/themestudio/hypede_themestudio/app.py:84
 msgid "Line"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:85
-#: apps/themestudio/hypede_themestudio/app.py:324
+#: apps/themestudio/hypede_themestudio/app.py:84
+#: apps/themestudio/hypede_themestudio/app.py:323
 msgid "None"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:87
+#: apps/themestudio/hypede_themestudio/app.py:86
 msgid "Digital"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:87
+#: apps/themestudio/hypede_themestudio/app.py:86
 msgid "Stacked"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:87
+#: apps/themestudio/hypede_themestudio/app.py:86
 msgid "Analog"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:88
+#: apps/themestudio/hypede_themestudio/app.py:87
 msgid "Bottom right"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:88
+#: apps/themestudio/hypede_themestudio/app.py:87
 msgid "Top right"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:88
+#: apps/themestudio/hypede_themestudio/app.py:87
 msgid "Top center"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:89
+#: apps/themestudio/hypede_themestudio/app.py:88
 msgid "Off"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:89
+#: apps/themestudio/hypede_themestudio/app.py:88
 msgid "Waves"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:89
+#: apps/themestudio/hypede_themestudio/app.py:88
 msgid "Aurora"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:89
+#: apps/themestudio/hypede_themestudio/app.py:88
 msgid "Bokeh"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:90
+#: apps/themestudio/hypede_themestudio/app.py:89
 msgid "Mesh"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:91
+#: apps/themestudio/hypede_themestudio/app.py:90
 msgid "Minimize, maximize, close"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:91
+#: apps/themestudio/hypede_themestudio/app.py:90
 msgid "Close only"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:92
+#: apps/themestudio/hypede_themestudio/app.py:91
 msgid "Close only, no app menu"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:92
+#: apps/themestudio/hypede_themestudio/app.py:91
 msgid "On the left, like macOS"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:96
-msgid "Sign in"
+#: apps/themestudio/hypede_themestudio/app.py:95
+msgid "Signing in"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:96
+#: apps/themestudio/hypede_themestudio/app.py:95
 msgid "Signing out"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:96
+#: apps/themestudio/hypede_themestudio/app.py:95
 msgid "New message"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:97
+#: apps/themestudio/hypede_themestudio/app.py:96
 msgid "Bell"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:97
+#: apps/themestudio/hypede_themestudio/app.py:96
 msgid "Information"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:97
+#: apps/themestudio/hypede_themestudio/app.py:96
 msgid "Warning"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:98
+#: apps/themestudio/hypede_themestudio/app.py:97
 msgid "Device connected"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:99
+#: apps/themestudio/hypede_themestudio/app.py:98
 msgid "Device removed"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:99
+#: apps/themestudio/hypede_themestudio/app.py:98
 msgid "Volume change"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:100
-#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:98
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:92
+#: apps/themestudio/hypede_themestudio/app.py:99
+#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:102
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:93
 msgid "Screenshot"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:100
+#: apps/themestudio/hypede_themestudio/app.py:99
 #: shell/extension/hypede-shell@hypede.dev/actions.js:202
 msgid "Empty trash"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:100
+#: apps/themestudio/hypede_themestudio/app.py:99
 msgid "Charger connected"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:101
+#: apps/themestudio/hypede_themestudio/app.py:100
 msgid "Charger removed"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:101
+#: apps/themestudio/hypede_themestudio/app.py:100
 msgid "Low battery"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:102
+#: apps/themestudio/hypede_themestudio/app.py:101
 msgid "Online"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:102
+#: apps/themestudio/hypede_themestudio/app.py:101
 msgid "Offline"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:110
+#: apps/themestudio/hypede_themestudio/app.py:109
 msgid "Full-screen launcher"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:112
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:88
+#: apps/themestudio/hypede_themestudio/app.py:111
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:89
 msgid "Quick settings"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:113
+#: apps/themestudio/hypede_themestudio/app.py:112
 msgid "Menus and calendar"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:244
+#: apps/themestudio/hypede_themestudio/app.py:243
 msgid "The theme changes this setting"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:281
+#: apps/themestudio/hypede_themestudio/app.py:280
 msgid "Pick the color automatically"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:292
-#: apps/themestudio/hypede_themestudio/app.py:472
+#: apps/themestudio/hypede_themestudio/app.py:291
+#: apps/themestudio/hypede_themestudio/app.py:471
 msgid "Choose…"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:321
+#: apps/themestudio/hypede_themestudio/app.py:320
 msgid "Not changed by the theme"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:326
+#: apps/themestudio/hypede_themestudio/app.py:325
 #: shell/extension/hypede-shell@hypede.dev/tablet.js:36
 msgid "Automatic"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:332
+#: apps/themestudio/hypede_themestudio/app.py:331
 msgid "Pictures and videos"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:350
-#: apps/themestudio/hypede_themestudio/app.py:392
+#: apps/themestudio/hypede_themestudio/app.py:349
+#: apps/themestudio/hypede_themestudio/app.py:391
 msgid "Theme Studio"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:367
-#: apps/themestudio/hypede_themestudio/app.py:406
+#: apps/themestudio/hypede_themestudio/app.py:366
+#: apps/themestudio/hypede_themestudio/app.py:405
 msgid "Theme"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:369
-#: apps/themestudio/hypede_themestudio/app.py:464
+#: apps/themestudio/hypede_themestudio/app.py:368
+#: apps/themestudio/hypede_themestudio/app.py:463
 msgid "Own sounds"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:370
-#: apps/themestudio/hypede_themestudio/app.py:516
+#: apps/themestudio/hypede_themestudio/app.py:369
+#: apps/themestudio/hypede_themestudio/app.py:515
 msgid "Own icons"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:371
+#: apps/themestudio/hypede_themestudio/app.py:370
 msgid "Shell styles"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:372
+#: apps/themestudio/hypede_themestudio/app.py:371
 msgid "Check and publish"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:384
+#: apps/themestudio/hypede_themestudio/app.py:383
 msgid "Start from the current look"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:385
+#: apps/themestudio/hypede_themestudio/app.py:384
 msgid "Open a theme file…"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:386
-#: apps/themestudio/hypede_themestudio/app.py:642
+#: apps/themestudio/hypede_themestudio/app.py:385
+#: apps/themestudio/hypede_themestudio/app.py:641
 msgid "Export to a file…"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:387
+#: apps/themestudio/hypede_themestudio/app.py:386
 msgid "Restore my look"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:389
+#: apps/themestudio/hypede_themestudio/app.py:388
 msgid "Main menu"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:398
+#: apps/themestudio/hypede_themestudio/app.py:397
 msgid "Add to your themes in Settings"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:400
+#: apps/themestudio/hypede_themestudio/app.py:399
 msgid "Try on the desktop"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:442
+#: apps/themestudio/hypede_themestudio/app.py:441
 msgid "About the theme"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:443
+#: apps/themestudio/hypede_themestudio/app.py:442
 msgid ""
 "Tick a setting to put it into the theme. Unticked settings stay as each "
 "person has them."
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:445
+#: apps/themestudio/hypede_themestudio/app.py:444
 msgid "Theme name"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:445
+#: apps/themestudio/hypede_themestudio/app.py:444
 msgid "Author"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:445
+#: apps/themestudio/hypede_themestudio/app.py:444
 msgid "Description"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:459
+#: apps/themestudio/hypede_themestudio/app.py:458
 msgid "Own sounds from the “Own sounds” page replace this."
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:465
+#: apps/themestudio/hypede_themestudio/app.py:464
 msgid "Ogg or WAV up to 4 MB. Events without a sound use the HypeDE sounds."
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:468
-#: apps/themestudio/hypede_themestudio/app.py:477
+#: apps/themestudio/hypede_themestudio/app.py:467
+#: apps/themestudio/hypede_themestudio/app.py:476
 msgid "HypeDE sound"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:470
+#: apps/themestudio/hypede_themestudio/app.py:469
 msgid "Play"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:486
+#: apps/themestudio/hypede_themestudio/app.py:485
 msgid "Sounds"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:497
+#: apps/themestudio/hypede_themestudio/app.py:496
 msgid "The sound is larger than 4 MB"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:517
+#: apps/themestudio/hypede_themestudio/app.py:516
 msgid "SVG or PNG. Other icons come from the base icon theme."
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:518
+#: apps/themestudio/hypede_themestudio/app.py:517
 msgid "Kind"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:519
+#: apps/themestudio/hypede_themestudio/app.py:518
 msgid "Icon name, e.g. firefox or folder"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:521
+#: apps/themestudio/hypede_themestudio/app.py:520
 msgid "Pick an installed app"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:524
+#: apps/themestudio/hypede_themestudio/app.py:523
 msgid "Choose a picture and add"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:529
+#: apps/themestudio/hypede_themestudio/app.py:528
 msgid "In the theme"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:549
+#: apps/themestudio/hypede_themestudio/app.py:548
 msgid "No icons yet"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:556
+#: apps/themestudio/hypede_themestudio/app.py:555
 msgid "Pick an app"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:581
+#: apps/themestudio/hypede_themestudio/app.py:580
 msgid "Type the icon name first"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:608
+#: apps/themestudio/hypede_themestudio/app.py:607
 msgid "CSS for the shell, applied after the HypeDE styles."
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:618
+#: apps/themestudio/hypede_themestudio/app.py:617
 msgid "Insert an example"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:632
+#: apps/themestudio/hypede_themestudio/app.py:631
 msgid "Check the theme"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:633
+#: apps/themestudio/hypede_themestudio/app.py:632
 msgid "File size"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:634
+#: apps/themestudio/hypede_themestudio/app.py:633
 msgid "Problems"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:634
+#: apps/themestudio/hypede_themestudio/app.py:633
 msgid "Not checked yet"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:635
+#: apps/themestudio/hypede_themestudio/app.py:634
 msgid "Check again"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:641
+#: apps/themestudio/hypede_themestudio/app.py:640
 msgid "Share"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:644
+#: apps/themestudio/hypede_themestudio/app.py:643
 msgid "Publish on extensions.hypede.xyz"
 msgstr ""
 
@@ -3011,44 +3224,285 @@ msgstr ""
 msgid "Give the theme a name first"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:697
+#: apps/themestudio/hypede_themestudio/app.py:692
+msgid "The theme is larger than the 4 MB catalog limit"
+msgstr ""
+
+#: apps/themestudio/hypede_themestudio/app.py:694
+#: apps/account/hypede_account/app.py:94
+msgid "Sign in to HypeDE"
+msgstr ""
+
+#: apps/themestudio/hypede_themestudio/app.py:695
+msgid ""
+"Themes are published from your HypeDE account. Sign in or create one, then "
+"press Publish again."
+msgstr ""
+
+#: apps/themestudio/hypede_themestudio/app.py:705
+#, python-brace-format
+msgid "Send a new version of “{name}”?"
+msgstr ""
+
+#: apps/themestudio/hypede_themestudio/app.py:705
+#, python-brace-format
+msgid "Publish “{name}”?"
+msgstr ""
+
+#: apps/themestudio/hypede_themestudio/app.py:706
+msgid ""
+"A moderator checks the theme before it appears in the catalog. By publishing "
+"you confirm that you have the right to share everything in it: wallpapers, "
+"sounds, icons and fonts."
+msgstr ""
+
+#: apps/themestudio/hypede_themestudio/app.py:709
+msgid "Publish"
+msgstr ""
+
+#: apps/themestudio/hypede_themestudio/app.py:721
+msgid ""
+"Sent for review. The theme appears in the catalog once a moderator approves "
+"it."
+msgstr ""
+
+#: apps/themestudio/hypede_themestudio/app.py:736
 msgid "Saved to your themes"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:707
+#: apps/themestudio/hypede_themestudio/app.py:746
 msgid "The theme is on the desktop. “Restore my look” brings yours back."
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:712
+#: apps/themestudio/hypede_themestudio/app.py:751
 msgid "Nothing to restore: the theme was not tried yet"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:714
+#: apps/themestudio/hypede_themestudio/app.py:753
 msgid "Your look is back"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:718
+#: apps/themestudio/hypede_themestudio/app.py:757
 msgid "hypede-theme is not installed"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:727
+#: apps/themestudio/hypede_themestudio/app.py:766
 msgid "Could not apply the theme"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:735
+#: apps/themestudio/hypede_themestudio/app.py:774
 msgid "Export theme"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:744
+#: apps/themestudio/hypede_themestudio/app.py:783
 msgid "Exported"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:748
+#: apps/themestudio/hypede_themestudio/app.py:787
 msgid "Open a theme"
 msgstr ""
 
-#: apps/themestudio/hypede_themestudio/app.py:749
+#: apps/themestudio/hypede_themestudio/app.py:788
 msgid "HypeDE themes"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:81
+msgid "Email or nickname"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:95
+msgid ""
+"The account is optional. It lets you publish themes from Theme Studio "
+"straight to the catalog and use the smarter cloud assistant."
+msgstr ""
+
+#: apps/account/hypede_account/app.py:99
+msgid "We send a confirmation link to this email."
+msgstr ""
+
+#: apps/account/hypede_account/app.py:100
+msgid "Email"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:101
+msgid "Nickname (Latin letters and digits)"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:103
+msgid "Password, at least 10 characters"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:108
+msgid "I already have an account"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:114
+msgid "New HypeDE account"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:114
+msgid "The same account works on extensions.hypede.xyz."
+msgstr ""
+
+#: apps/account/hypede_account/app.py:127
+msgid "Enter your email or nickname and password."
+msgstr ""
+
+#: apps/account/hypede_account/app.py:145
+msgid "Email confirmed"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:146
+msgid "Email not confirmed: open the link from the email"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:148
+msgid "Send again"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:150
+msgid "The email is sent."
+msgstr ""
+
+#: apps/account/hypede_account/app.py:154
+msgid "Cloud assistant"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:154
+msgid "Limits for today. They reset at midnight UTC."
+msgstr ""
+
+#: apps/account/hypede_account/app.py:155
+#: shell/extension/hypede-shell@hypede.dev/widgets.js:218
+msgid "Loading…"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:159
+msgid "Open the catalog"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:161
+msgid "Sign out on this computer"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:179
+#: apps/account/hypede_account/client.py:65
+msgid "The cloud assistant is not available right now."
+msgstr ""
+
+#: apps/account/hypede_account/app.py:182
+msgid "Messages"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:183
+msgid "Answer length, tokens"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:184
+msgid "Your text, characters"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:185
+#, python-brace-format
+msgid "{used} of {limit}"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:189
+msgid "One message"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:190
+#, python-brace-format
+msgid "up to {chars} characters, an answer up to {tokens} tokens"
+msgstr ""
+
+#: apps/account/hypede_account/app.py:197
+msgid "You are signed out on this computer."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:32
+msgid "Wrong email, nickname or password."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:33
+msgid "Enter a valid email."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:34
+msgid "The password must be at least 10 characters."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:36
+msgid "The nickname must be 3–24 Latin letters, digits, _ or -."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:37
+msgid "This email is already registered."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:38
+msgid "This nickname is taken."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:39
+msgid "This account is blocked."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:40
+msgid "Confirm your email first: open the link from the email."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:41
+msgid "Too many attempts. Try again later."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:42
+msgid "Sign in to your HypeDE account again."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:43
+msgid "You have used today's messages. The limit resets at midnight UTC."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:44
+msgid "Too many messages in a minute. Wait a little."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:45
+msgid "The message is too long."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:46
+msgid "You have used today's input limit. It resets at midnight UTC."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:47
+msgid "You have used today's answer limit. It resets at midnight UTC."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:48
+msgid "The assistant is overloaded today. Try again tomorrow."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:49
+msgid "Wait for the previous answer."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:50
+msgid "The assistant is overloaded right now. Try again in a minute."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:51
+msgid "The model did not answer. Try again."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:67
+msgid "No connection to the HypeDE server."
+msgstr ""
+
+#: apps/account/hypede_account/client.py:68
+#, python-brace-format
+msgid "The HypeDE server returned an error ({code})."
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/actions.js:77
@@ -3172,7 +3626,7 @@ msgid "Turn on Bluetooth"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/actions.js:190
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:66
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:65
 msgid "Lock screen"
 msgstr ""
 
@@ -3204,12 +3658,12 @@ msgid "Log out"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/actions.js:198
-#: shell/extension/hypede-shell@hypede.dev/shelf.js:782
+#: shell/extension/hypede-shell@hypede.dev/shelf.js:786
 msgid "Restart"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/actions.js:200
-#: shell/extension/hypede-shell@hypede.dev/shelf.js:780
+#: shell/extension/hypede-shell@hypede.dev/shelf.js:784
 msgid "Shut down"
 msgstr ""
 
@@ -3252,7 +3706,7 @@ msgstr ""
 msgid "Arch repositories"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/appstore.js:131
+#: shell/extension/hypede-shell@hypede.dev/appstore.js:128
 #: shell/extension/hypede-shell@hypede.dev/hype.js:333
 msgid "Press Enter to close"
 msgstr ""
@@ -3267,23 +3721,27 @@ msgstr ""
 msgid "%s · %s until full"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:33
+#: shell/extension/hypede-shell@hypede.dev/connect.js:14
+msgid "Hype Connect"
+msgstr ""
+
+#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:36
 msgid "Edge panel"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:94
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:129
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:70
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:950
+#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:97
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:130
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:69
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:977
 msgid "Apps"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:99
+#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:103
 #: shell/extension/hypede-shell@hypede.dev/extras.js:68
 msgid "Clipboard"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:102
+#: shell/extension/hypede-shell@hypede.dev/edgepanel.js:106
 msgid "Tools"
 msgstr ""
 
@@ -3296,7 +3754,7 @@ msgid "Clear"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/extras.js:92
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:224
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:225
 #: shell/extension/hypede-shell@hypede.dev/windowpreviews.js:80
 msgid "Close"
 msgstr ""
@@ -3314,33 +3772,43 @@ msgid ""
 "%s"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/greeting.js:104
+#: shell/extension/hypede-shell@hypede.dev/greeting.js:108
 #, javascript-format
 msgid "Good night, %s"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/greeting.js:106
+#: shell/extension/hypede-shell@hypede.dev/greeting.js:110
 #, javascript-format
 msgid "Good morning, %s"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/greeting.js:108
+#: shell/extension/hypede-shell@hypede.dev/greeting.js:112
 #, javascript-format
 msgid "Good afternoon, %s"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/greeting.js:109
+#: shell/extension/hypede-shell@hypede.dev/greeting.js:113
 #, javascript-format
 msgid "Good evening, %s"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/greeting.js:158
+#: shell/extension/hypede-shell@hypede.dev/greeting.js:162
 #: shell/extension/hypede-shell@hypede.dev/lockscreen.js:213
+#: shell/extension/hypede-shell@hypede.dev/widgets.js:169
 msgid "%A, %B %-d"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/greeting.js:167
+#: shell/extension/hypede-shell@hypede.dev/greeting.js:171
 msgid "Press any key to continue"
+msgstr ""
+
+#: shell/extension/hypede-shell@hypede.dev/hints.js:41
+msgid "Hold the pointer on the maximize button to put windows side by side"
+msgstr ""
+
+#: shell/extension/hypede-shell@hypede.dev/hints.js:51
+#, javascript-format
+msgid "Press %s to paste one of the last things you copied"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/hype.js:67
@@ -3368,7 +3836,6 @@ msgid "Later"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/index.js:20
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:350
 msgid "All"
 msgstr ""
 
@@ -3390,7 +3857,6 @@ msgid "Archives"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/index.js:31
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:350
 msgid "Folders"
 msgstr ""
 
@@ -3410,286 +3876,294 @@ msgstr ""
 msgid "Could not open the file"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:25
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:26
 msgid "Space"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:85
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:181
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:86
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:206
 #: shell/extension/hypede-shell@hypede.dev/lockscreen.js:318
 #: shell/extension/hypede-shell@hypede.dev/widgets.js:52
 #: shell/extension/hypede-shell@hypede.dev/widgets.js:256
 msgid "System"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:86
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:87
 msgid "Open the launcher"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:87
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:88
 msgid "Window overview"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:89
-msgid "Notifications and calendar"
-msgstr ""
-
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:90
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:91
 msgid "Clipboard history"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:91
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:92
 msgid "Find files (Index)"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:93
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:94
 msgid "Lock the screen"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:95
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:96
 msgid "Switch keyboard layout"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:99
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:100
 msgid "Switch windows"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:100
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:101
 msgid "Switch apps"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:101
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:102
 msgid "Switch windows of the app"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:102
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:103
 msgid "Window to the left edge"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:103
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:104
 msgid "Window to the right edge"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:104
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:105
 msgid "Maximize or restore"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:105
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:106
 msgid "Minimize"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:106
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:107
 msgid "Floating window"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:107
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:108
 msgid "Reopen closed window"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:108
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:109
 msgid "Close window"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:110
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:111
 msgid "Auto-tiling on this desk"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:111
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:112
 msgid "Move to another monitor"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:114
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:115
 msgid "Focus the shelf"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:115
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:116
 msgid "Next or previous icon"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:116
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:117
 msgid "Open the app"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:117
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:118
 msgid "App menu"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:118
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:119
 msgid "Back to the window"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:119
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:120
 msgid "Open an app from the shelf"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:121
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:122
 msgid "Desks"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:122
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:123
 msgid "Previous desk"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:123
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:124
 msgid "Next desk"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:124
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:125
 msgid "Move window to previous desk"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:125
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:126
 msgid "Move window to next desk"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:126
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:127
 msgid "Go to desk 1–8"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:127
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:128
 msgid "Show desktop"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:130
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:131
 msgid "Drop-down terminal"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:133
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:134
 msgid "Web browser"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:134
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:135
 msgid "Ask AI about selected text"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:153
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:154
 msgid "or"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:170
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:171
 msgid "Search shortcuts…"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:214
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:215
 msgid "Change shortcuts"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/keyboard.js:220
+#: shell/extension/hypede-shell@hypede.dev/keyboard.js:221
 #: shell/extension/hypede-shell@hypede.dev/settingslinks.js:28
 msgid "Could not open Settings"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:56
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:55
 msgid "Network"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:58
-msgid "Bluetooth"
-msgstr ""
-
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:60
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:59
 msgid "Device"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:62
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:61
 msgid "Personalization"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:68
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:67
 msgid "Security and privacy"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:74
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:73
 msgid "Accessibility"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:76
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:75
 msgid "System preferences"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:78
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:77
 msgid "About HypeDE"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:90
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:101
 msgid "Could not open"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:175
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:200
 msgid "Internet"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:176
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:201
 msgid "Media"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:177
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:202
 msgid "Graphics"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:178
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:203
 msgid "Office"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:179
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:204
 msgid "Development"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:180
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:205
 msgid "Games"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:182
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:207
 msgid "Utilities"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:294
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:320
 msgid "Search your device, apps, settings, web…"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:326
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:353
 msgid "Continue where you left off"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:514
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:930
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:542
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:957
 #, javascript-format
 msgid "Ask %s"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:891
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:918
 msgid "Actions"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:912
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:939
 msgid "Press Enter to copy the result"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:972
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:977
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:999
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1004
 msgid "Settings"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:1031
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1058
 #, javascript-format
 msgid "Search for “%s” in Files"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:1032
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1059
 msgid "Search in the home folder"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:1053
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1080
 msgid "Web"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:1059
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1086
 #, javascript-format
 msgid "Search with %s"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/launcher.js:1059
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1086
 msgid "Search the web"
+msgstr ""
+
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1337
+msgid "Arrange apps into folders"
+msgstr ""
+
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1343
+msgid "Sort by name"
+msgstr ""
+
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1343
+msgid "Most used first"
+msgstr ""
+
+#: shell/extension/hypede-shell@hypede.dev/launcher.js:1362
+msgid "Uninstall"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/loading.js:92
@@ -3698,11 +4172,6 @@ msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/locker.js:93
 msgid "Sorry, that didn’t work. Please try again."
-msgstr ""
-
-#: shell/extension/hypede-shell@hypede.dev/lockscreen.js:319
-#: shell/extension/hypede-shell@hypede.dev/widgets.js:253
-msgid "Processor"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/lockscreen.js:347
@@ -3783,11 +4252,16 @@ msgstr ""
 msgid "Focus mode: %s"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/overview.js:21
+#: shell/extension/hypede-shell@hypede.dev/newyear.js:49
+#, javascript-format
+msgid "Happy New Year, %s!"
+msgstr ""
+
+#: shell/extension/hypede-shell@hypede.dev/overview.js:22
 msgid "Overview"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/quicksettings.js:51
+#: shell/extension/hypede-shell@hypede.dev/quicksettings.js:53
 msgid "Screen capture"
 msgstr ""
 
@@ -3811,14 +4285,27 @@ msgstr[1] ""
 msgid "You opened %s"
 msgstr ""
 
+#: shell/extension/hypede-shell@hypede.dev/safe.js:39
+msgid "Some HypeDE features are off"
+msgstr ""
+
+#: shell/extension/hypede-shell@hypede.dev/safe.js:40
+#, javascript-format
+msgid ""
+"These parts did not start with this version of GNOME: %s. Update HypeDE with "
+"“sudo pacman -Syu”."
+msgstr ""
+
 #: shell/extension/hypede-shell@hypede.dev/session.js:76
 msgid "Restore your windows?"
 msgstr ""
 
 #: shell/extension/hypede-shell@hypede.dev/session.js:77
 #, javascript-format
-msgid "%d windows were open when you left"
-msgstr ""
+msgid "%d window was open when you left"
+msgid_plural "%d windows were open when you left"
+msgstr[0] ""
+msgstr[1] ""
 
 #: shell/extension/hypede-shell@hypede.dev/session.js:80
 msgid "Restore"
@@ -3832,11 +4319,11 @@ msgstr ""
 msgid "Add VPN…"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/shelf.js:504
+#: shell/extension/hypede-shell@hypede.dev/shelf.js:508
 msgid "Open in a floating window"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/shelf.js:1213
+#: shell/extension/hypede-shell@hypede.dev/shelf.js:1217
 #, javascript-format
 msgid "%b %-d"
 msgstr ""
@@ -3926,7 +4413,7 @@ msgstr ""
 msgid "Auto-tiling on"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/traycount.js:64
+#: shell/extension/hypede-shell@hypede.dev/traycount.js:109
 msgid "Do Not Disturb"
 msgstr ""
 
@@ -3946,10 +4433,6 @@ msgstr ""
 msgid "Click to open"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/widgets.js:218
-msgid "Loading…"
-msgstr ""
-
 #: shell/extension/hypede-shell@hypede.dev/widgets.js:234
 msgid "Weather unavailable"
 msgstr ""
@@ -3958,18 +4441,18 @@ msgstr ""
 msgid "Write something…"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/widgets.js:607
+#: shell/extension/hypede-shell@hypede.dev/widgets.js:606
 msgid "Add widget"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/widgets.js:620
+#: shell/extension/hypede-shell@hypede.dev/widgets.js:619
 msgid "Your own widget…"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/widgets.js:623
+#: shell/extension/hypede-shell@hypede.dev/widgets.js:622
 msgid "Return to the column"
 msgstr ""
 
-#: shell/extension/hypede-shell@hypede.dev/widgets.js:629
+#: shell/extension/hypede-shell@hypede.dev/widgets.js:628
 msgid "Remove widget"
 msgstr ""

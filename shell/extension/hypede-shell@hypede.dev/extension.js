@@ -34,9 +34,11 @@ import {FileIndexSearch} from './index.js';
 import {SnapLayouts} from './snaplayouts.js';
 import {ChromeQuickSettings} from './quicksettings.js';
 import {MenuBlur} from './menublur.js';
+import {ConnectShortcut} from './connect.js';
 import {TabletMode} from './tablet.js';
 import {Snow} from './snow.js';
-import {CalendarEvents} from './calendar.js';
+import {NewYear} from './newyear.js';
+import {CalendarEvents, CalendarLook} from './calendar.js';
 import {EdgePanel} from './edgepanel.js';
 import {Assistant} from './assistant.js';
 import {Greeting} from './greeting.js';
@@ -48,6 +50,8 @@ import {TrayNotifications} from './traycount.js';
 import {BatteryTime} from './batterytime.js';
 import {LowBattery} from './lowbattery.js';
 import {LoadingIndicators} from './loading.js';
+import {DesktopHints} from './hints.js';
+import {Parts} from './safe.js';
 
 // Запущены ли мы в сеансе HypeDE
 function inHypeDESession() {
@@ -57,65 +61,66 @@ function inHypeDESession() {
 
 export default class HypeDEShellExtension extends Extension {
     enable() {
-        this._settings = this.getSettings();
-
-        if (inHypeDESession()) {
+        const s = this._settings = this.getSettings();
+        const session = inHypeDESession();
+        if (session)
             GLib.unsetenv('MALLOC_ARENA_MAX');
-            this._guard = new ExtensionGuard(this.uuid, this.getSettings('dev.hypede.session'));
-            setupLocker();
-        }
 
-        this._battery = new BatterySaver(this._settings);
-        this._style = new StyleManager(this._settings);
-        this._decoration = new DecorationSync();
-        this._appTheme = new AppTheme();
-        this._assistant = new Assistant();
-        this._launcher = new Launcher(this._settings);
-        this._shelf = new Shelf(this._settings, this._launcher);
-        this._island = new IslandBridge(this._settings, this._shelf);
-        this._overview = new OverviewTweaks(this._settings, this._launcher);
-        this._gestures = new Gestures(this._settings, this._launcher);
-        this._notifications = new NotificationTweaks(this._settings);
-        this._windows = new WindowAnimations(this._settings);
-        this._corners = new WindowCorners(this._settings);
-        this._live = new LiveWallpaper(this._settings);
-        this._desktop = new Desktop(this._settings);
-        this._widgets = new Widgets(this._settings);
-        this._extras = new Extras(this._settings);
-        this._edge = new EdgePanel(this._settings, this._extras);
-        this._hype = new HypeFeatures(this._settings);
-        this._keyboard = new KeyboardControl(this._settings, this._shelf);
-        this._tiling = new AutoTiling(this._settings);
-        this._adaptive = new AdaptiveWallpaper(this._settings);
-        this._index = new FileIndexSearch(this._settings);
-        this._snap = new SnapLayouts(this._settings);
-        this._modes = new FocusModes(this._settings);
-        this._session = new SessionKeeper(this._settings);
-        this._quickSettings = new ChromeQuickSettings(this._settings);
-        this._settingsLinks = new SettingsLinks();
-        this._menuBlur = new MenuBlur(this._settings);
-        this._tablet = new TabletMode(this._settings);
-        this._snow = new Snow(this._settings);
-        this._calendarEvents = new CalendarEvents(this._settings);
-        this._lock = new LockScreen(this._settings, this._shelf);
-        this._tasks = new TaskWatch(this._settings);
-        this._osd = new OsdBubble(this._settings, this._shelf);
-        this._trayCount = new TrayNotifications();
-        this._batteryTime = new BatteryTime();
-        this._lowBattery = new LowBattery(this._settings);
-        this._loading = new LoadingIndicators(this._settings);
-        if (inHypeDESession()) {
-            this._scale = new FirstScale(this._settings);
-            this._greeting = new Greeting(this._settings);
-        }
+        this._parts = new Parts(this);
+        this._parts.start([
+            ['_guard', session && (() => new ExtensionGuard(this.uuid, this.getSettings('dev.hypede.session')))],
+            ['_locker', session && (() => setupLocker())],
+            ['_battery', () => new BatterySaver(s)],
+            ['_style', () => new StyleManager(s)],
+            ['_decoration', () => new DecorationSync()],
+            ['_appTheme', () => new AppTheme()],
+            ['_assistant', () => new Assistant()],
+            ['_launcher', () => new Launcher(s)],
+            ['_shelf', () => new Shelf(s, this._launcher)],
+            ['_island', () => new IslandBridge(s, this._shelf)],
+            ['_overview', () => new OverviewTweaks(s, this._launcher)],
+            ['_gestures', () => new Gestures(s, this._launcher)],
+            ['_notifications', () => new NotificationTweaks(s)],
+            ['_windows', () => new WindowAnimations(s)],
+            ['_corners', () => new WindowCorners(s)],
+            ['_live', () => new LiveWallpaper(s)],
+            ['_desktop', () => new Desktop(s)],
+            ['_widgets', () => new Widgets(s)],
+            ['_extras', () => new Extras(s)],
+            ['_edge', () => new EdgePanel(s, this._extras)],
+            ['_hype', () => new HypeFeatures(s)],
+            ['_keyboard', () => new KeyboardControl(s, this._shelf)],
+            ['_tiling', () => new AutoTiling(s)],
+            ['_adaptive', () => new AdaptiveWallpaper(s)],
+            ['_index', () => new FileIndexSearch(s)],
+            ['_snap', () => new SnapLayouts(s)],
+            ['_modes', () => new FocusModes(s)],
+            ['_session', () => new SessionKeeper(s)],
+            ['_quickSettings', () => new ChromeQuickSettings(s)],
+            ['_settingsLinks', () => new SettingsLinks()],
+            ['_menuBlur', () => new MenuBlur(s)],
+            ['_connectShortcut', () => new ConnectShortcut()],
+            ['_tablet', () => new TabletMode(s)],
+            ['_snow', () => new Snow(s)],
+            ['_newYear', () => new NewYear(s)],
+            ['_calendarEvents', () => new CalendarEvents(s)],
+            ['_calendarLook', () => new CalendarLook()],
+            ['_lock', () => new LockScreen(s, this._shelf)],
+            ['_tasks', () => new TaskWatch(s)],
+            ['_osd', () => new OsdBubble(s, this._shelf)],
+            ['_trayCount', () => new TrayNotifications()],
+            ['_batteryTime', () => new BatteryTime()],
+            ['_lowBattery', () => new LowBattery(s)],
+            ['_loading', () => new LoadingIndicators(s)],
+            ['_hints', () => new DesktopHints(s)],
+            ['_scale', session && (() => new FirstScale(s))],
+            ['_greeting', session && (() => new Greeting(s))],
+        ]);
     }
 
     disable() {
-        for (const part of ['_greeting', '_scale', '_loading', '_lowBattery', '_batteryTime', '_trayCount', '_osd', '_tasks', '_lock', '_calendarEvents', '_snow', '_tablet', '_menuBlur', '_settingsLinks', '_quickSettings', '_session', '_modes', '_index', '_adaptive', '_snap', '_tiling', '_keyboard', '_hype', '_edge', '_extras', '_widgets', '_desktop', '_live', '_corners', '_windows', '_notifications', '_gestures', '_overview',
-            '_island', '_shelf', '_launcher', '_assistant', '_style', '_appTheme', '_decoration', '_battery', '_guard']) {
-            this[part]?.destroy();
-            this[part] = null;
-        }
+        this._parts?.destroy();
+        this._parts = null;
         this._settings = null;
     }
 }

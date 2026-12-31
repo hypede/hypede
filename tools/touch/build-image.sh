@@ -45,9 +45,10 @@ trap 'umount -R "$root" 2>/dev/null || true' EXIT
 # Пакеты ставим из локального репозитория, а в образ кладём адрес опубликованного
 sed '/^\[core\]/i [hypede]\nSigLevel = Optional TrustAll\nServer = file://'"$repo"'\n' /etc/pacman.conf > "$work/pacman.conf"
 pacstrap -C "$work/pacman.conf" -K "$root" "${PACKAGES[@]}"
-# Адрес — тот репозиторий, где идёт сборка
-sed '/^\[core\]/i [hypede]\nSigLevel = Optional TrustAll\nServer = https://github.com/'"${GITHUB_REPOSITORY:-hypede/hypede}"'/releases/download/repo-$arch\n' \
-    /etc/pacman.conf | sed '/^DisableSandbox/d' > "$root/etc/pacman.conf"
+# Адрес — тот репозиторий, где идёт сборка. Последним, чтобы не подменял пакеты системы
+{ sed '/^DisableSandbox/d' /etc/pacman.conf
+  printf '\n[hypede]\nSigLevel = Optional TrustAll\nServer = https://github.com/%s/releases/download/repo-$arch\n' "${GITHUB_REPOSITORY:-hypede/hypede}"
+} > "$root/etc/pacman.conf"
 
 cp "$here/configure.sh" "$root/configure.sh"
 arch-chroot "$root" env VARIANT="$VARIANT" bash /configure.sh

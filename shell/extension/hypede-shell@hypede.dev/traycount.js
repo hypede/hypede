@@ -1,4 +1,5 @@
-// Пилюля-счётчик уведомлений в трее
+// Пилюля-счётчик уведомлений в трее. Как в Chrome OS, она открывает только
+// уведомления, а дата на полке — только календарь
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -7,8 +8,19 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+let current = null;
+
+// Следующее открытие меню даты покажет уведомления
+export function showNotificationsNext() {
+    if (current)
+        current._next = 'notifications';
+}
+
 export class TrayNotifications {
     constructor() {
+        current = this;
+        this._next = null;
+        this._view = 'all';
         this._label = new St.Label({y_align: Clutter.ActorAlign.CENTER, x_align: Clutter.ActorAlign.CENTER});
         this._icon = new St.Icon({icon_name: 'notifications-disabled-symbolic'});
         this._pill = new St.Button({
@@ -17,13 +29,13 @@ export class TrayNotifications {
             x_align: Clutter.ActorAlign.CENTER,
             can_focus: true,
         });
-        this._pill.connect('clicked', () => Main.panel.statusArea.dateMenu?.menu.toggle());
+        this._pill.connect('clicked', () => this._toggle());
         this.actor = new St.Bin({child: this._pill, y_align: Clutter.ActorAlign.CENTER, visible: false});
 
-        const dateMenu = Main.panel.statusArea.dateMenu?.container;
-        const parent = dateMenu?.get_parent();
+        const dateMenu = Main.panel.statusArea.dateMenu;
+        const parent = dateMenu?.container.get_parent();
         if (parent)
-            parent.insert_child_below(this.actor, dateMenu);
+            parent.insert_child_below(this.actor, dateMenu.container);
         else
             Main.panel._rightBox.insert_child_at_index(this.actor, 0);
 
@@ -31,7 +43,13 @@ export class TrayNotifications {
         this._notifications.connectObject('changed::show-banners', () => this._sync(), this);
         Main.sessionMode.connectObject('updated', () => this._sync(), this);
 
-        this._dot = Main.panel.statusArea.dateMenu?._indicator ?? null;
+        dateMenu?.menu.connectObject('open-state-changed', (_menu, open) => {
+            if (open)
+                this._setView(this._next ?? 'calendar');
+            this._next = null;
+        }, this);
+
+        this._dot = dateMenu?._indicator ?? null;
         if (this._dot?._sync) {
             this._dot._sync = () => this._dot.hide();
             this._dot.hide();
@@ -47,6 +65,33 @@ export class TrayNotifications {
         for (const source of tray.getSources())
             this._watch(source);
         this._sync();
+    }
+
+    _toggle() {
+        const menu = Main.panel.statusArea.dateMenu?.menu;
+        if (menu?.isOpen && this._view !== 'notifications') {
+            this._setView('notifications');
+            return;
+        }
+        this._next = 'notifications';
+        menu?.toggle();
+    }
+
+    // Половина меню даты: календарь или уведомления
+    _setView(view) {
+        const dateMenu = Main.panel.statusArea.dateMenu;
+        const list = dateMenu?._messageList;
+        const column = dateMenu?._calendar?.get_parent();
+        if (!list || !column)
+            return;
+        this._view = view;
+        list.visible = view !== 'calendar';
+        column.visible = view !== 'notifications';
+        // Нажатой дата выглядит, только когда открыт календарь
+        if (view === 'notifications')
+            dateMenu.remove_style_pseudo_class('active');
+        else if (dateMenu.menu.isOpen)
+            dateMenu.add_style_pseudo_class('active');
     }
 
     _watch(source) {
@@ -71,6 +116,9 @@ export class TrayNotifications {
     }
 
     destroy() {
+        current = null;
+        this._setView('all');
+        Main.panel.statusArea.dateMenu?.menu.disconnectObject(this);
         this._pill.child = null;
         this._icon.destroy();
         this._label.destroy();

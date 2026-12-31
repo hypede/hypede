@@ -7,7 +7,10 @@ Item {
     property alias searchText: search.text
     // Раздел, о котором спрашивать ИИ-помощника
     property string pageTitle: ""
+    readonly property Item searchBox: search
     signal searchAccepted()
+    signal searchMoved(int step)
+    signal searchTapped()
 
     readonly property var assistant: GSettingsHub.schema("dev.hypede.assistant")
     readonly property bool assistantOn: assistant.valid && assistant.revision >= 0
@@ -15,7 +18,7 @@ Item {
                                         && System.hasProgram("hypede-assistant")
     readonly property string assistantName: {
         const names = { claude: "Claude", gemini: "Gemini", mistral: "Mistral",
-                        chatgpt: "ChatGPT", grok: "Grok", deepseek: "DeepSeek" }
+                        chatgpt: "ChatGPT", grok: "Grok", deepseek: "DeepSeek", cloud: "HypeDE Cloud" }
         return assistant.revision >= 0 ? (names[assistant.value("provider")] || "Claude") : "Claude"
     }
     function focusSearch() { search.focusField() }
@@ -44,7 +47,8 @@ Item {
         Text {
             text: qsTr("Settings")
             color: Theme.accent
-            font.pixelSize: 20
+            font.pixelSize: 16
+            font.weight: Font.Medium
             anchors.verticalCenter: parent.verticalCenter
         }
     }
@@ -55,6 +59,8 @@ Item {
         anchors.centerIn: parent
         visible: width > 160
         onAccepted: bar.searchAccepted()
+        onMoved: step => bar.searchMoved(step)
+        onTapped: bar.searchTapped()
     }
 
     // «Спросить Claude» — вопрос о текущем разделе настроек

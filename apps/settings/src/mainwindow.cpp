@@ -46,16 +46,18 @@ void applyKdeColorScheme(bool dark)
     qApp->setPalette(KColorScheme::createApplicationPalette(KSharedConfig::openConfig(path)));
 }
 
-MainWindow::MainWindow(const QString &page, const QString &kcm, QWidget *parent)
+MainWindow::MainWindow(const QString &page, const QString &kcm, const QString &search, QWidget *parent)
     : QWidget(parent)
 {
-    m_frameless = !haveAdwaitaDecorations() && qEnvironmentVariableIsEmpty("HYPEDE_SETTINGS_DECORATED");
+    // В HypeDE один заголовок, как в Chrome OS: тень и углы окну рисует оболочка
+    const bool inHypeDE = qEnvironmentVariable("DCONF_PROFILE") == QLatin1String("hypede");
+    m_frameless = (inHypeDE || !haveAdwaitaDecorations()) && qEnvironmentVariableIsEmpty("HYPEDE_SETTINGS_DECORATED");
     if (m_frameless)
         setWindowFlag(Qt::FramelessWindowHint);
     setWindowTitle(tr("Settings"));
     setWindowIcon(QIcon::fromTheme(QStringLiteral("dev.hypede.Settings")));
     setMinimumSize(560, 480);
-    resize(1080, 760);
+    resize(1120, 840);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -65,6 +67,7 @@ MainWindow::MainWindow(const QString &page, const QString &kcm, QWidget *parent)
     m_quick->setInitialProperties({
         {QStringLiteral("initialPage"), page},
         {QStringLiteral("initialKcm"), kcm},
+        {QStringLiteral("initialSearch"), search},
     });
     layout->addWidget(m_quick);
 
@@ -110,6 +113,14 @@ void MainWindow::closeWindow()
 void MainWindow::activatePage(const QString &page, const QString &kcm)
 {
     Q_EMIT pageRequested(page, kcm);
+    show();
+    raise();
+    activateWindow();
+}
+
+void MainWindow::activateSearch(const QString &text)
+{
+    Q_EMIT searchRequested(text);
     show();
     raise();
     activateWindow();

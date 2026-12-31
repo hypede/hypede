@@ -23,7 +23,7 @@ gi.require_version("JavaScriptCore", "6.0")
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, JavaScriptCore, WebKit  # noqa: E402
 
-from . import bridge, localai, providers, tweaks  # noqa: E402
+from . import bridge, cloud, localai, look, providers, tweaks  # noqa: E402
 
 APP_ID = "dev.hypede.Assistant"
 SCHEMA = "dev.hypede.assistant"
@@ -201,6 +201,7 @@ class AssistantWindow(Adw.ApplicationWindow):
             self.settings.connect("changed::allow-settings", lambda *_: self._sync_customize())
         self._switch_provider()
         self._sync_customize()
+        self._watch_account()
 
     # Браузер
 
@@ -216,7 +217,8 @@ class AssistantWindow(Adw.ApplicationWindow):
         settings.set_enable_developer_extras(False)
         settings.set_javascript_can_open_windows_automatically(False)
         if self.provider.local:
-            self.get_application().use_local_ai()
+            if not self.provider.cloud:
+                self.get_application().use_local_ai()
             settings.set_allow_file_access_from_file_urls(True)
             settings.set_allow_universal_access_from_file_urls(True)
             content = web.get_user_content_manager()
@@ -256,9 +258,29 @@ class AssistantWindow(Adw.ApplicationWindow):
             self.propose(command.get("set", {}), lambda applied: answer({"applied": applied}))
         elif cmd == "engine":
             answer({"error": localai.engine_problem()})
+        elif cmd == "account":
+            answer({**cloud.state(), "limits": cloud.limits() if command.get("limits") else None})
+        elif cmd == "signin":
+            try:
+                answer({"ok": bool(Gio.Subprocess.new(["hypede-account"], Gio.SubprocessFlags.NONE))})
+            except GLib.Error:
+                answer({"ok": False})
+        elif cmd == "cloud":
+            cloud.ask(command.get("messages", []), self._cloud_event)
+            answer({"started": True})
         else:
             answer(bridge.handle(command))
         return True
+
+    def _cloud_event(self, event) -> None:
+        GLib.idle_add(lambda: self.web.evaluate_javascript(
+            "window.hypedeCloud(%s)" % json.dumps(event), -1, None, None, None, None, None) and False)
+
+    def _watch_account(self) -> None:
+        self.account_monitor = Gio.File.new_for_path(str(cloud.client.PROFILE)).monitor_file(
+            Gio.FileMonitorFlags.NONE, None)
+        self.account_monitor.connect("changed", lambda *_a: self.provider.cloud and self.web.evaluate_javascript(
+            "window.hypedeAccountChanged?.()", -1, None, None, None, None, None))
 
     # Настройка HypeDE
 
@@ -372,7 +394,7 @@ class AssistantWindow(Adw.ApplicationWindow):
         for name in ("login", "logout"):
             action = self.lookup_action(name)
             if action:
-                action.set_enabled(not self.provider.local)
+                action.set_enabled(self.provider.cloud or not self.provider.local)
         if self.web is not None:
             self.stack.remove(self.web)
         self.web = self._make_webview()
@@ -499,9 +521,14 @@ class AssistantWindow(Adw.ApplicationWindow):
         Gio.AppInfo.launch_default_for_uri_async(uri, None, None, None, None)
 
     def _login(self) -> None:
-        self.load(self.provider.login_url)
+        if self.provider.cloud:
+            Gio.Subprocess.new(["hypede-account"], Gio.SubprocessFlags.NONE)
+        else:
+            self.load(self.provider.login_url)
 
     def _logout(self) -> None:
+        if self.provider.cloud:
+            return cloud.client.sign_out()
         manager = self.web.get_network_session().get_website_data_manager()
         manager.clear(WebKit.WebsiteDataTypes.ALL, 0, None,
                       lambda *_: self.load(self.provider.login_url))
@@ -532,6 +559,10 @@ class Application(Adw.Application):
         if not self._local_ai:
             self._local_ai = True
             localai.start_for_assistant()
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        look.load()
 
     def do_shutdown(self):
         if self._local_ai:

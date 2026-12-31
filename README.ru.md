@@ -94,9 +94,9 @@ GNOME не меняются: после установки на экране в�
   <img src="docs/images/shelf-left-dark.png" alt="Полка слева" width="760">
 </p>
 
-## Установка на Arch Linux и CachyOS
+## Установка HypeDE на Arch Linux и CachyOS
 
-HypeDE 1.0.1 работает на Arch Linux, CachyOS и Arch Linux ARM с GNOME Shell
+HypeDE 1.0.3 работает на Arch Linux, CachyOS и Arch Linux ARM с GNOME Shell
 48–51. Сборка из исходников:
 
 ```bash
@@ -105,20 +105,29 @@ cd hypede/packaging
 makepkg -si
 ```
 
-Или одна команда добавит репозиторий HypeDE и поставит его:
+Или запустите одну команду и выберите, что поставить: релиз, бету, альфу или
+старую версию.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hypede/hypede/main/install.sh | bash
+curl -fsSL https://hypede.xyz/install.sh | bash
 ```
 
-То же вручную: добавьте эти строки перед `[core]` в `/etc/pacman.conf` и
-выполните `sudo pacman -Syu hypede-git`.
+Релиз ставится из репозитория HypeDE. Скрипт добавляет его в
+`/etc/pacman.conf`, поэтому HypeDE обновляется вместе с системой. Та же команда,
+а в установленной системе — `hypede-update`, обновит HypeDE, вернёт старую
+версию, переустановит или удалит его. Меню можно пропустить:
+`… | bash -s -- --beta`, все ключи покажет `--help`.
+
+Чтобы добавить репозиторий вручную, допишите эти строки в конец
+`/etc/pacman.conf` и выполните `sudo pacman -Syu hypede-git`.
 
 ```ini
 [hypede]
 SigLevel = Optional TrustAll
 Server = https://github.com/hypede/hypede/releases/download/repo-$arch
 ```
+
+Пакеты старых версий лежат на [странице релизов](https://github.com/hypede/alpha-hypede/releases).
 
 Выйдите из системы и выберите сеанс HypeDE на экране входа.
 
@@ -164,7 +173,7 @@ GNOME Software и другие включаются в «Настройки → 
 ```
 shell/extension/   оболочка: полка, лаунчер, быстрые настройки, блокировка
 session/           запуск сеанса, службы systemd, проверка пароля
-apps/settings/     «Настройки» (C++, QML, KCMUtils)
+apps/settings/     «Настройки» (Rust, QML, KCMUtils)
 apps/files/        «Файлы» (Python, GTK 4)
 apps/assistant/    ИИ-помощник (Python, WebKitGTK)
 data/              схемы настроек, значки, звуки, обои

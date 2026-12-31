@@ -97,7 +97,7 @@ Item {
                     readonly property bool dark: modelData.scheme === "prefer-dark"
                     readonly property color accent: /^#[0-9a-fA-F]{6}$/.test(modelData.accent) ? modelData.accent
                                                      : (Theme.accents[modelData.gnomeAccent] || "#3584e4")
-                    width: (flow.width - 2 * flow.spacing) / 3
+                    width: Math.floor((flow.width - 2 * flow.spacing) / 3)
                     height: preview.height + 92
 
                     Item {

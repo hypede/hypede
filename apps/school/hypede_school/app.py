@@ -17,7 +17,7 @@ gi.require_version("Gdk", "4.0")
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import lessons  # noqa: E402
+from . import lessons, look  # noqa: E402
 
 APP_ID = "dev.hypede.School"
 _ = gettext.gettext
@@ -27,8 +27,9 @@ SAFE = {"fastfetch", "clear", "pwd", "ls", "less", "free", "df", "lsblk", "ip", 
         "btop", "htop", "tastgrtch", "find", "cat", "head", "tail", "grep"}
 
 CSS = """
-.school-hero { font-size: 24pt; font-weight: 800; }
-.school-icon { border-radius: 999px; padding: 10px; background: alpha(@accent_bg_color, 0.15); color: @accent_color; }
+.school-hero { font-size: 24pt; font-weight: 600; }
+.school-icon { border-radius: 999px; padding: 10px; background: var(--hypede-tonal);
+  color: var(--hypede-on-tonal); }
 .school-command { font-family: monospace; font-size: 13pt; padding: 14px 16px; border-radius: 14px;
   background: alpha(currentColor, 0.07); }
 .school-good { color: @success_color; font-weight: 600; }
@@ -36,7 +37,8 @@ CSS = """
 .school-option { padding: 12px 16px; }
 .school-option.right { background: alpha(@success_bg_color, 0.25); }
 .school-option.wrong { background: alpha(@error_bg_color, 0.2); }
-.school-done-icon { color: @accent_fg_color; background: @accent_bg_color; border-radius: 999px; padding: 18px; }
+.school-done-icon { color: var(--accent-fg-color); background: var(--accent-bg-color); border-radius: 999px;
+  padding: 18px; }
 """
 
 
@@ -287,7 +289,7 @@ class School(Adw.ApplicationWindow):
         self.total.set_text(_("%d of %d lessons done") % (done, len(self.lessons)))
         for n, lesson in enumerate(self.lessons, 1):
             row = Adw.ActionRow(title=f"{n}. {lesson['title']}", subtitle=lesson["summary"], activatable=True)
-            row.add_prefix(Gtk.Image(icon_name=lesson["icon"], css_classes=["school-icon"]))
+            row.add_prefix(Gtk.Image(icon_name=lesson["icon"], css_classes=["school-icon"], valign=Gtk.Align.CENTER))
             if lesson["id"] in self.progress.done:
                 row.add_suffix(Gtk.Image(icon_name="object-select-symbolic", css_classes=["school-good"],
                                          tooltip_text=_("Done")))
@@ -342,14 +344,12 @@ class App(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
 
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        look.load(CSS)
+
     def do_activate(self):
-        window = self.get_active_window()
-        if not window:
-            provider = Gtk.CssProvider()
-            provider.load_from_string(CSS)
-            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
-                                                      Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-            window = School(self)
+        window = self.get_active_window() or School(self)
         window.present()
 
 

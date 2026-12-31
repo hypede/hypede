@@ -50,6 +50,7 @@ SettingRow {
                 required property string modelData
                 readonly property bool selected: row.value.toLowerCase() === modelData.toLowerCase()
                 width: 24; height: 24; radius: 12
+                anchors.verticalCenter: parent.verticalCenter
                 color: modelData
                 border.width: 1
                 border.color: Theme.divider
@@ -74,6 +75,7 @@ SettingRow {
             id: customDot
             readonly property bool custom: row.value !== "" && !row.presets.some(p => p.toLowerCase() === row.value.toLowerCase())
             width: 24; height: 24; radius: 12
+            anchors.verticalCenter: parent.verticalCenter
             gradient: custom ? null : rainbow
             color: custom ? row.value : "transparent"
             Gradient {

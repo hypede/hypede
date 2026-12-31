@@ -13,7 +13,7 @@ Rectangle {
     implicitHeight: 36
     implicitWidth: row.implicitWidth + (iconName ? 36 : 40)
     radius: height / 2
-    color: filled ? Theme.accent : (flat ? "transparent" : Theme.tonal)
+    color: filled ? Theme.accent : flat ? "transparent" : danger ? Theme.dangerContainer : Theme.tonal
     opacity: enabled ? 1 : 0.38
     activeFocusOnTab: true
 

@@ -21,8 +21,9 @@ class Provider:
     domains: tuple[str, ...]
     # Адрес чата с уже вписанным вопросом
     prompt_url: str | None = None
-    # Модель на этом компьютере
+    # Своя страница чата: модель на этом компьютере или облако HypeDE
     local: bool = False
+    cloud: bool = False
 
     def url_for_prompt(self, prompt: str) -> str | None:
         if not self.prompt_url or not prompt:
@@ -53,6 +54,7 @@ PROVIDERS: dict[str, Provider] = {p.id: p for p in (
              ("grok.com", "x.ai", "x.com", "twitter.com") + _SSO, "https://grok.com/?q=%s"),
     Provider("deepseek", "DeepSeek", "https://chat.deepseek.com/", "https://chat.deepseek.com/sign_in",
              ("deepseek.com",) + _SSO),
+    Provider("cloud", "HypeDE Cloud", LOCAL_CHAT + "?cloud=1", LOCAL_CHAT + "?cloud=1", (), local=True, cloud=True),
     Provider("local", "HypeDE AI", LOCAL_CHAT, LOCAL_CHAT, (), local=True),
 )}
 

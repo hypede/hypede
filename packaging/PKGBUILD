@@ -1,7 +1,7 @@
 # Пакет HypeDE для Arch Linux и CachyOS
 
 pkgname=hypede-git
-pkgver=1.0.1
+pkgver=1.0.3
 pkgrel=1
 epoch=2
 pkgdesc="HypeDE — рабочий стол в стиле Chrome OS на основе GNOME Shell"
@@ -29,8 +29,15 @@ depends=(
   'kirigami' 'qqc2-desktop-style' 'breeze' 'breeze-icons'
   'qt6-imageformats' 'kimageformats'  # обои в WebP, JPEG XL и AVIF (у GNOME — JPEG XL)
 )
-makedepends=('cmake' 'extra-cmake-modules' 'qt6-tools' 'gettext')
+makedepends=('gettext')
+# Готовых «Настроек» для этих исходников нет — собрать самим
+"$startdir/../tools/settings-prebuilt.sh" --check || makedepends+=('rust' 'qt6-tools')
 optdepends=(
+  'libimobiledevice: Hype Connect — имя и заряд iPhone и iPad'
+  'usbmuxd: Hype Connect — подключение по USB'
+  'gvfs-afc: Hype Connect — документы приложений iOS'
+  'uxplay: Hype Connect — приём AirPlay'
+  'localsend: Hype Connect — передача файлов по Wi-Fi'
   'gnome-keyring: хранилище паролей для «Паролей» (или KeePassXC, KWallet)'
   'bluez: «Bluetooth»'
   'plasma-nm: «Сеть → Дополнительные настройки подключений» (IP, корпоративный Wi‑Fi)'
@@ -82,6 +89,7 @@ build() {
 
 check() {
   cd "$startdir/.."
+  python -m unittest discover -s apps/connect
   python -m unittest discover -s apps/files/tests -t apps/files
   for l in ru uk de; do msgfmt --check -o /dev/null po/$l.po; done
 }

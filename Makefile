@@ -9,6 +9,9 @@ JOBS ?= $(shell awk -v cpus="$$(nproc 2>/dev/null || echo 1)" \
 	'/^MemAvailable:/ { j = int($$2 / 700000); if (j > cpus) j = cpus; if (j < 1) j = 1; print j }' \
 	/proc/meminfo 2>/dev/null || echo 1)
 
+# 0 — собирать «Настройки» самим, а не скачивать готовые
+PREBUILT ?= 1
+
 SYSCONFDIR ?= /etc
 CC      ?= cc
 CFLAGS  ?= -O2
@@ -36,10 +39,12 @@ INSTALLERDIR := $(DATADIR)/hypede/installer
 TYPOFIXDIR := $(DATADIR)/hypede/typofix
 SCHOOLDIR := $(DATADIR)/hypede/school
 STUDIODIR := $(DATADIR)/hypede/themestudio
+ACCOUNTDIR := $(DATADIR)/hypede/account
+CONNECTDIR := $(DATADIR)/hypede/connect
 SYSTEMDUSERDIR := $(LIBDIR)/systemd/user
 
 # Версия HypeDE — та же, что у «Настроек»
-VERSION := $(shell grep -m1 -o 'HYPEDE_RELEASE "[^"]*"' apps/settings/CMakeLists.txt | cut -d'"' -f2)
+VERSION := $(shell grep -m1 -o 'HYPEDE_RELEASE.*"[^"]*"' apps/settings/src/main.rs | cut -d'"' -f2)
 # Настройки чужих программ для сеанса HypeDE
 XDGDIR := $(DATADIR)/hypede/xdg
 # «Файлы»
@@ -68,19 +73,27 @@ INSTALLER_PY := $(wildcard apps/installer/hypede_installer/*.py)
 TYPOFIX_PY := $(wildcard apps/typofix/hypede_typofix/*.py)
 SCHOOL_PY := $(wildcard apps/school/hypede_school/*.py)
 STUDIO_PY := $(wildcard apps/themestudio/hypede_themestudio/*.py)
+ACCOUNT_PY := $(wildcard apps/account/hypede_account/*.py)
 WALLPAPERS := $(wildcard assets/wallpapers/*.svg) $(wildcard assets/wallpapers/*.png) $(wildcard assets/wallpapers/*.jpg)
 
-.PHONY: all settings auth mo css pot check install install-shell install-island install-session install-data \
-        install-files install-assistant install-passwords install-weather install-tasks install-terminal install-welcome install-theme install-desktop install-installer install-typofix install-school install-studio install-settings install-user uninstall-user clean
+.PHONY: all settings settings-build settings-ts auth mo css pot check install install-shell install-island install-session install-data install-connect \
+        install-files install-assistant install-passwords install-weather install-tasks install-terminal install-welcome install-theme install-desktop install-installer install-typofix install-school install-studio install-account install-settings install-user uninstall-user clean
 
 all: settings auth mo
 
 # Сборка
 
+# Скачать готовые, а если их нет — собрать
 settings:
-	cmake -S apps/settings -B '$(BUILD)/settings' -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX='$(PREFIX)'
+	@[ '$(PREBUILT) $(PREFIX)' = '1 /usr' ] && tools/settings-prebuilt.sh '$(BUILD)/settings/release/hypede-settings' || $(MAKE) settings-build
+
+settings-build:
 	@echo "Сборка «Настроек», одновременных заданий: $(JOBS)"
-	cmake --build '$(BUILD)/settings' --parallel $(JOBS)
+	cd apps/settings && PREFIX='$(PREFIX)' CARGO_TARGET_DIR='$(abspath $(BUILD))/settings' cargo build --release --locked --jobs $(JOBS)
+
+# Обновить .ts по исходникам; строки из Rust — в src/messages.h
+settings-ts:
+	/usr/lib/qt6/bin/lupdate -no-obsolete -silent apps/settings/src apps/settings/qml -ts apps/settings/translations/*.ts
 
 # Проверка пароля для экрана блокировки без GDM
 auth: $(BUILD)/hypede-auth
@@ -98,14 +111,15 @@ css:
 	python3 tools/gen-shell-css.py
 
 pot:
-	xgettext --from-code=UTF-8 -L Python -k_ -kN_ -kngettext:1,2 -o '$(BUILD)/files.pot' apps/files/hypede_files/*.py apps/assistant/hypede_assistant/*.py apps/desktop/hypede_desktop/*.py apps/passwords/hypede_passwords/*.py apps/weather/hypede_weather/*.py apps/tasks/hypede_tasks/*.py apps/terminal/hypede_terminal/*.py apps/welcome/hypede_welcome/*.py apps/installer/hypede_installer/*.py apps/typofix/hypede_typofix/*.py apps/school/hypede_school/*.py apps/themestudio/hypede_themestudio/*.py
+	xgettext --from-code=UTF-8 -L Python -k_ -kN_ -kngettext:1,2 -o '$(BUILD)/files.pot' apps/connect/connect.py apps/files/hypede_files/*.py apps/assistant/hypede_assistant/*.py apps/desktop/hypede_desktop/*.py apps/passwords/hypede_passwords/*.py apps/weather/hypede_weather/*.py apps/tasks/hypede_tasks/*.py apps/terminal/hypede_terminal/*.py apps/welcome/hypede_welcome/*.py apps/installer/hypede_installer/*.py apps/typofix/hypede_typofix/*.py apps/school/hypede_school/*.py apps/themestudio/hypede_themestudio/*.py apps/account/hypede_account/*.py
 	xgettext --from-code=UTF-8 -L JavaScript -k_ -kN_ -kngettext:1,2 -o '$(BUILD)/shell.pot' shell/extension/$(UUID)/*.js
 	msgcat '$(BUILD)/files.pot' '$(BUILD)/shell.pot' -o po/hypede.pot
 	python3 tools/i18n/make-po.py
 
 check:
 	for f in shell/extension/$(UUID)/*.js; do node --check --input-type=module < $$f || exit 1; done
-	python3 -m py_compile apps/files/hypede_files/*.py apps/assistant/hypede_assistant/*.py apps/passwords/hypede_passwords/*.py apps/weather/hypede_weather/*.py apps/tasks/hypede_tasks/*.py apps/terminal/hypede_terminal/*.py apps/welcome/hypede_welcome/*.py apps/theme/hypede_theme.py apps/desktop/hypede_desktop/*.py apps/installer/hypede_installer/*.py apps/typofix/hypede_typofix/*.py apps/school/hypede_school/*.py apps/themestudio/hypede_themestudio/*.py
+	python3 -m py_compile apps/connect/connect.py apps/files/hypede_files/*.py apps/assistant/hypede_assistant/*.py apps/passwords/hypede_passwords/*.py apps/weather/hypede_weather/*.py apps/tasks/hypede_tasks/*.py apps/terminal/hypede_terminal/*.py apps/welcome/hypede_welcome/*.py apps/theme/hypede_theme.py apps/desktop/hypede_desktop/*.py apps/installer/hypede_installer/*.py apps/typofix/hypede_typofix/*.py apps/school/hypede_school/*.py apps/themestudio/hypede_themestudio/*.py apps/account/hypede_account/*.py
+	python3 -m unittest discover -s apps/connect -p 'test_*.py'
 	python3 -m unittest discover -s apps/theme/tests -t apps/theme
 	python3 -m unittest discover -s apps/files/tests -t apps/files
 	python3 -m unittest discover -s apps/assistant/tests -t apps/assistant
@@ -114,17 +128,19 @@ check:
 	python3 -m unittest discover -s apps/typofix/tests -t apps/typofix
 	python3 -m unittest discover -s apps/school/tests -t apps/school
 	python3 -m unittest discover -s apps/themestudio/tests -t apps/themestudio
+	python3 -m unittest discover -s apps/account/tests -t apps/account
 	python3 -m unittest discover -s tools/tests
 	node shell/tests/calculator.test.mjs
 	node shell/tests/shake.test.mjs
+	node apps/settings/tests/search.test.mjs
 	d=$$(mktemp -d) && cp data/schemas/* shell/island/$(ISLAND)/schemas/*.xml $$d/ && \
 		glib-compile-schemas --strict --dry-run $$d; r=$$?; rm -rf $$d; exit $$r
-	sh -n session/hypede-session.in && sh -n session/hypede-session-cleanup.in && sh -n session/hypede-autostart-filter && sh -n session/hypede-admin && sh -n session/hypede-android
+	sh -n session/hypede-session.in && sh -n session/hypede-session-cleanup.in && sh -n session/hypede-autostart-filter && sh -n session/hypede-admin && sh -n session/hypede-android && bash -n install.sh && bash -n update.sh
 	for l in $(LANGS); do msgfmt --check -o /dev/null po/$$l.po || exit 1; done
 
 # Установка
 
-install: install-shell install-island install-session install-data install-files install-assistant install-passwords install-weather install-tasks install-terminal install-welcome install-theme install-desktop install-installer install-typofix install-school install-studio install-settings
+install: install-shell install-island install-session install-data install-files install-assistant install-passwords install-weather install-tasks install-terminal install-welcome install-theme install-desktop install-installer install-typofix install-school install-studio install-account install-settings
 
 # Динамический остров
 ISLAND    := dynamic-island@dynamiclinux
@@ -154,6 +170,7 @@ install-session: auth
 	$(INSTALL) -Dm755 '$(BUILD)/session/hypede-session-cleanup' '$(DESTDIR)$(LIBEXECDIR)'/hypede-session-cleanup
 	$(INSTALL) -Dm755 session/hypede-autostart-filter '$(DESTDIR)$(LIBEXECDIR)'/hypede-autostart-filter
 	$(INSTALL) -Dm755 session/hypede-android '$(DESTDIR)$(BINDIR)'/hypede-android
+	$(INSTALL) -Dm755 install.sh '$(DESTDIR)$(BINDIR)'/hypede-update
 	$(INSTALL) -Dm755 '$(BUILD)/hypede-auth' '$(DESTDIR)$(LIBEXECDIR)'/hypede-auth
 	$(INSTALL) -Dm755 session/hypede-admin '$(DESTDIR)$(LIBEXECDIR)'/hypede-admin
 	$(INSTALL) -Dm644 session/dev.hypede.admin.policy '$(DESTDIR)$(DATADIR)'/polkit-1/actions/dev.hypede.admin.policy
@@ -165,7 +182,17 @@ install-session: auth
 	$(INSTALL) -Dm644 '$(BUILD)/session/autostart-filter.conf' \
 		'$(DESTDIR)$(SYSTEMDUSERDIR)'/app-.service.d/hypede-autostart-filter.conf
 
-install-data: mo
+install-connect:
+	$(INSTALL) -d '$(DESTDIR)$(CONNECTDIR)'
+	$(INSTALL_DATA) apps/connect/connect.py apps/connect/look.py '$(DESTDIR)$(CONNECTDIR)'/
+	mkdir -p '$(BUILD)'
+	printf '%s\n' '#!/usr/bin/env python3' '# Hype Connect' 'import sys' \
+		'sys.path.insert(0, "$(CONNECTDIR)")' 'from connect import main' \
+		'sys.exit(main())' > '$(BUILD)/hypede-connect'
+	$(INSTALL) -Dm755 '$(BUILD)/hypede-connect' '$(DESTDIR)$(BINDIR)'/hypede-connect
+	$(INSTALL) -Dm644 data/applications/dev.hypede.Connect.desktop '$(DESTDIR)$(DATADIR)'/applications/dev.hypede.Connect.desktop
+
+install-data: mo install-connect
 	$(INSTALL) -Dm644 data/schemas/dev.hypede.shell.gschema.xml \
 		'$(DESTDIR)$(DATADIR)'/glib-2.0/schemas/dev.hypede.shell.gschema.xml
 	$(INSTALL) -Dm644 data/schemas/90_hypede.gschema.override \
@@ -334,6 +361,17 @@ install-studio:
 	$(INSTALL) -Dm755 '$(BUILD)/hypede-theme-studio' '$(DESTDIR)$(BINDIR)'/hypede-theme-studio
 	$(INSTALL) -Dm644 data/applications/dev.hypede.ThemeStudio.desktop '$(DESTDIR)$(DATADIR)'/applications/dev.hypede.ThemeStudio.desktop
 
+# Аккаунт HypeDE
+install-account:
+	$(INSTALL) -d '$(DESTDIR)$(ACCOUNTDIR)'/hypede_account
+	$(INSTALL_DATA) $(ACCOUNT_PY) '$(DESTDIR)$(ACCOUNTDIR)'/hypede_account/
+	mkdir -p '$(BUILD)'
+	printf '%s\n' '#!/usr/bin/env python3' '# Аккаунт HypeDE' 'import sys' \
+		'sys.path.insert(0, "$(ACCOUNTDIR)")' 'from hypede_account.app import main' \
+		'sys.exit(main())' > '$(BUILD)/hypede-account'
+	$(INSTALL) -Dm755 '$(BUILD)/hypede-account' '$(DESTDIR)$(BINDIR)'/hypede-account
+	$(INSTALL) -Dm644 data/applications/dev.hypede.Account.desktop '$(DESTDIR)$(DATADIR)'/applications/dev.hypede.Account.desktop
+
 install-theme:
 	$(INSTALL) -Dm644 apps/theme/hypede_theme.py '$(DESTDIR)$(THEMEDIR)'/hypede_theme.py
 	$(INSTALL) -d '$(DESTDIR)$(DATADIR)'/hypede/themes
@@ -361,7 +399,9 @@ install-desktop:
 	$(INSTALL) -Dm755 '$(BUILD)/hypede-desktop' '$(DESTDIR)$(BINDIR)'/hypede-desktop
 
 install-settings:
-	DESTDIR='$(DESTDIR)' cmake --install '$(BUILD)/settings'
+	$(INSTALL) -Dm755 '$(BUILD)/settings/release/hypede-settings' '$(DESTDIR)$(BINDIR)'/hypede-settings
+	$(INSTALL) -d '$(DESTDIR)$(DATADIR)'/color-schemes
+	$(INSTALL_DATA) apps/settings/colors/*.colors '$(DESTDIR)$(DATADIR)'/color-schemes/
 
 # Только оболочка — в домашний каталог
 install-user:

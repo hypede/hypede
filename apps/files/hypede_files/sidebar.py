@@ -196,9 +196,9 @@ class Sidebar(Gtk.Box):
             row.set_header(None)
             return
         header = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        header.append(Gtk.Separator(margin_top=6, margin_bottom=6, margin_start=6, margin_end=6))
-        header.append(Gtk.Label(label=titles[row.section], xalign=0, css_classes=["heading", "dim-label"],
-                                margin_start=12, margin_bottom=4))
+        header.append(Gtk.Separator(margin_top=8, margin_bottom=8, margin_start=22, margin_end=22))
+        header.append(Gtk.Label(label=titles[row.section], xalign=0, css_classes=["caption-heading", "dim-label"],
+                                margin_start=22, margin_bottom=6))
         row.set_header(header)
 
     def _update_trash_icon(self) -> None:

@@ -1,0 +1,21 @@
+[package]
+name = "hypede-settings"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+cxx = "1"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", features = ["qt_gui", "qt_qml"] }
+gio = "0.22"
+rustix = { version = "1", features = ["fs", "process", "system"] }
+serde_json = "1"
+zbus = "6"
+
+[build-dependencies]
+cxx-qt-build = "0.10"
+qt-build-utils = "0.10"
+
+[profile.release]
+strip = true

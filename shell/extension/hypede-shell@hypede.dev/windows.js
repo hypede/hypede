@@ -12,7 +12,6 @@ import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {explicitLite} from './battery.js';
-import {stopSpring} from './spring.js';
 import {isDesktopWindow} from './util.js';
 
 const OPEN_TIME = 200;
@@ -165,7 +164,6 @@ export class WindowAnimations {
                 if (!self._enabled || !isNormal(actor))
                     return original.call(this, shellwm, actor);
                 return tweakNextEase(actor, params => {
-                    stopSpring(actor);
                     actor.set_pivot_point(0.5, 0.5);
                     return {
                         ...params,
@@ -197,14 +195,28 @@ export class WindowAnimations {
         this._injections.overrideMethod(BoxPointer.BoxPointer.prototype, 'open',
             original => function (animate, onComplete) {
                 original.call(this, animate, onComplete);
-                if (!self._enabled || !(animate & BoxPointer.PopupAnimation.SLIDE))
+                if (!self._enabled)
                     return;
+                if (!(animate & BoxPointer.PopupAnimation.SLIDE)) {
+                    this.bin.set_scale(1, 1);
+                    return;
+                }
                 const [px, py] = {[St.Side.TOP]: [0.5, 0], [St.Side.BOTTOM]: [0.5, 1], [St.Side.LEFT]: [0, 0.5], [St.Side.RIGHT]: [1, 0.5]}[this._arrowSide] ?? [0.5, 0.5];
                 this.bin.set_pivot_point(px, py);
-                stopSpring(this.bin);
                 this.bin.set_scale(DROP_SCALE, DROP_SCALE);
                 this.bin.ease({scale_x: 1, scale_y: 1, duration: MENU_TIME,
                     mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+            });
+
+        // Меню закрывается так же, как открылось: чуть уменьшаясь к кнопке
+        this._injections.overrideMethod(BoxPointer.BoxPointer.prototype, 'close',
+            original => function (animate, onComplete) {
+                original.call(this, animate, onComplete);
+                if (!self._enabled || !(animate & BoxPointer.PopupAnimation.SLIDE))
+                    return;
+                this.bin.ease({scale_x: DROP_SCALE, scale_y: DROP_SCALE, duration: MENU_TIME,
+                    mode: Clutter.AnimationMode.EASE_IN_CUBIC,
+                    onStopped: finished => finished && this.bin.set_scale(1, 1)});
             });
 
         const shellwm = global.window_manager;
@@ -222,7 +234,6 @@ export class WindowAnimations {
         shellwm.connectObject('kill-window-effects', (_wm, actor) => {
             if (!this._opening.delete(actor))
                 return;
-            stopSpring(actor);
             actor.remove_all_transitions();
             actor.set_pivot_point(0, 0);
             actor.set_scale(1, 1);

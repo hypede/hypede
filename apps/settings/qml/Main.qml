@@ -7,6 +7,7 @@ Rectangle {
     id: root
     property string initialPage
     property string initialKcm
+    property string initialSearch
 
     property string currentPage: "network"
     // Открытый из строки модуль KDE
@@ -14,8 +15,10 @@ Rectangle {
     property var pendingNavigation: null
 
     readonly property var page: Catalog.page(currentPage)
-    readonly property string activeKcm: searching ? "" : (openedKcm || page.kcm || "")
+    readonly property string activeKcm: openedKcm || page.kcm || ""
     readonly property bool searching: titleBar.searchText.trim().length > 0
+    property bool dropDismissed: false
+    readonly property bool dropShown: (searching && !dropDismissed) || coach.wandering
 
     color: Theme.window
     border.width: appWindow.frameless && !appWindow.maximized && !System.inHypeDE ? 1 : 0
@@ -26,6 +29,7 @@ Rectangle {
             currentPage = Catalog.page(initialPage).id
         if (initialKcm)
             openKcm(initialKcm)
+        titleBar.searchText = initialSearch
     }
 
     Connections {
@@ -34,6 +38,28 @@ Rectangle {
             titleBar.searchText = ""
             navigate(page || root.currentPage, kcm)
         }
+        function onSearchRequested(text) {
+            titleBar.searchText = text
+            titleBar.focusSearch()
+        }
+    }
+
+    SearchCoach {
+        id: coach
+        query: titleBar.searchText
+        found: results.results.length
+    }
+
+    // Найденное: страница, модуль KDE, строка или совет со ссылкой на строку
+    function openResult(result) {
+        const place = result.kind === "tip" ? Catalog.locate(result.tip.target)
+                    : result.kind === "row" && !result.kcm ? result : null
+        titleBar.searchText = ""
+        coach.reset()
+        if (!place)
+            return navigate(result.page, result.kcm)
+        navigate(place.page, "")
+        pageView.reveal({ page: place.page, section: place.section, row: place.row })
     }
 
     // Переходы с проверкой несохранённых изменений модуля
@@ -127,7 +153,10 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         pageTitle: root.page ? root.page.title : ""
-        onSearchAccepted: results.activateFirst()
+        onSearchAccepted: results.activateCurrent()
+        onSearchMoved: step => results.move(step)
+        onSearchTapped: root.dropDismissed = false
+        onSearchTextChanged: root.dropDismissed = false
     }
 
     // Навигация лежит на своей скруглённой панели
@@ -154,7 +183,7 @@ Rectangle {
         boundsBehavior: Flickable.StopAtBounds
         QQC2.ScrollBar.vertical: ThinScrollBar {}
         // Выделение — «пилюля», которая плавно переезжает к выбранному пункту
-        currentIndex: root.searching ? -1 : Catalog.pages.findIndex(p => p.id === root.currentPage)
+        currentIndex: Catalog.pages.findIndex(p => p.id === root.currentPage)
         highlightFollowsCurrentItem: true
         highlightMoveDuration: Theme.normal
         highlightMoveVelocity: -1
@@ -164,8 +193,8 @@ Rectangle {
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 12
-                radius: 12
-                color: Theme.accentStrong
+                radius: 16
+                color: Theme.accent
             }
         }
         delegate: NavItem {
@@ -174,9 +203,11 @@ Rectangle {
             title: modelData.title
             subtitle: modelData.subtitle || ""
             iconName: modelData.icon
-            selected: !root.searching && modelData.id === root.currentPage
+            selected: modelData.id === root.currentPage
             onClicked: {
                 titleBar.searchText = ""
+                if (modelData.id !== root.currentPage)
+                    coach.visited()
                 root.navigate(modelData.id, "")
             }
         }
@@ -210,7 +241,8 @@ Rectangle {
 
         // Страницы сменяют друг друга плавно
         PageView {
-            readonly property bool shown: !root.searching && !root.activeKcm
+            id: pageView
+            readonly property bool shown: !root.activeKcm
             anchors.fill: parent
             opacity: shown ? 1 : 0
             visible: opacity > 0
@@ -230,20 +262,55 @@ Rectangle {
             obscured: root.pendingNavigation !== null
             onBack: root.goBack()
         }
+    }
 
-        SearchResults {
-            id: results
-            readonly property bool shown: root.searching
-            anchors.fill: parent
-            opacity: shown ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
-            query: titleBar.searchText
-            onActivated: (page, kcm) => {
-                titleBar.searchText = ""
-                root.navigate(page, kcm)
-            }
+    // Щелчок мимо списка результатов закрывает его
+    MouseArea {
+        anchors.fill: parent
+        anchors.topMargin: titleBar.height
+        visible: root.dropShown
+        z: 50
+        onPressed: mouse => {
+            root.dropDismissed = true
+            coach.wandering = false
+            mouse.accepted = false
         }
+    }
+
+    SearchResults {
+        id: results
+        readonly property Item box: titleBar.searchBox
+        width: Math.max(box.width, Math.min(420, root.width - 32))
+        height: implicitHeight
+        x: Math.max(16, box.x + (box.width - width) / 2)
+        y: box.y + box.height + 6
+        z: 60
+        opacity: root.dropShown ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+        query: titleBar.searchText
+        coach: coach
+        assistantOn: titleBar.assistantOn
+        assistantName: titleBar.assistantName
+        onActivated: result => root.openResult(result)
+        onSearchFor: text => titleBar.searchText = text
+        onFocusSearch: {
+            coach.wandering = false
+            titleBar.focusSearch()
+        }
+        onAsk: {
+            if (!titleBar.assistantOn)
+                return root.openResult({ kind: "page", page: "assistant", kcm: "" })
+            System.run(["hypede-assistant", "--prompt",
+                        qsTr("I can’t find a setting in HypeDE. I searched for “%1”. Where is it, or how do I do it?")
+                            .arg(titleBar.searchText.trim())])
+        }
+    }
+
+    Timer {
+        running: coach.wandering
+        interval: 15000
+        onTriggered: coach.wandering = false
     }
 
     Shortcut {
@@ -252,8 +319,11 @@ Rectangle {
     }
     Shortcut {
         sequence: "Escape"
-        enabled: root.searching
-        onActivated: titleBar.searchText = ""
+        enabled: root.searching || coach.wandering
+        onActivated: {
+            titleBar.searchText = ""
+            coach.wandering = false
+        }
     }
     Shortcut {
         sequences: [StandardKey.Quit, "Ctrl+W"]

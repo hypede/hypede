@@ -4,3 +4,4 @@
 /packaging/*.pkg.tar.*
 __pycache__/
 *.pyc
+/apps/settings/.qmlls.ini

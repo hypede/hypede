@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hype Connect
+Comment=Connect an iPhone or iPad
+Comment[ru]=Подключение iPhone или iPad
+Comment[uk]=Під’єднання iPhone або iPad
+Comment[de]=iPhone oder iPad verbinden
+Exec=hypede-connect
+Icon=dev.hypede.Connect
+Categories=Utility;FileTransfer;
+Keywords=Apple;iPhone;iPad;AirPlay;LocalSend;Bluetooth;Wi-Fi;USB;
